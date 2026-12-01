@@ -253,8 +253,10 @@ header { flex-wrap: wrap; }
 .story b, .say b { font-family: var(--font-num); }
 
 /* Bottom strip: message + buttons */
-.foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fffaf0; border-radius: 10px; padding: 8px 14px; color: #1b2733; }
-.say { flex: 1 1 20em; font-size: 1.2rem; line-height: 1.4; margin: 0; }
+/* No bottom bar (Shawn: no room). Messages and buttons sit in the top row of each view. */
+.srow { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.sbtn { font: inherit; font-size: 1.05rem; min-height: 44px; padding: 4px 14px; border-radius: 10px; border: 2px solid #c9b48f; background: #fff; color: #1b2733; cursor: pointer; flex: none; }
+.say { flex: 1 1 auto; font-size: 1.1rem; font-weight: 400; line-height: 1.3; margin: 0; }
 .foot .btns { display: flex; gap: 10px; flex-wrap: wrap; }
 .foot .btns button:not(.wb-btn) { font: inherit; font-size: 1.05rem; min-height: 48px; padding: 6px 14px; border-radius: 10px; border: 2px solid #c9b48f; background: #fff; color: #1b2733; cursor: pointer; }
 
@@ -348,7 +350,7 @@ input[type=number]::-webkit-inner-spin-button { display: none; } input[type=numb
 
   <div class="board wb-board g7" id="board">
     <div class="mat" id="sortView" hidden>
-      <p class="story">Here are 15 costs an 18-year-old might pay each month. Sort them.</p>
+      <div class="srow"><p class="say" id="sortSay" aria-live="polite"></p><button type="button" class="wb-btn go" id="check">Check</button><button type="button" class="sbtn" id="reset2">Start over</button></div>
       <div class="tray" id="tray"></div>
       <div class="bins">
         <div class="bin fbin" id="binFix" role="button" tabindex="0" data-kind="fix"><h2>Fixed <small>the same every month</small></h2><div class="in"></div></div>
@@ -360,6 +362,7 @@ input[type=number]::-webkit-inner-spin-button { display: none; } input[type=numb
         <div class="me">
           <label>My take-home pay each month <span class="dl">$<input id="inPay" type="number" min="0" step="10" inputmode="numeric"></span></label>
           <label>I want to save <span class="dl">$<input id="inPrice" type="number" min="0" step="10" inputmode="numeric"></span> for <input id="inGoal" class="gname" type="text" placeholder="my goal"> in <input id="inMonths" class="mo" type="number" min="1" max="60" step="1" inputmode="numeric"> months</label>
+          <div class="srow"><p class="say" id="say" aria-live="polite"></p><button type="button" class="sbtn" id="reset">Start over</button></div>
         </div>
         <div class="sum">
           <div class="bar" id="bar"><div class="bf" id="bf"></div><div class="bv" id="bv"></div><div class="bs" id="bs"></div></div>
@@ -368,13 +371,6 @@ input[type=number]::-webkit-inner-spin-button { display: none; } input[type=numb
         </div>
       </div>
       <div class="list" id="list"></div>
-    </div>
-    <div class="foot">
-      <p class="say" id="say" aria-live="polite"></p>
-      <div class="btns">
-        <button type="button" class="wb-btn go" id="check" hidden>Check</button>
-        <button type="button" id="reset">Start over</button>
-      </div>
     </div>
   </div>
 </div>
@@ -524,9 +520,9 @@ window.CURLINK = {
     ["Haircuts and toiletries", 50], ["Fun", 200]];
   const KIND = Object.fromEntries(ITEMS.map(r => [r[0], r]));
   const BLANKS = 3;
-  const HINT7 = "Use − and + or type an amount. Every dollar has a job: spend it or save it.";
-  const HINT8 = "<span class=\"k-fix\">Fixed</span> costs stay the same each month. <span class=\"k-var\">Variable</span> costs are the easiest to change to reach your goal.";
-  const HINTS = "Tap a cost card, then tap <span class=\"k-fix\">Fixed</span> or <span class=\"k-var\">Variable</span>.";
+  const HINT7 = "";
+  const HINT8 = "";
+  const HINTS = "Sort these 15 costs. Tap a card, then tap <span class=\"k-fix\">Fixed</span> or <span class=\"k-var\">Variable</span>.";
 
   let grade = 7, part = "budget", P, rows, cards, sel = null;
 
@@ -542,7 +538,7 @@ window.CURLINK = {
     drawList(); drawSum(); drawSort();
     say(part === "sort" ? HINTS : grade === 8 ? HINT8 : HINT7);
   }
-  const say = h => { $("#say").innerHTML = h; };
+  const say = h => { $("#say").innerHTML = h; $("#sortSay").innerHTML = h; };
 
   // ---------- Budget ----------
   const isFix = r => grade === 8 && r.kind === "fix";
@@ -647,7 +643,7 @@ window.CURLINK = {
     $("#parts").style.visibility = grade === 8 ? "" : "hidden";
     document.querySelectorAll("#grades button").forEach(b => b.classList.toggle("on", +b.dataset.g === grade));
     document.querySelectorAll("#parts button").forEach(b => b.classList.toggle("on", b.dataset.part === part));
-    $("#sortView").hidden = !sort; $("#budgetView").hidden = sort; $("#check").hidden = !sort;
+    $("#sortView").hidden = !sort; $("#budgetView").hidden = sort; 
     drawList(); drawSum();
     say(sort ? HINTS : grade === 8 ? HINT8 : HINT7);
   }
@@ -659,6 +655,7 @@ window.CURLINK = {
   document.querySelectorAll("#parts button").forEach(b => b.addEventListener("click", () => { part = b.dataset.part; show(); }));
   $("#check").addEventListener("click", checkSort);
   $("#reset").addEventListener("click", () => { load(); show(); });
+  $("#reset2").addEventListener("click", () => { load(); show(); });
   load(); show();
 })();
 </script>
