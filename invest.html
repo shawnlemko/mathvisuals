@@ -242,8 +242,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .acct { background: #fffaf0; border-radius: 12px; padding: 10px 14px; border-top: 8px solid var(--c); color: #1b2733; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
 .acct h3 { margin: 0; font-family: var(--font-display); font-size: 1.35rem; color: var(--c); }
-.acct .v { font-family: var(--font-num); font-weight: 700; font-size: 2rem; }
-.acct .gain { font-family: var(--font-num); font-weight: 700; color: #1f7a5a; font-size: 1.05rem; }
+.acct .v { font-family: var(--font-num); font-weight: 700; font-size: 2rem; white-space: nowrap; }
+.acct .v.long { font-size: 1.55rem; }
+.acct .gain { display: block; font-family: var(--font-num); font-weight: 700; color: #1f7a5a; font-size: 1.05rem; }
 .acct .note { grid-column: 1 / -1; font-size: 1rem; color: #6b5a48; }
 /* Risk meter, twice the old size, top right of each card */
 .risk { grid-row: span 2; text-align: center; }
@@ -286,6 +287,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 @media (max-height: 800px) { .acct .v { font-size: 1.6rem; } .words { font-size: 0.98rem; } .work { font-size: 1.1rem; } }
 @media (max-width: 860px), (max-height: 519px) { #chart { height: 40vh; } }
 @media (max-width: 700px) { .cards, .ctrls { grid-template-columns: 1fr; } }
+/* Shawn: buttons must not move. */
+#practice.side { flex: 1 1 auto; }
+#practice > .btns { margin-top: auto; }
 </style>
 
 <div class="wrap wb">
@@ -302,7 +306,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
       <div class="cards" id="cards"></div>
       <div class="ctrls">
         <div class="ctl"><label for="inP">Start with</label><input id="inP" type="range" min="100" max="5000" step="100" value="1000"><output id="oP"></output></div>
-        <div class="ctl"><label for="inY">Years</label><input id="inY" type="range" min="1" max="20" step="1" value="10"><output id="oY"></output></div>
+        <div class="ctl"><label for="inY">Years</label><input id="inY" type="range" min="1" max="50" step="1" value="10"><output id="oY"></output></div>
         <div class="ctl" style="--c:var(--cs)"><label for="inS">Savings rate</label><input id="inS" type="range" min="0.25" max="5" step="0.25" value="2"><output id="oS"></output></div>
         <div class="ctl" style="--c:var(--cg)"><label for="inG">GIC rate</label><input id="inG" type="range" min="0.5" max="7" step="0.25" value="4"><output id="oG"></output></div>
       </div>
@@ -450,10 +454,10 @@ window.CURLINK = {
   function draw(P, N, S, G) {
     const svg = $("#chart"); svg.innerHTML = "";
     const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
-    const L = 100, R = 800, T = 16, B = 340, top = niceMax(Math.max(S[N], G[N]) * 1.05);
+    const L = 100, R = 740, T = 16, B = 340, top = niceMax(Math.max(S[N], G[N]) * 1.05);
     const x = y => L + (R - L) * y / N, yv = v => B - (B - T) * v / top;
     for (let i = 0; i <= 5; i++) { const v = top * i / 5; el("line", { x1: L, x2: R, y1: yv(v), y2: yv(v), class: "gl" }); el("text", { x: L - 8, y: yv(v) + 6, "text-anchor": "end", "font-size": 16 }).textContent = money(v); }
-    const every = N > 10 ? 2 : 1;
+    const every = N > 25 ? 5 : N > 10 ? 2 : 1;
     for (let y = 0; y <= N; y += every) el("text", { x: x(y), y: B + 24, "text-anchor": "middle", "font-size": 16, class: "lbl" }).textContent = y;
     el("text", { x: (L + R) / 2, y: B + 48, "text-anchor": "middle", "font-size": 16, class: "lbl" }).textContent = "Years";
     el("line", { x1: L, x2: R, y1: B, y2: B, class: "ax" }); el("line", { x1: L, x2: L, y1: T, y2: B, class: "ax" });
@@ -471,7 +475,7 @@ window.CURLINK = {
     const S = grow(P, s, N), G = grow(P, g, N);
     const card = (name, c, v, note) => `<div class="acct" style="--c:${c}"><h3>${name}</h3>
       <div class="risk"><div class="bars">${[1, 2, 3, 4].map(n => `<i class="${n === 1 ? "on" : ""}"></i>`).join("")}</div><b>Risk: low</b></div>
-      <div><span class="v">${money(v[N])}</span> <span class="gain">+${money(r2(v[N] - P))} interest</span></div>
+      <div><span class="v${money(v[N]).length > 10 ? " long" : ""}">${money(v[N])}</span> <span class="gain">+${money(r2(v[N] - P))} interest</span></div>
       <div class="note">${note}</div></div>`;
     $("#cards").innerHTML = card("Savings account", "var(--cs)", S, "Take money out any time.") + card("GIC", "var(--cg)", G, `Locked in for ${N} year${N > 1 ? "s" : ""}. Usually a higher rate.`);
     draw(P, N, S, G);

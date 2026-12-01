@@ -290,6 +290,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 @media (max-height: 800px) { .news h2 { font-size: 1.35rem; } .price { font-size: 1.8rem; } .acct { font-size: 1.05rem; } }
 @media (max-width: 860px), (max-height: 519px) { #chart { height: 40vh; } }
 @media (max-width: 700px) { .top { grid-template-columns: 1fr; } }
+/* Shawn: buttons must not move: the message keeps two lines of room. */
+.msg { min-height: 2.8em; }
 </style>
 
 <div class="wrap wb">
@@ -489,19 +491,21 @@ window.CURLINK = {
   function draw() {
     const svg = $("#chart"); svg.innerHTML = "";
     const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
-    // Fixed axes for the whole game (from the full path), so the line grows into a still grid.
-    const lo = Math.min(...G.p) * 0.9, hi = Math.max(...G.p) * 1.08;
+    // Fixed axes for the whole game, centred on the day-0 price (Shawn: a start near the top or bottom gives the
+    // ending away). Half-height = the biggest move in the game, plus room. Lines below $0 get no label.
+    const p0 = G.p[0], h = Math.max(Math.max(...G.p) - p0, p0 - Math.min(...G.p)) * 1.12;
+    const lo = p0 - h, hi = p0 + h;
     const L = 80, R = 860, T = 14, B = 395;
     const x = d => L + (R - L) * d / DAYS, y = v => B - (B - T) * (v - lo) / (hi - lo);
-    const stepV = (hi - lo) / 4;
-    for (let i = 0; i <= 4; i++) { const v = lo + stepV * i; el("line", { x1: L, x2: R, y1: y(v), y2: y(v), class: "gl" }); el("text", { x: L - 8, y: y(v) + 6, "text-anchor": "end", "font-size": 15 }).textContent = "$" + v.toFixed(v < 10 ? 2 : 0); }
+    const stepV = (hi - lo) / 6, base = Math.min(B, y(0));
+    for (let i = 0; i <= 6; i++) { const v = lo + stepV * i; el("line", { x1: L, x2: R, y1: y(v), y2: y(v), class: "gl" }); if (v >= -0.005) el("text", { x: L - 8, y: y(v) + 6, "text-anchor": "end", "font-size": 15 }).textContent = "$" + v.toFixed(hi < 20 ? 2 : 0); }
     for (let d = 0; d <= DAYS; d += 2) el("text", { x: x(d), y: B + 22, "text-anchor": "middle", "font-size": 15, class: "lbl" }).textContent = d;
     el("text", { x: (L + R) / 2, y: B + 40, "text-anchor": "middle", "font-size": 15, class: "lbl" }).textContent = "Day";
-    el("line", { x1: L, x2: R, y1: B, y2: B, class: "ax" });
+    el("line", { x1: L, x2: R, y1: base, y2: base, class: "ax" });
     const pts = G.p.slice(0, G.day + 1).map((v, d) => `${x(d)},${y(v)}`);
     const up = price() >= G.p[0], col = up ? "var(--up)" : "var(--dn)";
     if (G.day) {
-      const a = el("path", { d: `M${x(0)},${B} L${pts.join(" L")} L${x(G.day)},${B} Z`, class: "area" }); a.style.fill = col;
+      const a = el("path", { d: `M${x(0)},${base} L${pts.join(" L")} L${x(G.day)},${base} Z`, class: "area" }); a.style.fill = col;
       const l = el("path", { d: "M" + pts.join(" L"), class: "ln" }); l.style.stroke = col;
     }
     const dot = el("circle", { cx: x(G.day), cy: y(price()), r: 8, stroke: "#fff", "stroke-width": 3 }); dot.style.fill = col;
