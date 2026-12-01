@@ -392,26 +392,75 @@ button:disabled { opacity: 0.45; cursor: default; }
     const pts = points(f), sc = pts.map(p => 2 ** p), tot = sc.reduce((a, b) => a + b, 0);
     return { pts, sc, tot, p: sc.map(x => x / tot) };
   }
+  // A cartoon animal sitting in a "photo", built from the five clues so every combination looks like a real animal.
+  const FUR = {
+    o: { main: "#e8893a", dark: "#a9541a", shade: "#cf7429", light: "#f6c58e", chest: "#fdeedb" },
+    g: { main: "#9ba4af", dark: "#56606b", shade: "#838d98", light: "#c9cfd6", chest: "#eef0f2" }};
   function animal(f) {
-    const fur = f.orange ? "var(--fur-o)" : "var(--fur-g)", ink = "var(--ink)";
-    let s = `<g transform="translate(-40,0)">`;
-    // tail
-    if (f.bushy) s += `<ellipse cx="105" cy="330" rx="40" ry="92" transform="rotate(-18 105 330)" fill="${fur}" stroke="${ink}" stroke-width="3"/><ellipse cx="86" cy="252" rx="22" ry="26" fill="#fff" stroke="${ink}" stroke-width="3"/>`;
-    else s += `<path d="M125 410 Q70 340 105 260" fill="none" stroke="${ink}" stroke-width="20" stroke-linecap="round"/><path d="M125 410 Q70 340 105 260" fill="none" stroke="${fur}" stroke-width="13" stroke-linecap="round"/>`;
-    // legs and body
-    for (const x of [165, 205, 295, 335]) s += `<rect x="${x}" y="455" width="28" height="105" rx="10" fill="${fur}" stroke="${ink}" stroke-width="3"/>`;
-    s += `<ellipse cx="255" cy="430" rx="145" ry="78" fill="${fur}" stroke="${ink}" stroke-width="3"/>`;
+    const c = f.orange ? FUR.o : FUR.g, ol = `stroke="${c.dark}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"`;
+    let s = `<defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9ecfb"/><stop offset="0.68" stop-color="#eef6fc"/><stop offset="0.68" stop-color="#b9dca0"/><stop offset="1" stop-color="#93c47d"/></linearGradient>
+      <linearGradient id="furG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.light}"/><stop offset="0.45" stop-color="${c.main}"/><stop offset="1" stop-color="${c.shade}"/></linearGradient>
+      <radialGradient id="headG" cx="0.62" cy="0.38" r="0.75"><stop offset="0" stop-color="${c.light}"/><stop offset="0.55" stop-color="${c.main}"/><stop offset="1" stop-color="${c.shade}"/></radialGradient>
+      <clipPath id="photoClip"><rect x="15" y="95" width="545" height="490" rx="18"/></clipPath></defs>`;
+    s += `<g clip-path="url(#photoClip)"><rect x="15" y="95" width="545" height="490" fill="url(#sky)"/>`;
+    s += `<g transform="translate(22,42) scale(0.92)"><ellipse cx="300" cy="556" rx="215" ry="16" fill="#000" opacity="0.13"/>`;
+    // tail (behind the body)
+    if (f.bushy) {
+      s += `<path d="M190 540 C120 560 48 522 40 450 C34 396 52 342 92 322 C120 308 146 322 140 350 C134 380 104 398 104 440 C104 488 150 506 196 500 Z" fill="url(#furG)" ${ol}/>`;
+      s += `<path d="M92 322 C120 308 146 322 140 350 C136 368 120 376 110 372 C96 366 84 344 92 322 Z" fill="${c.chest}" ${ol}/>`;
+      s += `<path d="M60 430 q12 -6 18 4 M62 478 q14 -4 18 8 M118 520 q8 -10 20 -6" fill="none" stroke="${c.dark}" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>`;
+    } else {
+      s += `<path d="M190 540 C120 548 82 528 80 488 C78 452 104 438 118 452" fill="none" stroke="${c.dark}" stroke-width="26" stroke-linecap="round"/>`;
+      s += `<path d="M190 540 C120 548 82 528 80 488 C78 452 104 438 118 452" fill="none" stroke="${c.main}" stroke-width="19" stroke-linecap="round"/>`;
+    }
+    // body, haunch, legs, chest
+    s += `<path d="M330 248 C282 268 214 304 188 386 C164 460 156 522 196 548 L382 548 C398 548 398 528 386 520 C378 470 384 384 404 262 Z" fill="url(#furG)" ${ol}/>`;
+
+    s += `<path d="M156 522 C146 444 192 396 252 404 C306 412 318 486 296 548 L186 548 C168 546 158 538 156 522 Z" fill="url(#furG)" ${ol}/>`;
+    s += `<ellipse cx="290" cy="546" rx="40" ry="13" fill="${c.main}" ${ol}/>`;
+    s += `<path d="M350 266 C396 272 412 330 402 392 C396 430 376 440 366 404 C356 360 346 310 350 266 Z" fill="${c.chest}"/>`;
+    s += `<path d="M322 392 C336 440 326 500 332 542 L362 542 C360 500 368 446 364 392 Z" fill="${c.shade}"/><path d="M322 392 C336 440 326 500 332 542 M364 392 C368 446 360 500 362 542" fill="none" ${ol}/>`;
+    s += `<path d="M356 376 C374 440 360 500 366 542 L398 542 C394 500 406 440 402 380 Z" fill="${c.main}"/><path d="M356 376 C374 440 360 500 366 542 M402 380 C406 440 394 500 398 542" fill="none" ${ol}/>`;
+    s += `<ellipse cx="348" cy="546" rx="26" ry="11" fill="${c.chest}" ${ol}/><ellipse cx="384" cy="546" rx="27" ry="11" fill="${c.chest}" ${ol}/>`;
+    // back ear (behind the head)
+    if (f.ears) s += `<path d="M330 172 Q326 120 344 92 Q364 122 376 152 Z" fill="${c.shade}" ${ol}/>`;
     // head
-    if (!f.ears) s += `<ellipse cx="398" cy="318" rx="24" ry="58" transform="rotate(14 398 318)" fill="${fur}" stroke="${ink}" stroke-width="3" style="filter:brightness(0.8)"/>`;
-    if (f.ears) s += `<path d="M362 290L372 212L410 272Z M412 270L448 206L458 282Z" fill="${fur}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
-    s += `<circle cx="410" cy="330" r="68" fill="${fur}" stroke="${ink}" stroke-width="3"/>`;
-    if (!f.ears) s += `<ellipse cx="378" cy="322" rx="22" ry="54" transform="rotate(14 378 322)" fill="${fur}" stroke="${ink}" stroke-width="3" style="filter:brightness(0.8)"/>`;
-    let nx = 474, ny = 340;
-    if (f.snout) { s += `<ellipse cx="490" cy="352" rx="58" ry="27" fill="${fur}" stroke="${ink}" stroke-width="3"/>`; nx = 542; ny = 346; }
-    s += `<circle cx="${nx}" cy="${ny}" r="10" fill="${ink}"/><circle cx="432" cy="312" r="9" fill="${ink}"/>`;
-    s += `<path d="M${nx - 8} ${ny + 14} q-12 14 -26 4" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;
-    if (f.whisk) for (const [dx, dy] of [[52, -14], [56, 4], [50, 22]]) s += `<line x1="${nx - 14}" y1="${ny + 6}" x2="${nx - 14 + dx}" y2="${ny + 6 + dy}" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;
-    s += `</g><line x1="20" x2="560" y1="562" y2="562" stroke="var(--grid-major)" stroke-width="4"/>`;
+    const hx = f.snout ? 0 : 0;
+    s += `<path d="M306 214 C306 160 346 134 380 136 C422 138 444 170 444 206 C444 248 412 278 372 278 C332 278 306 252 306 214 Z" fill="url(#headG)" ${ol}/>`;
+    s += `<path d="M318 236 q-12 10 -6 24 M326 252 q-8 12 0 22" fill="none" stroke="${c.dark}" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>`;
+    // front ear
+    if (f.ears) {
+      s += `<path d="M362 146 Q372 104 398 80 Q414 118 418 160 Z" fill="${c.main}" ${ol}/>`;
+      s += `<path d="M374 146 Q382 116 397 98 Q406 126 408 154 Z" fill="#f3aaa2"/>`;
+    } else {
+      s += `<path d="M352 146 C322 144 300 184 302 236 C304 268 330 274 340 250 C350 224 364 186 374 152 Z" fill="${c.shade}" ${ol}/>`;
+      s += `<path d="M338 172 C326 194 320 220 324 242" fill="none" stroke="${c.dark}" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>`;
+    }
+    // muzzle and nose
+    let wx, wy;
+    if (f.snout) {
+      s += `<path d="M410 186 C452 184 500 196 520 208 C532 218 526 236 510 240 C482 248 444 256 410 254 Z" fill="url(#headG)" ${ol}/>`;
+      s += `<path d="M420 240 C452 244 486 240 508 236 C496 250 452 258 418 254 Z" fill="${c.chest}"/>`;
+      s += `<ellipse cx="520" cy="213" rx="12" ry="9.5" fill="#2b2523"/><ellipse cx="516" cy="209" rx="4" ry="2.5" fill="#fff" opacity="0.5"/>`;
+      s += `<path d="M512 232 q-14 12 -34 8" fill="none" stroke="#2b2523" stroke-width="3" stroke-linecap="round"/>`;
+      wx = 486; wy = 226;
+    } else {
+      s += `<path d="M416 200 C444 198 462 214 458 232 C454 250 434 258 414 252 C402 236 404 214 416 200 Z" fill="${c.chest}" ${ol}/>`;
+      s += `<path d="M450 212 L462 216 Q460 226 452 228 Q446 222 450 212 Z" fill="#d9767a" stroke="#8c4448" stroke-width="2" stroke-linejoin="round"/>`;
+      s += `<path d="M452 229 q-2 12 -14 14 M452 229 q4 10 0 16" fill="none" stroke="#5b3d3b" stroke-width="2.5" stroke-linecap="round"/>`;
+      wx = 444; wy = 232;
+    }
+    // eye
+    s += `<path d="M384 196 Q400 180 416 194 Q402 210 384 196 Z" fill="#f2c94c" stroke="#3a2f2a" stroke-width="2.5"/>`;
+    s += `<circle cx="401" cy="196" r="6.5" fill="#1d1a18"/><circle cx="404" cy="193" r="2.3" fill="#fff"/>`;
+    s += `<path d="M384 188 q14 -10 30 -2" fill="none" stroke="${c.dark}" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>`;
+    // whiskers
+    if (f.whisk) {
+      for (const [dx, dy, qy] of [[86, -22, -14], [92, 0, -6], [84, 22, 4]]) s += `<path d="M${wx} ${wy} q${dx / 2} ${qy} ${dx} ${dy}" fill="none" stroke="#3a3330" stroke-width="2" stroke-linecap="round" opacity="0.85"/>`;
+      for (const [x, y] of [[-10, -4], [-4, 6], [4, -2]]) s += `<circle cx="${wx + x}" cy="${wy + y}" r="2" fill="#3a3330" opacity="0.6"/>`;
+    }
+    s += `</g></g><rect x="15" y="95" width="545" height="490" rx="18" fill="none" stroke="var(--grid-major)" stroke-width="3"/>`;
     return s;
   }
   function animalBars(c, o = {}) {
@@ -485,13 +534,13 @@ button:disabled { opacity: 0.45; cursor: default; }
       "Turn it down to <b>0 (Safe)</b>. The top word gets all of the chance. AI always says the same thing: safe, but boring.",
       "Turn it up to <b>2 (Wild)</b>. Rare words get a bigger chance. AI gets creative... or silly. A slice of sock?",
       "Your turn. Pick a setting and tap <b>Pick 10 words</b>. Which setting would you use for a story? For a math answer?"] },
-    { short: "Fair", title: "Who is missing?", q: "Can AI have a blind spot?", ideaAt: 4,
-      idea: "AI learns what \u201cnormal\u201d looks like from its data. If the data is mostly men, AI treats men as normal and misses women. Always ask: who is missing from the data?", steps: [
-      "AI can help doctors spot heart attacks. This AI was trained on 10 heart attack patients. Look who is in the data: <b>9 men and only 1 woman</b>.",
-      "AI counts the signs. <b>Chest pain</b> shows up 9 out of 10 times. So AI learns: a heart attack looks like chest pain.",
-      "Maria comes in. She is very tired, has an upset stomach and jaw pain. These are common heart attack signs for women. AI saw them only 1 out of 10 times, so it says go home. <b>AI missed it!</b>",
-      "Nobody planned to leave women out. For years, most heart studies used mostly men, so men's signs became \u201cnormal\u201d and women's became \u201cunusual.\u201d That is the blind spot. Fix it: tap patients to add women, or tap <b>Fair data</b>. Add women until AI tells Maria to get help.",
-      "With fair data, AI sees women's signs too. Now it tells Maria to get help right away."] },
+    { short: "Fair", title: "Who is missing?", q: "What if the data leaves people out?", ideaAt: 4,
+      idea: "AI only knows what is in its data. If a group is missing from the data, AI makes mistakes about that group. Always ask: who is missing?", steps: [
+      "To learn about heart attacks, an AI studied 10 patients. Count them: <b>9 men and only 1 woman</b>.",
+      "Most of the patients had <b>chest pain</b>. So AI learned: a heart attack means chest pain.",
+      "Maria is having a heart attack. She feels very tired, has an upset stomach and jaw pain. Women often have these signs. AI saw them in only 1 patient, so it tells her to go home. <b>That's wrong!</b>",
+      "Why did AI get it wrong? Women were missing from its data. Tap <b>Add a woman</b> until AI tells Maria to get help.",
+      "Now the data has 5 men and 5 women. AI saw Maria's signs 4 times, so it tells her to get help."] },
     { short: "Pictures", title: "Picture guesser", q: "Can AI be sure and still be wrong?", ideaAt: 3,
       idea: "A high chance is not proof. AI can be very sure and still be wrong, so always check its answers.", steps: [
       "AI can guess pictures too. It looks for clues and gives each animal a chance. Turn the clues on and off.",
@@ -563,35 +612,64 @@ button:disabled { opacity: 0.45; cursor: default; }
       `<rect x="530" y="652" width="34" height="24" fill="var(--muted)"/><text class="hist" x="574" y="672" style="font-size:21px">chance with this dial</text>`;
     return s;
   }
+  const SKIN = ["#f1c9a5", "#c68e5e", "#8d5a3b", "#e0ac80", "#b97a50"], HAIR = ["#3b2a20", "#1f1f1f", "#6b4423", "#2a1d16", "#a0522d"];
+  // A friendly head-and-shoulders person, centred on cx with its top at y, k = size.
+  function person(cx, y, w, i, k = 1) {
+    const sk = SKIN[i % 5], hr = HAIR[(i * 2 + 1) % 5], shirt = WHO[w].col;
+    let s = `<g transform="translate(${cx} ${y}) scale(${k})">`;
+    if (w === "W") s += `<path d="M-25 30 C-30 2 30 2 25 30 L28 66 C10 74 -10 74 -28 66 Z" fill="${hr}"/>`;
+    s += `<path d="M-36 96 C-36 68 -20 60 0 60 C20 60 36 68 36 96 Z" style="fill:${shirt}"/>`;
+    s += `<rect x="-7" y="44" width="14" height="18" rx="4" fill="${sk}"/>`;
+    s += `<ellipse cx="0" cy="30" rx="19" ry="22" fill="${sk}"/>`;
+    s += w === "W" ? `<path d="M-20 32 C-22 4 22 4 20 32 C12 16 -6 14 -20 32 Z" fill="${hr}"/>` : `<path d="M-20 28 C-22 2 22 2 20 28 C16 18 -10 14 -20 28 Z" fill="${hr}"/>`;
+    s += `<circle cx="-7" cy="31" r="2.6" fill="#2b2523"/><circle cx="7" cy="31" r="2.6" fill="#2b2523"/><path d="M-6 40 q6 5 12 0" fill="none" stroke="#7a4a3a" stroke-width="2.2" stroke-linecap="round"/>`;
+    return s + `</g>`;
+  }
   function drawP4() {
-    const sg = patientSigns(S.who);
-    let s = `<text class="cap" x="20" y="40" style="font-size:22px">10 heart attack patients${S.step >= 3 ? " (tap to change)" : ""}</text>`;
+    const st = S.step, sg = patientSigns(S.who), men = S.who.filter(x => x === "M").length, wom = 10 - men;
+    const match = sg.map(k => MARIA.includes(k)), m = match.filter(Boolean).length, ok = m >= 3;
+    let s = `<text class="cap" x="500" y="40" text-anchor="middle" style="fill:var(--ink)">AI's data: 10 heart attack patients</text>`;
     S.who.forEach((w, i) => {
-      const x = 20 + (i % 2) * 280, y = 62 + Math.floor(i / 2) * 122, c = WHO[w].col, sc = SIGNS[sg[i]];
+      const cx = 52 + i * 99, hi = st >= 2 && match[i];
       s += `<g class="pron" data-i="${i}" role="button" tabindex="0" aria-label="Patient ${i + 1}, ${WHO[w].w}">`;
-      s += `<rect x="${x}" y="${y}" width="265" height="108" rx="14" style="fill:${tint(c, 14)};stroke:${c}" stroke-width="3"/>`;
-      s += `<circle cx="${x + 38}" cy="${y + 34}" r="15" style="fill:${c}"/><path d="M${x + 14} ${y + 84} q24 -46 48 0 z" style="fill:${c}"/>`;
-      s += `<text x="${x + 76}" y="${y + 42}" style="fill:${c};font-size:28px;text-anchor:start">${WHO[w].w}</text>`;
-      s += `<text x="${x + 76}" y="${y + 82}" class="hist" style="fill:${sc.col};font-weight:700;font-size:23px;dominant-baseline:auto;text-anchor:start;font-family:var(--font-body)">${sc.w}</text></g>`;
+      s += `<rect x="${cx - 46}" y="58" width="92" height="${st >= 1 ? 178 : 128}" rx="14" style="fill:${tint(WHO[w].col, hi ? 30 : 12)};stroke:${hi ? "var(--c-orange)" : WHO[w].col}" stroke-width="${hi ? 6 : 2.5}"/>`;
+      s += person(cx, 66, w, i, 0.95);
+      s += `<text x="${cx}" y="172" class="wl" style="font-size:19px;fill:${WHO[w].col}">${WHO[w].w}</text>`;
+      if (st >= 1) { const g = SIGNS[sg[i]], [a, b] = g.w.split(" "); s += `<text x="${cx}" y="202" class="wl" style="font-size:17px;fill:${g.col}">${a}</text><text x="${cx}" y="222" class="wl" style="font-size:17px;fill:${g.col}">${b}</text>`; }
+      if (hi) s += `<text x="${cx + 34}" y="72" class="wl" style="font-size:26px;fill:var(--c-orange)">★</text>`;
+      s += `</g>`;
     });
-    s += `<line x1="585" x2="585" y1="20" y2="680" stroke="var(--grid)" stroke-width="3"/>`;
-    s += `<text class="cap" x="790" y="40" text-anchor="middle" style="font-size:24px">Heart attack signs in the data</text>`;
-    const n = SIGNS.map((_, k) => sg.filter(x => x === k).length);
-    if (S.step >= 1) SIGNS.forEach((g, k) => {
-      const y = 62 + k * 86, on = S.step >= 2 && MARIA.includes(k);
-      s += `<text class="tw" x="605" y="${y + 30}" style="fill:${g.col};font-size:27px">${g.w}${on ? " ★" : ""}</text>`;
-      s += sfrac(950, y + 38, n[k], 10, 25, g.col);
-      s += `<rect class="barbg" x="605" y="${y + 46}" width="290" height="18" rx="6"/><rect x="605" y="${y + 46}" width="${29 * n[k]}" height="18" rx="6" style="fill:${g.col}"/>`;
+    const by = st >= 1 ? 276 : 228;
+    s += `<text class="prompt" x="500" y="${by}" style="font-size:34px"><tspan style="fill:${WHO.M.col}">${men} men</tspan>  ·  <tspan style="fill:${WHO.W.col}">${wom} ${wom === 1 ? "woman" : "women"}</tspan>${wom <= 2 ? `  <tspan style="fill:var(--warn)">Women are missing!</tspan>` : wom === 5 ? `  <tspan style="fill:var(--green)">Fair ✓</tspan>` : ""}</text>`;
+    if (st === 0) [["M", men], ["W", wom]].forEach(([w, n], r) => {
+      const y = 340 + r * 150;
+      s += `<text class="tw" x="70" y="${y + 52}" style="fill:${WHO[w].col}">${w === "M" ? "Men" : "Women"}</text>`;
+      for (let k = 0; k < n; k++) s += person(250 + k * 78, y, w, k + r * 3, 0.85);
+      s += `<text class="big" x="${250 + n * 78 + 10}" y="${y + 56}" style="fill:${WHO[w].col};font-size:44px">${n}</text>`;
     });
-    if (S.step >= 2) {
-      const m = MARIA.reduce((a, k) => a + n[k], 0), ok = m >= 3;
-      s += `<rect class="guess" x="600" y="418" width="385" height="268" rx="14"/>`;
-      s += `<text class="cap" x="792" y="452" text-anchor="middle" style="font-size:24px;fill:var(--ink)">Maria comes in</text>`;
-      s += `<text class="hist" x="792" y="488" text-anchor="middle" style="font-size:22px">★ very tired, upset stomach, jaw pain</text>`;
-      s += `<text class="hist" x="616" y="540" style="font-size:22px">In the data, her signs show up</text>`;
-      s += sfrac(940, 545, m, 10, 26, "var(--ink)");
-      s += `<text class="hist" x="616" y="572" style="font-size:20px;fill:var(--muted)">AI warns at 3 out of 10 or more</text>`;
-      s += `<text class="lbl" x="792" y="640" style="fill:${ok ? "var(--green)" : "var(--warn)"};font-size:28px">${ok ? "AI: Get help now! ✓" : "AI: You're fine. Go home. ✗"}</text>`;
+    if (st === 1) {
+      s += `<rect class="guess" x="200" y="330" width="600" height="120" rx="16"/>`;
+      s += `<text class="cap" x="500" y="372" text-anchor="middle" style="fill:var(--pt)">AI learned</text>`;
+      s += `<text class="prompt" x="500" y="424" style="font-size:36px">heart attack = <tspan style="fill:${SIGNS[0].col}">chest pain</tspan></text>`;
+    }
+    if (st >= 2) {
+      // Maria
+      s += `<rect x="20" y="318" width="420" height="368" rx="18" style="fill:${tint(WHO.W.col, 12)};stroke:${WHO.W.col}" stroke-width="3"/>`;
+      s += person(110, 344, "W", 3, 1.45);
+      s += `<text class="tw" x="185" y="388" style="fill:${WHO.W.col}">Maria</text>`;
+      s += `<text class="hist" x="185" y="424" style="font-size:21px">is having a</text><text class="hist" x="185" y="452" style="font-size:21px">heart attack</text>`;
+      s += `<text class="cap" x="44" y="528" style="font-size:22px;fill:var(--ink)">Her signs:</text>`;
+      MARIA.forEach((k, j) => (s += `<text class="tw" x="44" y="${568 + j * 38}" style="font-size:27px;fill:${SIGNS[k].col}">★ ${SIGNS[k].w}</text>`));
+      // AI's check
+      s += `<text class="cap" x="715" y="350" text-anchor="middle" style="fill:var(--ink);font-size:24px">How many patients had her signs?</text>`;
+      for (let b = 0; b < 10; b++) s += `<rect x="${470 + b * 49}" y="372" width="42" height="56" rx="8" style="fill:${b < m ? "var(--c-orange)" : "var(--chip)"};stroke:var(--grid-major)" stroke-width="2"/>`;
+      s += `<line x1="${470 + 3 * 49 - 4}" x2="${470 + 3 * 49 - 4}" y1="360" y2="442" stroke="var(--ink)" stroke-width="4" stroke-dasharray="8 5"/>`;
+      s += `<text class="hist" x="${470 + 3 * 49 + 4}" y="462" style="font-size:20px;fill:var(--muted)">AI warns at 3 or more</text>`;
+      s += `<text class="tw" x="470" y="466" style="font-size:24px;fill:var(--c-orange)">${m} ${m === 1 ? "patient" : "patients"}</text>`;
+      s += `<rect x="470" y="500" width="512" height="150" rx="18" style="fill:${tint(ok ? "var(--green)" : "var(--warn)", 15)};stroke:${ok ? "var(--green)" : "var(--warn)"}" stroke-width="5"/>`;
+      s += `<text class="cap" x="726" y="540" text-anchor="middle" style="fill:var(--ink)">AI says:</text>`;
+      s += `<text class="prompt" x="726" y="596" style="font-size:40px;fill:${ok ? "var(--green)" : "var(--warn)"}">${ok ? "Get help now!" : "Go home. You're fine."}</text>`;
+      s += `<text class="lbl" x="726" y="630" style="font-size:24px;fill:${ok ? "var(--green)" : "var(--warn)"}">${ok ? "✓ Right!" : "✗ Wrong! Maria needs help."}</text>`;
     }
     return s;
   }
@@ -599,8 +677,7 @@ button:disabled { opacity: 0.45; cursor: default; }
     const f = S.step >= 2 && S.step <= 3 ? MYSTERY : S.clue, c = chances(f);
     let s = "";
     if (S.step >= 2 && S.step <= 3) {
-      s += `<rect x="15" y="100" width="540" height="480" rx="16" fill="none" stroke="var(--muted)" stroke-width="3" stroke-dasharray="12 8"/>`;
-      s += `<text class="cap" x="285" y="80" text-anchor="middle">Mystery photo</text>`;
+      s += `<text class="cap" x="287" y="76" text-anchor="middle">Mystery photo</text>`;
     }
     s += animal(f);
     if (S.step === 3) s += `<rect x="140" y="600" width="300" height="70" rx="14" style="fill:${tint("var(--green)", 20)};stroke:var(--green)" stroke-width="4"/><text class="lbl" x="290" y="636" style="fill:var(--green)">Real animal: CAT</text>`;
@@ -622,7 +699,7 @@ button:disabled { opacity: 0.45; cursor: default; }
       <div class="dial"><span>Safe</span><input type="range" id="dial" min="0" max="2" step="0.1" value="${S.dial}" aria-label="Creativity dial"><span>Wild</span></div>
       <div class="btns"><button type="button" class="go" data-act="pick10">Pick 10 words</button></div>
       <div class="picks" id="picks">${S.picks.map(i => `<span style="color:${DIAL[i].col}">${DIAL[i].w}</span>`).join("")}</div>`;
-    if (p === 3 && st >= 3) return `<div class="btns"><button type="button" data-act="unfair">Unfair data</button><button type="button" data-act="fair">Fair data</button></div>`;
+    if (p === 3 && st === 3) return `<div class="btns"><button type="button" class="go" data-act="addW" ${S.who.includes("M") && S.who.filter(x => x === "W").length < 5 ? "" : "disabled"}>Add a woman</button><button type="button" data-act="unfair">Start over</button></div>`;
     if (p === 4) {
       if (st === 4) return `<ol class="learned"><li>AI counts patterns in its data.</li><li>It picks the next word by chance, like a spinner.</li><li>A creativity dial changes the chances.</li><li>Data that leaves people out makes AI miss them.</li><li>AI can be very sure and still be wrong. Check its answers!</li></ol>`;
       const lock = st >= 2, f = lock ? MYSTERY : S.clue, c = chances(f);
@@ -756,13 +833,14 @@ button:disabled { opacity: 0.45; cursor: default; }
     if (act === "pick10") S.picks = Array.from({ length: 10 }, () => pickW(dialChances(DIAL, S.dial)));
     if (act === "unfair") S.who = UNFAIR.slice();
     if (act === "fair") S.who = FAIR.slice();
+    if (act === "addW") { const k = FAIR.findIndex((x, i) => x === "W" && S.who[i] === "M"); if (k >= 0) S.who[k] = "W"; }
     if (act === "reveal") { S.step = 3; }
     renderLearn();
   });
   $("back").addEventListener("click", () => go(-1));
   $("next").addEventListener("click", () => go(1));
   function flipPron(g) {
-    if (S.mode !== "learn" || S.part !== 3 || S.step < 3) return;
+    if (S.mode !== "learn" || S.part !== 3 || S.step !== 3) return;
     const i = +g.dataset.i; S.who[i] = S.who[i] === "M" ? "W" : "M";
     renderLearn();
     const ng = svg.querySelector(`[data-i="${i}"]`); if (ng) ng.focus();
