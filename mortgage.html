@@ -336,6 +336,22 @@ dl.words dt::after { content: ": "; }
 .ibars .seg { justify-content: flex-start; }
 @media (max-width: 640px) { .pg2 { grid-template-columns: 1fr; } .chartbox { min-height: 260px; } }
 #picCard { background: #fffaf0; }
+/* Steps on Basics: s2 shows from step 2, s3 only on step 3, s4 only on step 4 (the pin belongs to step 3 and 4). */
+#basicsView[data-step="1"] .s2, #basicsView:not([data-step="3"]) .sect.s3, #basicsView:not([data-step="4"]) .sect.s4,
+#basicsView[data-step="1"] .btns.s3, #basicsView[data-step="2"] .btns.s3 { display: none; }
+#basicsView:is([data-step="1"], [data-step="2"]) .parts { margin: auto 0; gap: 3vh 0; }
+#basicsView:is([data-step="1"], [data-step="2"]) .fld { padding: 12px 16px 14px; }
+#basicsView:is([data-step="1"], [data-step="2"]) .fld .val { font-size: clamp(1.5rem, min(2.8vw, 5.4vh), 2.6rem); }
+#basicsView:is([data-step="1"], [data-step="2"]) .fld.res .val { font-size: clamp(1.7rem, min(3.2vw, 6vh), 3rem); }
+#basicsView:is([data-step="1"], [data-step="2"]) .stepnav { margin-top: 0; }
+#basicsView .board { justify-content: flex-start; }
+.stepnav { margin-top: auto; display: flex; align-items: center; gap: 14px; }
+.stepnav .wb-btn { font-size: 1.15rem; padding: 10px 18px; }
+.stepnav #bNext { margin-left: auto; }
+.stepnav .wb-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+.dots { display: flex; gap: 8px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--grid-major); }
+.dots i.on { background: var(--pt); }
 #pic { display: block; width: 100%; height: auto; max-height: 52vh; }
 </style>
 
@@ -370,40 +386,48 @@ dl.words dt::after { content: ": "; }
           <span class="sub" id="loanSub"></span>
         </div>
 
-        <div class="fld">
+        <div class="fld s2">
           <div class="top"><span class="lab k-int">Interest rate</span><span class="sub">per year</span></div>
           <div class="val k-int"><input type="text" id="rateIn" class="short" inputmode="decimal" aria-label="Interest rate"> %</div>
           <input type="range" id="rate" class="orange" min="0.5" max="12" step="0.05" aria-label="Interest rate">
         </div>
-        <div class="op" aria-hidden="true"></div>
-        <div class="fld">
+        <div class="op s2" aria-hidden="true"></div>
+        <div class="fld s2">
           <div class="top"><span class="lab k-yr">Amortization</span><span class="sub" id="yearsSub"></span></div>
           <div class="val k-yr"><input type="text" id="yearsIn" class="short" inputmode="numeric" aria-label="Amortization in years"> <span id="yrWord"></span></div>
           <input type="range" id="years" min="5" max="30" step="1" style="accent-color: var(--cx)" aria-label="Amortization in years">
         </div>
-        <div class="op" aria-hidden="true">→</div>
-        <div class="fld res pay">
+        <div class="op s2" aria-hidden="true">→</div>
+        <div class="fld res pay s2">
           <span class="lab">Monthly payment</span>
           <div class="val" id="pay"></div>
           <span class="sub" id="paySub"></span>
         </div>
       </div>
 
-      <div class="sect">
+      <div class="sect s3">
         <h2>What you borrow and what you pay back</h2>
         <div class="bars" id="bars"></div>
         <p class="say" id="say"></p>
       </div>
 
-      <div class="sect">
+      <div class="sect s4">
         <h2>Where each monthly payment goes</h2>
         <div class="bars" id="split"></div>
         <p class="say" id="splitSay"></p>
       </div>
+
+      <!-- Shawn 2026-12-01: Basics was "way too jam packed". One idea at a time: the parts of the loan, the monthly
+           payment, what it costs in all, where each payment goes. -->
+      <div class="stepnav">
+        <button type="button" id="bBack" class="wb-btn dark">◀ Back</button>
+        <div class="dots" id="bDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <button type="button" id="bNext" class="wb-btn">Next step ▶</button>
+      </div>
     </div>
 
     <div class="panel">
-      <div class="btns">
+      <div class="btns s3">
         <button type="button" class="go wb-btn warm" id="pinBtn">Pin to compare</button>
         <button type="button" id="unpinBtn" hidden>Clear pin</button>
       </div>
@@ -800,6 +824,17 @@ dl.words dt::after { content: ": "; }
     $("vBasics").setAttribute("aria-pressed", String(v === "basics")); $("vPlay").setAttribute("aria-pressed", String(v === "play"));
     render();
   }
+  let bStep = 1;
+  function goStep(n) {
+    bStep = clamp(n, 1, 4);
+    $("basicsView").dataset.step = bStep;
+    $("bBack").disabled = bStep === 1; $("bNext").disabled = bStep === 4;
+    [...$("bDots").children].forEach((d, i) => d.classList.toggle("on", i < bStep));
+    render();
+  }
+  $("bBack").addEventListener("click", () => goStep(bStep - 1));
+  $("bNext").addEventListener("click", () => goStep(bStep + 1));
+  goStep(1);
   $("vBasics").addEventListener("click", () => view("basics"));
   $("vPlay").addEventListener("click", () => view("play"));
   window.addEventListener("langchange", render);
@@ -931,6 +966,8 @@ window.I18N_PAGE = {
   "Clear pin": "Retirer l’épingle",
   "The words": "Les mots",
   "The picture": "L’image",
+  "◀ Back": "◀ Retour",
+  "Next step ▶": "Étape suivante ▶",
   "The math": "Les calculs",
   "Panel": "Panneau",
   "what the home costs.": "ce que coûte la maison.",
