@@ -308,7 +308,9 @@ header { flex-wrap: wrap; }
 .list { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; gap: 4px 22px; align-content: start; }
 .row { display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 12px; border-radius: 10px; background: #fff; border: 2px solid #e7dcc6; border-left: 8px solid var(--cspd); height: 42px; box-sizing: border-box; }
 .row.fx { border-left-color: var(--cfix); } .row.vr { border-left-color: var(--cvar); }
-.row.zero { opacity: 0.55; }
+/* Hover or tap a row: a bubble shows a common amount (no greyed-out rows). */
+.row { position: relative; }
+.row[data-hint]:hover::after, .row[data-hint]:focus-within::after { content: attr(data-hint); position: absolute; right: 60px; bottom: calc(100% + 4px); z-index: 5; background: #1b2733; color: #fff; font-family: var(--font-num); font-weight: 700; font-size: 1rem; padding: 4px 10px; border-radius: 8px; white-space: nowrap; pointer-events: none; }
 .row .nm { flex: 1 1 auto; font-size: 1.15rem; font-weight: 700; min-width: 0; }
 .row .nm small { font-weight: 400; color: #6b5a48; font-size: 0.85em; }
 .row .tag { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; color: #fff; }
@@ -491,33 +493,33 @@ window.CURLINK = {
 
   // Master list: what an 18-year-old in Alberta really pays in a month (2026 prices, rounded).
   // [name, small note, fixed or variable, why it is fixed]
+  // Master list: [name, small note, fixed or variable, why it is fixed, a common monthly amount for an 18-year-old in Alberta].
+  // Every amount starts at $0; hovering (or tapping) a row shows the common amount as a hint (Shawn 2026-12-01).
   const ITEMS = [
-    ["Rent or mortgage", "your share", "fix", "set by the lease or loan"],
-    ["Tenant or home insurance", "", "fix", "a monthly plan"],
-    ["Power and heat", "", "var"],
-    ["Phone plan", "", "fix", "a contract"],
-    ["Internet", "your share", "fix", "a monthly plan"],
-    ["Car payment", "", "fix", "a loan payment"],
-    ["Car insurance", "", "fix", "a monthly plan"],
-    ["Gas", "", "var"],
-    ["Bus pass", "", "fix", "the same price each month"],
-    ["Groceries", "", "var"],
-    ["Eating out", "", "var"],
-    ["Streaming and apps", "", "fix", "a subscription"],
-    ["Gym", "", "fix", "a membership"],
-    ["Clothes", "", "var"],
-    ["Haircuts and toiletries", "", "var"],
-    ["Fun", "movies, games, going out", "var"],
+    ["Rent or mortgage", "your share", "fix", "set by the lease or loan", 1200],
+    ["Tenant or home insurance", "", "fix", "a monthly plan", 80],
+    ["Power and heat", "", "var", "", 150],
+    ["Phone plan", "", "fix", "a contract", 60],
+    ["Internet", "your share", "fix", "a monthly plan", 70],
+    ["Car payment", "", "fix", "a loan payment", 400],
+    ["Car insurance", "", "fix", "a monthly plan", 250],
+    ["Gas", "", "var", "", 200],
+    ["Bus pass", "", "fix", "the same price each month", 100],
+    ["Groceries", "", "var", "", 400],
+    ["Food (out of the house)", "", "var", "", 150],
+    ["Streaming and apps", "", "fix", "a subscription", 30],
+    ["Gym", "", "fix", "a membership", 50],
+    ["Clothes", "", "var", "", 80],
+    ["Haircuts and toiletries", "", "var", "", 50],
+    ["Fun", "movies, games, going out", "var", "", 150],
   ];
   // Each person: monthly take-home pay, a saving goal, and amounts in ITEMS order (0 = not a cost for them).
   // Every starting budget saves a little too little, so the student has to make trade-offs.
-  // Starting amounts (a typical 18-year-old sharing an apartment and taking the bus). Students change them to their own.
+  // Starting pay and goal; every cost starts at $0 (students type their own).
   const START = { pay: 2400, goal: "an emergency fund", price: 3000, months: 6,
     amt: [750, 20, 80, 45, 40, 0, 0, 0, 100, 350, 200, 25, 30, 80, 50, 200] };
   // Grade 8 sorting: 15 cards (no power and heat), typical amounts.
-  const SORT = [["Rent or mortgage", 750], ["Tenant or home insurance", 20], ["Phone plan", 45], ["Internet", 40], ["Car payment", 280], ["Car insurance", 260],
-    ["Bus pass", 100], ["Streaming and apps", 25], ["Gym", 30], ["Gas", 160], ["Groceries", 350], ["Eating out", 200], ["Clothes", 80],
-    ["Haircuts and toiletries", 50], ["Fun", 200]];
+  const SORT = ITEMS.filter(r => r[0] !== "Power and heat").map(r => [r[0], r[4]]);
   const KIND = Object.fromEntries(ITEMS.map(r => [r[0], r]));
   const BLANKS = 3;
   const HINT7 = "";
@@ -529,7 +531,7 @@ window.CURLINK = {
   function load() {
     P = { pay: START.pay, goal: START.goal, price: START.price, months: START.months };
     $("#inPay").value = P.pay; $("#inPrice").value = P.price; $("#inGoal").value = P.goal; $("#inMonths").value = P.months;
-    rows = ITEMS.map((r, k) => ({ nm: r[0], note: r[1], kind: r[2], amt: START.amt[k] }));
+    rows = ITEMS.map(r => ({ nm: r[0], note: r[1], kind: r[2], amt: 0, hint: r[4] }));
     for (let k = 0; k < BLANKS; k++) rows.push({ nm: "", note: "", kind: "var", amt: 0, blank: true });
     cards = SORT.map(([nm, amt]) => ({ nm, amt, kind: KIND[nm][2], why: KIND[nm][3], put: null }));
     // shuffle the sort cards so fixed and variable are mixed
@@ -557,7 +559,7 @@ window.CURLINK = {
       const ctl = locked
         ? `<span class="lock">🔒</span><span class="amt ro">${money(r.amt)}</span>`
         : `<button type="button" class="step" data-i="${i}" data-d="-${STEP}" aria-label="${r.nm || "Your cost"} ${STEP} dollars less" ${r.amt <= 0 ? "disabled" : ""}>−</button><input class="amt" type="number" min="0" step="${STEP}" inputmode="numeric" data-i="${i}" value="${r.amt}" aria-label="${r.nm || "Your cost"} amount"><button type="button" class="step" data-i="${i}" data-d="${STEP}" aria-label="${r.nm || "Your cost"} ${STEP} dollars more">+</button>`;
-      return `<div class="row ${cls}${r.amt === 0 && !r.blank ? " zero" : ""}" data-row="${i}">${name}${kind}${ctl}</div>`;
+      return `<div class="row ${cls}" data-row="${i}"${r.hint ? ` data-hint="Common: ${money(r.hint)}"` : ""}>${name}${kind}${ctl}</div>`;
     }).join("");
   }
   function totals() {
