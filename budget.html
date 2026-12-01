@@ -233,7 +233,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
    A Grade 7 / Grade 8 switch. Fixed vs variable only appears in Grade 8 (Shawn):
      Grade 7: one view, the budget. Every cost can change. The bar shows Spending and Saving.
      Grade 8: 1 Sort costs (15 cards, tap a card then Fixed or Variable, Check) and 2 Make the budget
-              (fixed costs locked, variable costs change; the bar shows Fixed, Variable, Saving).
+              (rows tagged fixed or variable; the bar shows Fixed, Variable, Saving).
+   Students type their own monthly take-home pay and saving goal at the top, and their own amounts in the list (Shawn: no example people).
    The budget is a vertical master list of what an 18-year-old in Alberta really spends in a month (rent share,
    insurance, phone, car or bus, groceries...), with 3 blank rows at the bottom to name your own cost.
    The bar and a short summary sit in the top-right corner; no side panel (Shawn).
@@ -295,6 +296,13 @@ header { flex-wrap: wrap; }
 .frac > span:first-child { border-bottom: 0.08em solid currentColor; padding: 0 0.15em 0.04em; }
 .frac > span:last-child { padding: 0.04em 0.15em 0; }
 
+.me { display: flex; flex-direction: column; gap: 10px; font-size: 1.2rem; font-weight: 700; }
+.me label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.me input { font: inherit; font-family: var(--font-num); font-size: 1.4rem; border: 2px solid #c9b48f; border-radius: 8px; padding: 2px 8px; background: #fff; color: #1b2733; width: 5.5em; text-align: right; }
+.me .dl { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-num); font-size: 1.4rem; }
+.me input.gname { font-family: var(--font-body); font-size: 1.15rem; text-align: left; width: 11em; border-style: dashed; }
+.me input.mo { width: 3em; }
+.row.fx .step { background: linear-gradient(180deg, #4d7ce6, #2f5fd0); box-shadow: 0 3px 0 #1d3f94; }
 .list { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; gap: 4px 22px; align-content: start; }
 .row { display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 12px; border-radius: 10px; background: #fff; border: 2px solid #e7dcc6; border-left: 8px solid var(--cspd); height: 42px; box-sizing: border-box; }
 .row.fx { border-left-color: var(--cfix); } .row.vr { border-left-color: var(--cvar); }
@@ -332,7 +340,7 @@ input[type=number]::-webkit-inner-spin-button { display: none; } input[type=numb
       <div class="seg-btns" role="group" aria-label="Grade" id="grades">
         <button type="button" data-g="7" class="on">Grade 7</button><button type="button" data-g="8">Grade 8</button>
       </div>
-      <div class="seg-btns" role="group" aria-label="Part" id="parts" hidden>
+      <div class="seg-btns" role="group" aria-label="Part" id="parts" style="visibility:hidden">
         <button type="button" data-part="sort">1 Sort</button><button type="button" data-part="budget" class="on">2 Budget</button>
       </div>
     </div>
@@ -349,7 +357,10 @@ input[type=number]::-webkit-inner-spin-button { display: none; } input[type=numb
     </div>
     <div class="mat" id="budgetView">
       <div class="top">
-        <p class="story" id="story"></p>
+        <div class="me">
+          <label>My take-home pay each month <span class="dl">$<input id="inPay" type="number" min="0" step="10" inputmode="numeric"></span></label>
+          <label>I want to save <span class="dl">$<input id="inPrice" type="number" min="0" step="10" inputmode="numeric"></span> for <input id="inGoal" class="gname" type="text" placeholder="my goal"> in <input id="inMonths" class="mo" type="number" min="1" max="60" step="1" inputmode="numeric"> months</label>
+        </div>
         <div class="sum">
           <div class="bar" id="bar"><div class="bf" id="bf"></div><div class="bv" id="bv"></div><div class="bs" id="bs"></div></div>
           <div class="tot" id="tot"></div>
@@ -363,7 +374,6 @@ input[type=number]::-webkit-inner-spin-button { display: none; } input[type=numb
       <div class="btns">
         <button type="button" class="wb-btn go" id="check" hidden>Check</button>
         <button type="button" id="reset">Start over</button>
-        <button type="button" id="newex">New person</button>
       </div>
     </div>
   </div>
@@ -486,8 +496,8 @@ window.CURLINK = {
   // Master list: what an 18-year-old in Alberta really pays in a month (2026 prices, rounded).
   // [name, small note, fixed or variable, why it is fixed]
   const ITEMS = [
-    ["Rent", "your share", "fix", "set by the lease"],
-    ["Tenant insurance", "", "fix", "a monthly plan"],
+    ["Rent or mortgage", "your share", "fix", "set by the lease or loan"],
+    ["Tenant or home insurance", "", "fix", "a monthly plan"],
     ["Power and heat", "", "var"],
     ["Phone plan", "", "fix", "a contract"],
     ["Internet", "your share", "fix", "a monthly plan"],
@@ -505,35 +515,30 @@ window.CURLINK = {
   ];
   // Each person: monthly take-home pay, a saving goal, and amounts in ITEMS order (0 = not a cost for them).
   // Every starting budget saves a little too little, so the student has to make trade-offs.
-  const PEOPLE = [
-    { name: "Jordan", life: "shares an apartment with a roommate and takes the bus", pay: 2400, goal: "an emergency fund", price: 3000, months: 6,
-      amt: [750, 20, 80, 45, 40, 0, 0, 0, 100, 350, 200, 25, 30, 80, 50, 200] },
-    { name: "Sam", life: "lives at home, pays room and board, and drives to work", pay: 2200, goal: "college tuition", price: 3000, months: 6,
-      amt: [300, 0, 0, 50, 0, 280, 260, 160, 0, 100, 200, 30, 40, 120, 50, 220] },
-    { name: "Riley", life: "is a student with 2 roommates and a part-time job", pay: 1600, goal: "a trip home for the holidays", price: 600, months: 4,
-      amt: [650, 15, 70, 40, 25, 0, 0, 0, 60, 300, 120, 20, 0, 60, 40, 120] },
-  ];
+  // Starting amounts (a typical 18-year-old sharing an apartment and taking the bus). Students change them to their own.
+  const START = { pay: 2400, goal: "an emergency fund", price: 3000, months: 6,
+    amt: [750, 20, 80, 45, 40, 0, 0, 0, 100, 350, 200, 25, 30, 80, 50, 200] };
   // Grade 8 sorting: 15 cards (no power and heat), typical amounts.
-  const SORT = [["Rent", 750], ["Tenant insurance", 20], ["Phone plan", 45], ["Internet", 40], ["Car payment", 280], ["Car insurance", 260],
+  const SORT = [["Rent or mortgage", 750], ["Tenant or home insurance", 20], ["Phone plan", 45], ["Internet", 40], ["Car payment", 280], ["Car insurance", 260],
     ["Bus pass", 100], ["Streaming and apps", 25], ["Gym", 30], ["Gas", 160], ["Groceries", 350], ["Eating out", 200], ["Clothes", 80],
     ["Haircuts and toiletries", 50], ["Fun", 200]];
   const KIND = Object.fromEntries(ITEMS.map(r => [r[0], r]));
   const BLANKS = 3;
   const HINT7 = "Use − and + or type an amount. Every dollar has a job: spend it or save it.";
-  const HINT8 = "Fixed costs are locked. Change the <span class=\"k-var\">variable</span> costs to reach the goal.";
+  const HINT8 = "<span class=\"k-fix\">Fixed</span> costs stay the same each month. <span class=\"k-var\">Variable</span> costs are the easiest to change to reach your goal.";
   const HINTS = "Tap a cost card, then tap <span class=\"k-fix\">Fixed</span> or <span class=\"k-var\">Variable</span>.";
 
-  let grade = 7, part = "budget", who = 0, P, rows, cards, sel = null;
+  let grade = 7, part = "budget", P, rows, cards, sel = null;
 
-  function load(i) {
-    who = i; P = PEOPLE[i];
-    rows = ITEMS.map((r, k) => ({ nm: r[0], note: r[1], kind: r[2], amt: P.amt[k] }));
+  function load() {
+    P = { pay: START.pay, goal: START.goal, price: START.price, months: START.months };
+    $("#inPay").value = P.pay; $("#inPrice").value = P.price; $("#inGoal").value = P.goal; $("#inMonths").value = P.months;
+    rows = ITEMS.map((r, k) => ({ nm: r[0], note: r[1], kind: r[2], amt: START.amt[k] }));
     for (let k = 0; k < BLANKS; k++) rows.push({ nm: "", note: "", kind: "var", amt: 0, blank: true });
     cards = SORT.map(([nm, amt]) => ({ nm, amt, kind: KIND[nm][2], why: KIND[nm][3], put: null }));
     // shuffle the sort cards so fixed and variable are mixed
     for (let k = cards.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [cards[k], cards[j]] = [cards[j], cards[k]]; }
     sel = null;
-    $("#story").innerHTML = `<b>${P.name}</b> is 18, ${P.life}. Take-home pay is <b>${money(P.pay)}</b> a month. ${P.name} wants to save <b class="k-sav">${money(P.price)}</b> for ${P.goal} in <b>${P.months}</b> months.`;
     drawList(); drawSum(); drawSort();
     say(part === "sort" ? HINTS : grade === 8 ? HINT8 : HINT7);
   }
@@ -546,7 +551,7 @@ window.CURLINK = {
     const L = $("#list"); L.style.gridTemplateRows = `repeat(${half}, auto)`;
     L.innerHTML = rows.map((r, i) => {
       const cls = grade === 8 ? (r.kind === "fix" ? "fx" : "vr") : "";
-      const locked = isFix(r) && !r.blank;
+      const locked = false;
       const name = r.blank
         ? `<input class="lbl" data-i="${i}" placeholder="Add your own cost" value="${r.nm.replace(/"/g, "&quot;")}" aria-label="Your own cost name">`
         : `<span class="nm">${r.nm}${r.note ? ` <small>(${r.note})</small>` : ""}</span>`;
@@ -562,10 +567,10 @@ window.CURLINK = {
   function totals() {
     let fix = 0, vr = 0;
     rows.forEach(r => { if (isFix(r)) fix += r.amt; else vr += r.amt; });
-    return { fix, vr, save: P.pay - fix - vr, need: Math.round(P.price / P.months) };
+    return { fix, vr, save: P.pay - fix - vr, need: Math.round(P.price / Math.max(1, P.months)) };
   }
   function drawSum() {
-    const t = totals(), whole = Math.max(P.pay, t.fix + t.vr);
+    const t = totals(), whole = Math.max(1, P.pay, t.fix + t.vr);
     const set = (id, v) => { const el = $(id); el.style.flexBasis = "0"; el.style.flexGrow = Math.max(v, 0) / whole; el.textContent = v / whole > 0.12 ? money(v) : ""; };
     set("#bf", grade === 8 ? t.fix : 0); set("#bv", t.vr); set("#bs", t.save);
     $("#bar").classList.toggle("over", t.save < 0);
@@ -575,7 +580,7 @@ window.CURLINK = {
     const ok = $("#goalok");
     const need = `Goal: ${fr(money(P.price), P.months)} = ${money(t.need)} a month.`;
     if (t.save < 0) { ok.className = "goalok no"; ok.innerHTML = `Spending is more than the pay!`; }
-    else if (t.save >= t.need) { ok.className = "goalok yes"; ok.innerHTML = `${need} ✓ Goal reached in ${P.months} months.`; }
+    else if (t.save >= t.need) { ok.className = "goalok yes"; ok.innerHTML = `${need} ✓ Goal reached!`; }
     else { ok.className = "goalok no"; ok.innerHTML = `${need} ${money(t.need - t.save)} short.`; }
   }
   function change(i, v, d) {
@@ -583,9 +588,10 @@ window.CURLINK = {
     r.amt = Math.max(0, Math.round(v) || 0);
     const what = r.nm ? r.nm.toLowerCase() : "that cost";
     const diff = Math.abs(r.amt - old);
-    if (diff) say(r.amt < old
+    const fx = isFix(r) ? " Fixed costs are hard to change: it means a new lease, plan or contract." : "";
+    if (diff) say((r.amt < old
       ? `Trade-off: <b>${money(diff)}</b> more saved, but less for ${what}.`
-      : `Trade-off: more for ${what}, but <b>${money(diff)}</b> less saved.`);
+      : `Trade-off: more for ${what}, but <b>${money(diff)}</b> less saved.`) + fx);
     const t = totals();
     if (t.save >= t.need && diff) say($("#say").innerHTML + ` This budget reaches the goal: <b>${money(t.save)}</b> × <b>${P.months}</b> = <b>${money(t.save * P.months)}</b>.`);
     if (d) { drawList(); const el = document.querySelector(`[data-row="${i}"]`); if (el) el.classList.add("changed"); }
@@ -638,19 +644,22 @@ window.CURLINK = {
   function show() {
     const sort = grade === 8 && part === "sort";
     $("#board").classList.toggle("g7", grade === 7);
-    $("#parts").hidden = grade !== 8;
+    $("#parts").style.visibility = grade === 8 ? "" : "hidden";
     document.querySelectorAll("#grades button").forEach(b => b.classList.toggle("on", +b.dataset.g === grade));
     document.querySelectorAll("#parts button").forEach(b => b.classList.toggle("on", b.dataset.part === part));
     $("#sortView").hidden = !sort; $("#budgetView").hidden = sort; $("#check").hidden = !sort;
     drawList(); drawSum();
     say(sort ? HINTS : grade === 8 ? HINT8 : HINT7);
   }
-  document.querySelectorAll("#grades button").forEach(b => b.addEventListener("click", () => { grade = +b.dataset.g; part = grade === 8 ? "sort" : "budget"; load(who); show(); }));
+  document.querySelectorAll("#grades button").forEach(b => b.addEventListener("click", () => { grade = +b.dataset.g; part = grade === 8 ? "sort" : "budget"; show(); }));
+  // The student's own pay and goal
+  const num = id => Math.max(0, Math.round(+$(id).value || 0));
+  ["#inPay", "#inPrice", "#inMonths"].forEach(id => $(id).addEventListener("input", () => { P.pay = num("#inPay"); P.price = num("#inPrice"); P.months = Math.max(1, num("#inMonths")); drawSum(); }));
+  $("#inGoal").addEventListener("input", () => { P.goal = $("#inGoal").value; });
   document.querySelectorAll("#parts button").forEach(b => b.addEventListener("click", () => { part = b.dataset.part; show(); }));
   $("#check").addEventListener("click", checkSort);
-  $("#reset").addEventListener("click", () => { load(who); show(); });
-  $("#newex").addEventListener("click", () => { load((who + 1) % PEOPLE.length); show(); });
-  load(0); show();
+  $("#reset").addEventListener("click", () => { load(); show(); });
+  load(); show();
 })();
 </script>
 

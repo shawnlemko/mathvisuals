@@ -353,6 +353,24 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 /* Shawn: the point of each part must POP. A bold band at the top of the question card. */
 .aim { margin: -12px -16px 10px; padding: 10px 16px; background: #1b2733; color: #fff; border-radius: 8px 8px 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; line-height: 1.2; }
 .aim span { display: block; font-family: var(--font-body); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: #f2b705; }
+
+/* Tax brackets: the income in big type at the top of the board; the income in each filled step, inside the fill. */
+.incbar { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; }
+.incbar b { font-family: var(--font-num); font-size: 2.3rem; color: #2f5fd0; }
+.incbar b.rs { color: #c2571a; }
+.stair .fin { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap; color: #fff; font-family: var(--font-num); font-weight: 700; font-size: 1.15rem; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); z-index: 1; }
+.stair .rse { position: absolute; left: 0; right: 0; background: repeating-linear-gradient(45deg, #ef8a3e 0 10px, #c2571a 10px 20px); transition: height 0.6s ease, bottom 0.6s ease; }
+.stair .tx.rs { color: #8a3a0d; }
+/* Tap-to-explain numbers in the work, and their bubble */
+.why { font: inherit; color: inherit; background: #fff3c4; border: 0; border-bottom: 3px dotted #c2571a; border-radius: 4px; padding: 0 4px; cursor: pointer; }
+.why:hover, .why.open { background: #ffe58a; }
+#whyPop { position: fixed; z-index: 60; max-width: 400px; background: #1b2733; color: #fff; border-radius: 12px; padding: 12px 16px; font-size: 1.1rem; line-height: 1.4; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.3); animation: pop 0.25s ease-out both; }
+#whyPop .eq { display: block; margin-top: 6px; font-family: var(--font-num); font-weight: 700; font-size: 1.3rem; color: #f2b705; white-space: nowrap; }
+#whyPop[hidden] { display: none; }
+/* 3 Bracket myth */
+.myth { position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; line-height: 1.3; background: #fff; border: 3px solid #c9b48f; border-radius: 12px; padding: 12px 150px 12px 16px; }
+.myth .stamp { position: absolute; right: 18px; top: 50%; transform: translateY(-50%) rotate(-8deg); border: 4px solid #a3263c; color: #a3263c; padding: 2px 12px; font-size: 1.9rem; letter-spacing: 0.1em; border-radius: 8px; background: rgba(255, 255, 255, 0.9); animation: stamp 0.35s ease-out both; }
+@keyframes stamp { from { transform: translateY(-50%) rotate(-8deg) scale(1.8); opacity: 0; } to { transform: translateY(-50%) rotate(-8deg); opacity: 1; } }
 </style>
 
 <div class="wrap wb">
@@ -360,7 +378,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
     <h1>Pay Stubs and Tax Brackets</h1></div>
     <div class="seg-btns" role="group" aria-label="Part" id="parts">
-      <button type="button" data-p="ov" class="on">Overview</button><button type="button" data-p="stub">1 Pay stub</button><button type="button" data-p="brk">2 Tax brackets</button>
+      <button type="button" data-p="ov" class="on">Overview</button><button type="button" data-p="stub">1 Pay stub</button><button type="button" data-p="brk">2 Tax brackets</button><button type="button" data-p="myth">3 Bracket myth</button>
     </div>
     <div class="seg-btns" role="group" aria-label="Mode" id="modes">
       <button type="button" data-mode="learn" class="on">Learn</button><button type="button" data-mode="practice">Practice</button>
@@ -622,16 +640,23 @@ window.TAXRATES = {
   function brkSteps(q) { return brkUsed(q) + 2; }
   function brkLines(q, n) {
     const P = pieces(q.inc).filter(p => p.amt > 0), L = [];
-    P.forEach((p, i) => { if (i < n) L.push([`${p.r}% part`, `${p.r ? dec(p.r) : "0"} × ${money(p.amt)} = ${money(p.tax)}`]); });
+    P.forEach((p, i) => { if (i < n) L.push([`${p.r}% part`, `${p.r ? dec(p.r) : "0"} × ${why(money(p.amt), whyPiece(q, p))} = ${money(p.tax)}`]); });
     const tot = r2(P.reduce((a, p) => a + p.tax, 0));
     if (n > P.length) { L.push(["Total tax", P.map(p => money(p.tax)).join(" + ")]); L.push(["", money(tot)]); }
     if (n > P.length + 1) L.push([`Flat ${FLAT}%`, `${dec(FLAT)} × ${money(q.inc)} = ${money(r2(q.inc * FLAT / 100))}`]);
     return L;
   }
+  // Where each income amount comes from (the bubble behind a yellow number).
+  function whyPiece(q, p) {
+    if (p.r === 0) return `The <b>basic personal amount</b>. Everyone's first <b>${money(p.hi)}</b> of income is tax-free.`;
+    if (p.amt === p.hi - p.lo) return `${q.who}'s income fills this <b>whole step</b>. The step's size is its top minus its bottom:<span class="eq">${money(p.hi)} − ${money(p.lo)} = ${money(p.amt)}</span>`;
+    return `${q.who}'s income stops <b>inside</b> this step. Only the part above the bottom of the step is here:<span class="eq">${money(q.inc)} − ${money(p.lo)} = ${money(p.amt)}</span>`;
+  }
   function brkSay(q, n) {
     const P = pieces(q.inc).filter(p => p.amt > 0), tot = r2(P.reduce((a, p) => a + p.tax, 0));
     if (n === 0) return "Income is taxed in steps. Each step of income has its own rate. Press Next step.";
-    if (n <= P.length) { const p = P[n - 1]; return p.r === 0 ? `The first <b>${money(TR.fed.bpa)}</b> is tax-free: the basic personal amount.` : `The income from <b>${money(p.lo)}</b> to <b>${money(Math.min(q.inc, p.hi))}</b> is taxed at <b>${p.r}%</b>. Only that part!`; }
+    const tap = n <= 2 ? " Tap a <b>yellow</b> number to see where it comes from." : "";
+    if (n <= P.length) { const p = P[n - 1]; return (p.r === 0 ? `The first <b>${money(TR.fed.bpa)}</b> is tax-free: the basic personal amount.` : `The income from <b>${money(p.lo)}</b> to <b>${money(Math.min(q.inc, p.hi))}</b> is taxed at <b>${p.r}%</b>. Only that part!`) + tap; }
     if (n === P.length + 1) return `Add the parts. That is <b>${(tot / q.inc * 100).toFixed(1)}%</b> of the whole income. Higher income pays a higher rate: progressive tax.`;
     const fl = r2(q.inc * FLAT / 100);
     return `A flat tax charges everyone the same rate. For ${q.who} it would be <b>${money(fl)}</b>${fl > tot ? ", more" : ", less"} than now. A flat tax takes a bigger share from low incomes than a progressive tax does.`;
@@ -639,26 +664,88 @@ window.TAXRATES = {
   function brkPic(q, n) {
     const P = pieces(q.inc), used = brkUsed(q);
     const H = [90, 150, 220, 290];
-    return `<div class="stairs">${P.map((p, i) => {
+    return `<div class="incbar">${q.who}'s income <b>${money(q.inc)}</b></div><div class="stairs">${P.map((p, i) => {
       const on = i < Math.min(n, used), w = p.hi - p.lo, f = on ? p.amt / w * 100 : 0;
-      return `<div class="stair${on ? " on" : ""}"><div class="rate">${p.r}%</div><div class="col" style="height:${H[i] * 1.2}px"><div class="fill" style="height:${f}%"></div><div class="tx">${on ? (p.r ? "tax " + money(p.tax) : "no tax") : ""}</div></div><div class="rng">${money(p.lo)} to<br>${money(p.hi)}</div></div>`;
-    }).join("")}</div><p class="cap">Blue fills each step with ${q.who}'s income, <b>${money(q.inc)}</b>. Each step is taxed at its own rate.</p>`;
+      return `<div class="stair${on ? " on" : ""}"><div class="rate">${p.r}%</div><div class="col" style="height:${H[i] * 1.2}px"><div class="fill" style="height:${f}%"></div><div class="fin">${on && H[i] * 1.2 * f / 100 > 34 ? money(p.amt) : ""}</div><div class="tx">${on ? (p.r ? "tax " + money(p.tax) : "no tax") : ""}</div></div><div class="rng">${money(p.lo)} to<br>${money(p.hi)}</div></div>`;
+    }).join("")}</div><p class="cap">Blue is ${q.who}'s income, filling the steps from the bottom. Each step is taxed at its own rate.</p>`;
   }
+
+  // ---------- 3 Bracket myth: "a raise into a higher bracket makes you take home less" ----------
+  // Priya earns $55 000 and gets a $10 000 raise that crosses into the 20.5% step. Only the new (orange) dollars
+  // above the line pay 20.5%; the first $55 000 is taxed exactly as before, so take-home always goes up.
+  const LINE = FB[0][0], MB = 55000, MA = 65000, MR = FB[0][1], MR2 = FB[1][1];
+  const M = { base: MB - TR.fed.bpa, low: LINE - MB, high: MA - LINE };
+  M.taxB = r2(M.base * MR / 100); M.t1 = r2(M.low * MR / 100); M.t2 = r2(M.high * MR2 / 100); M.t = r2(M.t1 + M.t2); M.kept = r2(MA - MB - M.t);
+  const MYTH_STEPS = 4;
+  function mythPic(n) {
+    const P = BR.slice(0, 3), H = [90, 150, 220];
+    const inc = `<div class="incbar">${n >= 2 ? `Before <b>${money(MB)}</b> → After <b class="rs">${money(MA)}</b>` : `Priya's income <b>${money(MB)}</b>`}</div>`;
+    const cols = P.map(([lo, hi, r], i) => {
+      const w = hi - lo, b = Math.max(0, Math.min(MB, hi) - lo), a = Math.max(0, Math.min(MA, hi) - lo), rs = n >= 2 ? a - b : 0;
+      const fb = b / w * 100, fr = rs / w * 100;
+      const tx = n >= 3 && rs ? `<div class="tx rs">tax on raise ${money(r2(rs * r / 100))}</div>` : n === 1 && b ? `<div class="tx">${r ? "tax " + money(r2(b * r / 100)) : "no tax"}</div>` : `<div class="tx"></div>`;
+      return `<div class="stair${b || rs ? " on" : ""}"><div class="rate">${r}%</div><div class="col" style="height:${H[i] * 1.25}px"><div class="fill" style="height:${fb}%"></div><div class="rse" style="bottom:${fb}%;height:${fr}%"></div><div class="fin">${H[i] * 1.25 * fb / 100 > 34 && n !== 2 ? money(b) : ""}</div>${tx}</div><div class="rng">${money(lo)} to<br>${money(hi)}</div></div>`;
+    }).join("");
+    return `<div class="myth">“A raise moved me into a higher tax bracket, so now I take home less!”${n >= MYTH_STEPS ? '<span class="stamp">MYTH</span>' : ""}</div>${inc}<div class="stairs">${cols}</div><p class="cap">Blue: the old income. <b style="color:#c2571a">Orange</b>: the new dollars from the raise.</p>`;
+  }
+  function mythLines(n) {
+    const L = [];
+    if (n >= 1) L.push(["Tax before", `${dec(MR)} × ${why(money(M.base), `Priya's income above the tax-free basic personal amount:<span class="eq">${money(MB)} − ${money(TR.fed.bpa)} = ${money(M.base)}</span>`)} = ${money(M.taxB)}`]);
+    if (n >= 2) L.push(["Raise", `${money(MA)} − ${money(MB)} = ${money(MA - MB)}`]);
+    if (n >= 3) {
+      L.push(["Tax on raise", `${dec(MR)} × ${why(money(M.low), `The raise dollars that still fit in the ${MR}% step, up to ${money(LINE)}:<span class="eq">${money(LINE)} − ${money(MB)} = ${money(M.low)}</span>`)} + ${dec(MR2)} × ${why(money(M.high), `The raise dollars above ${money(LINE)}, in the ${MR2}% step:<span class="eq">${money(MA)} − ${money(LINE)} = ${money(M.high)}</span>`)}`]);
+      L.push(["", `${money(M.t1)} + ${money(M.t2)} = ${money(M.t)}`]);
+    }
+    if (n >= 4) L.push(["Kept", `${money(MA - MB)} − ${money(M.t)} = ${money(M.kept)}`]);
+    return L;
+  }
+  const MYTH_SAY = [
+    "Many people believe this. Test it with the real tax brackets. Press Next step.",
+    `Before the raise, Priya earns <b>${money(MB)}</b>. The first <b>${money(TR.fed.bpa)}</b> is tax-free. The rest is taxed at <b>${MR}%</b>. Tap a <b>yellow</b> number to see where it comes from.`,
+    `Priya gets a <b>${money(MA - MB)}</b> raise. The new dollars are <b style="color:#c2571a">orange</b>. Some of them land in the <b>${MR2}%</b> step.`,
+    `Only the orange dollars above <b>${money(LINE)}</b> pay <b>${MR2}%</b>. Priya's first <b>${money(MB)}</b> is taxed exactly the same as before.`,
+    `Priya keeps <b>${money(M.kept)}</b> more. A higher bracket never lowers your pay: only the new dollars pay the higher rate.`,
+  ];
+
 
   // ---------- state and drawing ----------
   let part = "ov", mode = "learn", q = makeStub(), step = 0, right = 0, total = 0, tried = false;
-  const steps = () => part === "ov" ? OV.length : part === "stub" ? STUB_STEPS : brkSteps(q);
+  const steps = () => part === "ov" ? OV.length : part === "myth" ? MYTH_STEPS : part === "stub" ? STUB_STEPS : brkSteps(q);
+  // Tap-to-explain: why(text, html) makes a yellow number; tapping it opens a bubble with html.
+  let WHY = [];
+  const why = (t, h) => `<button type="button" class="why" data-w="${WHY.push(h) - 1}">${t}</button>`;
+  const pop = document.createElement("div"); pop.id = "whyPop"; pop.hidden = true; pop.setAttribute("role", "status"); document.body.appendChild(pop);
+  const closeWhy = () => { pop.hidden = true; document.querySelectorAll(".why.open").forEach(b => b.classList.remove("open")); };
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".why");
+    if (!b) { if (!e.target.closest("#whyPop")) closeWhy(); return; }
+    const was = b.classList.contains("open"); closeWhy(); if (was) return;
+    b.classList.add("open"); pop.innerHTML = WHY[+b.dataset.w]; pop.hidden = false;
+    const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    const top = r.bottom + 10 + h < innerHeight ? r.bottom + 10 : Math.max(8, r.top - h - 10);
+    pop.style.left = left + "px"; pop.style.top = top + "px";
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeWhy(); });
   function render() {
+    WHY = []; closeWhy(); $("#newex").style.visibility = "";
     const shown = mode === "practice" ? (step ? steps() : 0) : step;
     document.querySelectorAll("#parts button").forEach(b => b.classList.toggle("on", b.dataset.p === part));
-    $("#modes").style.visibility = part === "ov" ? "hidden" : "";
-    $("#aim").innerHTML = { ov: "<span>Overview</span>Where does your pay go?", stub: "<span>1 Pay stub</span>Find the take-home pay", brk: "<span>2 Tax brackets</span>How much income tax?" }[part] || "";
+    $("#modes").style.visibility = part === "ov" || part === "myth" ? "hidden" : "";
+    $("#aim").innerHTML = { ov: "<span>Overview</span>Where does your pay go?", stub: "<span>1 Pay stub</span>Find the take-home pay", brk: "<span>2 Tax brackets</span>How much income tax?", myth: "<span>3 Bracket myth</span>Can a raise lower your pay?" }[part] || "";
     if (part === "ov") {
       $("#story").innerHTML = "Follow one year of pay in Alberta, from paycheque to tax return.";
       $("#note").textContent = "";
       $("#mat").innerHTML = ovPic(step);
       $("#work").innerHTML = "";
       $("#say").innerHTML = step ? OV[step - 1][1] : "Press Next step to follow the money.";
+    } else if (part === "myth") {
+      $("#story").innerHTML = `Priya gets a raise that crosses into a higher tax bracket. Does Priya now take home <b>less</b>?`;
+      $("#note").textContent = "";
+      $("#mat").innerHTML = mythPic(step);
+      $("#work").innerHTML = mythLines(step).map(([l, e]) => `<div class="l">${l}</div><div class="e">${l || step < 4 ? "=" : "="}</div><div>${e}</div>`).join("");
+      $("#say").innerHTML = MYTH_SAY[step];
+      $("#newex").style.visibility = "hidden";
     } else if (part === "stub") {
       $("#story").innerHTML = mode === "practice"
         ? `Here is ${q.who}'s pay stub. The deductions are filled in. What is the <b>net pay</b>?`
@@ -684,7 +771,7 @@ window.TAXRATES = {
     $("#ans").value = ""; $("#ans").className = "big-in"; $("#fb").textContent = ""; $("#fb").className = "fb";
     render();
   }
-  document.querySelectorAll("#parts button").forEach(b => b.addEventListener("click", () => { part = b.dataset.p; if (part === "ov" && mode !== "learn") document.querySelector("#modes [data-mode=learn]").click(); newQ(); }));
+  document.querySelectorAll("#parts button").forEach(b => b.addEventListener("click", () => { part = b.dataset.p; if ((part === "ov" || part === "myth") && mode !== "learn") document.querySelector("#modes [data-mode=learn]").click(); newQ(); }));
   document.querySelectorAll("#modes button").forEach(b => b.addEventListener("click", () => {
     mode = b.dataset.mode;
     document.querySelectorAll("#modes button").forEach(x => x.classList.toggle("on", x === b));
