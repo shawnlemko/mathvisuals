@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script data-goatcounter="https://shawnlemko.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<title>Budget Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=Spline+Sans+Mono:wght@500;700&display=swap">
+<style>
+/* MathBoard: shared look for the concept visuals.
+   Layout: graph-paper board on the left, a readout panel on the right; stacks on phones.
+   Concept pages link this file and add only their own small <style> if needed. */
+:root {
+  --paper: #f5f8fb;
+  --sheet: #ffffff;
+  --grid: #dbe5ee;
+  --grid-major: #b9c9d8;
+  --ink: #1b2733;
+  --muted: #5b6b7a;
+  --line: #1b2733;
+  --green: #1f7a5a;
+  --orange: #c2571a;
+  --pt: #2f5fd0;
+  --pt-ring: #ffffff;
+  --chip: #eaf0f6;
+  --warn: #a3263c;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-num: "Spline Sans Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f161d; --sheet: #151f29; --grid: #1f2c38; --grid-major: #2e3f50;
+    --ink: #e6edf3; --muted: #9aabbb; --line: #e6edf3;
+    --green: #4cc49a; --orange: #f08a4b; --pt: #7aa2ff; --pt-ring: #151f29;
+    --chip: #1d2935; --warn: #ff7d93; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f161d; --sheet: #151f29; --grid: #1f2c38; --grid-major: #2e3f50;
+  --ink: #e6edf3; --muted: #9aabbb; --line: #e6edf3;
+  --green: #4cc49a; --orange: #f08a4b; --pt: #7aa2ff; --pt-ring: #151f29;
+  --chip: #1d2935; --warn: #ff7d93; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+/* Text grows a little on big screens (projectors, smartboards) so it reads from the back of the room. */
+html { font-size: clamp(16px, 0.55vw + 9px, 21px); }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 16px; padding-block: 16px 40px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 14px; }
+/* Return button and title share one row to leave the screen for the visual. */
+header > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+/* Every tool page has this at the top-left, linking to index.html (the main page). */
+a.main-btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; min-height: 48px;
+  background: var(--pt); color: var(--sheet); font-family: var(--font-display); font-weight: 800; font-size: 1.1rem;
+  text-decoration: none; border-radius: 10px; border: 2px solid var(--pt); flex: none; }
+a.main-btn span { font-size: 1.3rem; line-height: 1; }
+a.main-btn:hover { background: var(--sheet); color: var(--pt); }
+a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
+header p { margin: 0; color: var(--muted); max-width: 52ch; }
+.main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+/* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
+   The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
+@media (min-width: 861px) and (min-height: 520px) {
+  body .wrap { max-width: none; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-block: 12px; padding-inline: 20px; }
+  .wrap > * { flex: none; }
+  /* The work area under the header (.main, or a tool's own grid: .stage, .bp, .lc) takes the rest of the height. */
+  .wrap > :is(.main, .board, .stage, .bp, .lc) { flex: 1 1 auto; min-height: 0; }
+  .wrap > :is(.main, .stage, .bp, .lc), .wrap > section > .stage { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .board { display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .wrap .board > svg { flex: 1 1 auto; min-height: 0; height: 100%; max-height: none; }
+  :is(.main, .stage, .bp, .lc) > :not(.board) { overflow-y: auto; min-height: 0; }
+}
+.board { background: var(--sheet); border: 1px solid var(--grid-major); border-radius: 10px; padding: 8px; }
+.board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
+.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+.c-green { color: var(--green); font-weight: 700; }
+.c-orange { color: var(--orange); font-weight: 700; }
+.c-pt { color: var(--pt); font-weight: 700; }
+
+/* Math readout */
+.points { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--font-num); font-size: 1.35rem; margin-bottom: 12px; }
+.points b { color: var(--pt); }
+.eq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-family: var(--font-num); font-size: 1.45rem; }
+.eq + .eq { margin-top: 10px; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 4px 3px; }
+.frac > span:last-child { padding: 3px 4px 0; }
+.var { font-style: italic; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; }
+.answer { display: inline-flex; align-items: center; gap: 10px; background: var(--chip); border-radius: 8px; padding: 6px 14px; font-size: 2rem; font-weight: 700; }
+.answer.warn { color: var(--warn); font-size: 1.45rem; }
+.answer.hidden { color: var(--muted); font-style: italic; }
+.dec { color: var(--muted); font-size: 1.15rem; }
+.verdict { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--grid-major); }
+.pill { flex: none; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 4px 10px; border: 2px solid currentColor; }
+.verdict p { margin: 0; min-width: 0; }
+
+/* Controls */
+.slider { display: grid; grid-template-columns: 56px minmax(0, 1fr) 52px; align-items: center; gap: 10px; }
+.slider + .slider { margin-top: 10px; }
+.slider label { font-weight: 700; }
+.slider output { font-family: var(--font-num); font-weight: 700; text-align: right; font-size: 1.5rem; }
+input[type=range] { width: 100%; height: 28px; accent-color: var(--pt); }
+input[type=range].green { accent-color: var(--green); }
+input[type=range].orange { accent-color: var(--orange); }
+.hint { margin: 10px 0 0; color: var(--muted); font-size: 0.9rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-weight: 700; font-size: 0.95rem; color: var(--ink); background: var(--chip); border: 1px solid var(--grid-major); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+button:hover { border-color: var(--pt); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outline-offset: 2px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
+.toggles label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.toggles input { width: 18px; height: 18px; accent-color: var(--pt); }
+
+/* Board drawing (classes MathBoard.js applies) */
+.mb-minor { stroke: var(--grid); stroke-width: 1; }
+.mb-major { stroke: var(--grid-major); stroke-width: 1; }
+.mb-axis { stroke: var(--muted); stroke-width: 2; }
+/* Sized to read from the back of a classroom on a projector. */
+.mb-tick { fill: var(--ink); font-family: var(--font-num); font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
+.mb-line { stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+.mb-seg { stroke-width: 4; stroke-dasharray: 9 6; }
+.mb-seg.green { stroke: var(--green); } .mb-seg.orange { stroke: var(--orange); }
+.mb-fill { fill-opacity: 0.08; stroke: none; }
+.mb-fill.green { fill: var(--green); } .mb-fill.orange { fill: var(--orange); }
+.mb-lbl { font-family: var(--font-num); font-size: 22px; font-weight: 700; fill: var(--ink); }
+.mb-lbl.green { fill: var(--green); } .mb-lbl.orange { fill: var(--orange); }
+.mb-lbl-bg { fill: var(--sheet); fill-opacity: 0.92; }
+.mb-arrow.green { fill: var(--green); } .mb-arrow.orange { fill: var(--orange); }
+.mb-handle { cursor: grab; outline: none; }
+.mb-handle.drag { cursor: grabbing; }
+.mb-handle .hit { fill: transparent; }
+.mb-handle .dot { fill: var(--pt); stroke: var(--pt-ring); stroke-width: 3; }
+.mb-handle:focus-visible .dot, .mb-handle.drag .dot { stroke: var(--pt); stroke-width: 4; fill: var(--pt-ring); }
+.mb-handle .ring { fill: none; stroke: var(--pt); stroke-width: 2; opacity: 0.35; }
+.mb-coord { font-family: var(--font-num); font-size: 20px; font-weight: 700; fill: var(--pt); paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; }
+.mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
+</style>
+<style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
+/* Budget Builder (Grades 7-8, Financial Literacy; reworked with Shawn 2026-12-01).
+   Alberta draft Career Education and Financial Literacy 7-9:
+     Grade 7: build a budget to reach a goal, trade-offs, adjust it.
+     Grade 8: fixed vs variable costs, adjust variable costs to reach a goal.
+   A Grade 7 / Grade 8 switch. Fixed vs variable only appears in Grade 8 (Shawn):
+     Grade 7: one view, the budget. Every cost can change. The bar shows Spending and Saving.
+     Grade 8: 1 Sort costs (15 cards, tap a card then Fixed or Variable, Check) and 2 Make the budget
+              (rows tagged fixed or variable; the bar shows Fixed, Variable, Saving).
+   Students type their own monthly take-home pay and saving goal at the top, and their own amounts in the list (Shawn: no example people).
+   The budget is a vertical master list of what an 18-year-old in Alberta really spends in a month (rent share,
+   insurance, phone, car or bus, groceries...), with 3 blank rows at the bottom to name your own cost.
+   The bar and a short summary sit in the top-right corner; no side panel (Shawn).
+   Colours: fixed blue, variable orange, saving green; Grade 7 spending slate. */
+:root, .wb .wb-board { --cfix: #2f5fd0; --cvar: #c2571a; --csav: #1f7a5a; --cspd: #44546a; }
+header { flex-wrap: wrap; }
+.hctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.seg-btns { display: inline-flex; flex-wrap: wrap; border: 2px solid var(--grid-major); border-radius: 10px; overflow: hidden; }
+.seg-btns button { border: 0; border-radius: 0; background: var(--sheet); color: var(--ink); font: inherit; font-size: 1.15rem; min-height: 46px; padding: 6px 18px; cursor: pointer; }
+.seg-btns button + button { border-left: 2px solid var(--grid-major); }
+.seg-btns button.on { background: var(--pt); color: var(--sheet); font-weight: 700; }
+.board { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.mat { flex: 1 1 auto; min-height: 0; background: linear-gradient(180deg, #fffaf0, #f6ecd8); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; overflow: auto; color: #1b2733; }
+.k-fix { color: var(--cfix); font-weight: 700; } .k-var { color: var(--cvar); font-weight: 700; } .k-sav { color: var(--csav); font-weight: 700; } .k-spd { color: var(--cspd); font-weight: 700; }
+.story { font-size: 1.25rem; line-height: 1.45; margin: 0; }
+.story b, .say b { font-family: var(--font-num); }
+
+/* Bottom strip: message + buttons */
+.foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fffaf0; border-radius: 10px; padding: 8px 14px; color: #1b2733; }
+.say { flex: 1 1 20em; font-size: 1.2rem; line-height: 1.4; margin: 0; }
+.foot .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.foot .btns button:not(.wb-btn) { font: inherit; font-size: 1.05rem; min-height: 48px; padding: 6px 14px; border-radius: 10px; border: 2px solid #c9b48f; background: #fff; color: #1b2733; cursor: pointer; }
+
+/* 1 Sort costs (Grade 8): 15 compact cards */
+.cost { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 6px 12px; min-width: 8.4em; border-radius: 12px; border: 3px solid #c9b48f; background: #fff; color: #1b2733; font: inherit; cursor: pointer; box-shadow: 0 4px 0 #c9b48f, 0 6px 10px rgba(40, 20, 5, 0.15); transition: transform 0.15s ease, box-shadow 0.15s ease; text-align: left; }
+.cost .nm { font-size: 1.1rem; font-weight: 700; }
+.cost .amt { font-family: var(--font-num); font-weight: 700; font-size: 1.35rem; }
+.cost.sel { transform: translateY(-6px); border-color: #f2b705; box-shadow: 0 10px 0 #d9a404, 0 14px 18px rgba(40, 20, 5, 0.25); }
+.cost.bad { border-color: #a3263c; animation: shake 0.4s; }
+.cost.ok { border-color: #1f7a5a; }
+@keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.tray { display: flex; flex-wrap: wrap; gap: 12px; min-height: 4.6em; padding: 10px; border-radius: 12px; background: rgba(185, 123, 67, 0.15); border: 2px dashed #c9b48f; }
+.tray:empty::after { content: "All sorted. Press Check."; font-size: 1.2rem; color: #6b5a48; align-self: center; }
+.bins { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1 1 auto; min-height: 0; }
+.bin { border-radius: 14px; border: 3px solid currentColor; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; background: #fff; min-height: 7em; }
+.bin h2 { margin: 0; font-family: var(--font-display); font-size: 1.45rem; }
+.bin h2 small { font-family: var(--font-body); font-weight: 400; font-size: 1rem; color: #6b5a48; margin-left: 8px; }
+.bin .in { display: flex; flex-wrap: wrap; gap: 10px; }
+.bin.fbin { color: var(--cfix); } .bin.vbin { color: var(--cvar); }
+.bin .cost { color: #1b2733; }
+.bin.ready { box-shadow: 0 0 0 5px rgba(242, 183, 5, 0.55); }
+
+/* 2 Make the budget: story on the left, bar + summary in the top-right corner, master list below */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 18px; align-items: start; }
+.sum { background: #fff; border: 3px solid #c9b48f; border-radius: 12px; padding: 8px 12px; }
+.sum .cap { margin: 0 0 6px; font-size: 1.05rem; font-weight: 700; }
+.sum .cap b { font-family: var(--font-num); }
+.bar { display: flex; height: 40px; border-radius: 8px; overflow: hidden; background: #efe3cc; }
+.bar > div { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; color: #fff; font-family: var(--font-num); font-weight: 700; font-size: 1.15rem; white-space: nowrap; transition: flex-grow 0.45s ease; }
+.bar .bf { background: var(--cfix); } .bar .bv { background: var(--cvar); } .bar .bs { background: var(--csav); }
+.g7 .bar .bv { background: var(--cspd); }
+.bar.over { outline: 3px solid #a3263c; }
+.tot { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 4px; font-size: 1.1rem; }
+.tot span b { font-family: var(--font-num); font-size: 1.25rem; }
+.tot span::before { content: ""; display: inline-block; width: 0.85em; height: 0.85em; border-radius: 3px; margin-right: 6px; vertical-align: -0.05em; background: currentColor; }
+.goalok { margin: 2px 0 0; font-size: 1.15rem; font-weight: 800; }
+.goalok.yes { color: var(--csav); } .goalok.no { color: #a3263c; }
+.frac { display: inline-flex; flex-direction: column; text-align: center; vertical-align: middle; line-height: 1.05; font-family: var(--font-num); font-size: 0.85em; }
+.frac > span:first-child { border-bottom: 0.08em solid currentColor; padding: 0 0.15em 0.04em; }
+.frac > span:last-child { padding: 0.04em 0.15em 0; }
+
+.me { display: flex; flex-direction: column; gap: 10px; font-size: 1.2rem; font-weight: 700; }
+.me label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.me input { font: inherit; font-family: var(--font-num); font-size: 1.4rem; border: 2px solid #c9b48f; border-radius: 8px; padding: 2px 8px; background: #fff; color: #1b2733; width: 5.5em; text-align: right; }
+.me .dl { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-num); font-size: 1.4rem; }
+.me input.gname { font-family: var(--font-body); font-size: 1.15rem; text-align: left; width: 11em; border-style: dashed; }
+.me input.mo { width: 3em; }
+.row.fx .step { background: linear-gradient(180deg, #4d7ce6, #2f5fd0); box-shadow: 0 3px 0 #1d3f94; }
+.list { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; gap: 4px 22px; align-content: start; }
+.row { display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 12px; border-radius: 10px; background: #fff; border: 2px solid #e7dcc6; border-left: 8px solid var(--cspd); height: 42px; box-sizing: border-box; }
+.row.fx { border-left-color: var(--cfix); } .row.vr { border-left-color: var(--cvar); }
+.row.zero { opacity: 0.55; }
+.row .nm { flex: 1 1 auto; font-size: 1.15rem; font-weight: 700; min-width: 0; }
+.row .nm small { font-weight: 400; color: #6b5a48; font-size: 0.85em; }
+.row .tag { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; color: #fff; }
+.row.fx .tag { background: var(--cfix); } .row.vr .tag { background: var(--cvar); }
+.row .lock { font-size: 0.9rem; color: #6b5a48; }
+.row .amt { font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; width: 4.4em; text-align: right; border: 2px solid #c9b48f; border-radius: 8px; padding: 0 6px; background: #fffaf0; color: #1b2733; }
+.row .amt.ro { border-color: transparent; background: none; }
+.row .lbl { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 1.1rem; font-weight: 700; border: 2px dashed #c9b48f; border-radius: 8px; padding: 2px 8px; background: #fffaf0; color: #1b2733; }
+.row .kind { display: inline-flex; border-radius: 8px; overflow: hidden; border: 2px solid #c9b48f; }
+.row .kind button { border: 0; font: inherit; font-size: 0.85rem; font-weight: 700; padding: 4px 8px; background: #fff; color: #6b5a48; cursor: pointer; }
+.row .kind button.on.f { background: var(--cfix); color: #fff; } .row .kind button.on.v { background: var(--cvar); color: #fff; }
+.step { width: 34px; height: 34px; flex: none; border-radius: 10px; border: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: #fff; line-height: 1; padding: 0; cursor: pointer; background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 3px 0 #8a3a0d; }
+.g7 .step { background: linear-gradient(180deg, #6a7b90, #44546a); box-shadow: 0 3px 0 #2a3545; }
+.step:active { transform: translateY(2px); box-shadow: none; }
+.step:disabled { opacity: 0.3; cursor: default; }
+.row.changed .amt { animation: pop 0.4s ease-out; }
+@keyframes pop { from { transform: scale(1.2); } to { transform: none; } }
+input[type=number]::-webkit-inner-spin-button { display: none; } input[type=number] { -moz-appearance: textfield; }
+@media (max-height: 820px) { .row { height: 38px; } .step { width: 30px; height: 30px; } .row .amt { font-size: 1.15rem; } .story { font-size: 1.1rem; } }
+@media (prefers-reduced-motion: reduce) { .cost, .bar > div { transition: none; } .cost.bad, .row.changed .amt { animation: none; } }
+@media (max-width: 860px) { .top { grid-template-columns: 1fr; } .list { grid-auto-flow: row; grid-template-columns: 1fr; grid-template-rows: none !important; } .hctl { margin-right: 0; } }
+@media (max-width: 600px) { .bins { grid-template-columns: 1fr; } }
+</style>
+
+<div class="wrap wb">
+  <header>
+    <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
+    <h1>Budget Builder</h1>
+    </div>
+    <div class="hctl">
+      <div class="seg-btns" role="group" aria-label="Grade" id="grades">
+        <button type="button" data-g="7" class="on">Grade 7</button><button type="button" data-g="8">Grade 8</button>
+      </div>
+      <div class="seg-btns" role="group" aria-label="Part" id="parts" style="visibility:hidden">
+        <button type="button" data-part="sort">1 Sort</button><button type="button" data-part="budget" class="on">2 Budget</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="board wb-board g7" id="board">
+    <div class="mat" id="sortView" hidden>
+      <p class="story">Here are 15 costs an 18-year-old might pay each month. Sort them.</p>
+      <div class="tray" id="tray"></div>
+      <div class="bins">
+        <div class="bin fbin" id="binFix" role="button" tabindex="0" data-kind="fix"><h2>Fixed <small>the same every month</small></h2><div class="in"></div></div>
+        <div class="bin vbin" id="binVar" role="button" tabindex="0" data-kind="var"><h2>Variable <small>changes with my choices</small></h2><div class="in"></div></div>
+      </div>
+    </div>
+    <div class="mat" id="budgetView">
+      <div class="top">
+        <div class="me">
+          <label>My take-home pay each month <span class="dl">$<input id="inPay" type="number" min="0" step="10" inputmode="numeric"></span></label>
+          <label>I want to save <span class="dl">$<input id="inPrice" type="number" min="0" step="10" inputmode="numeric"></span> for <input id="inGoal" class="gname" type="text" placeholder="my goal"> in <input id="inMonths" class="mo" type="number" min="1" max="60" step="1" inputmode="numeric"> months</label>
+        </div>
+        <div class="sum">
+          <div class="bar" id="bar"><div class="bf" id="bf"></div><div class="bv" id="bv"></div><div class="bs" id="bs"></div></div>
+          <div class="tot" id="tot"></div>
+          <p class="goalok" id="goalok"></p>
+        </div>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="foot">
+      <p class="say" id="say" aria-live="polite"></p>
+      <div class="btns">
+        <button type="button" class="wb-btn go" id="check" hidden>Check</button>
+        <button type="button" id="reset">Start over</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.CURLINK = {
+  label: "Grades 7–8",
+  grades: [
+    { grade: "Grade 7", outcome: "Students explain how spending, saving, and budgeting decisions affect financial security.",
+      k: ["Money management requires making decisions and trade-offs.",
+          "Trade-offs occur every time a dollar is used and mean that a choice is being made to use money for one purpose instead of another, e.g., buying a book vs. saving to spend later.",
+          "A budget is a written plan that provides a summary of how income will be spent over a defined period of time.",
+          "Financial goals are specific targets to save or use employment income for a specific outcome."],
+      u: ["Individuals aspire to achieve financial security."],
+      s: ["Describe and provide examples of financial trade-offs.",
+          "Analyze a budget to determine whether spending aligns with financial goals and priorities and modify the budget if needed.",
+          "Compare different spending scenarios and determine which leads to greater financial security.",
+          "Build a budget to achieve a financial goal."] },
+    { grade: "Grade 8", outcome: "Students investigate strategies to achieve financial security by analyzing how costs, interest, and savings help manage personal finances.",
+      k: ["Fixed costs are predictable and remain consistent over time, while variable costs change depending on choices, needs, or circumstances.",
+          "Managing fixed and variable costs is essential to achieving financial security."],
+      u: ["Financial security depends on actively managing fixed and variable costs so that money is consistently available for saving and investing."],
+      s: ["Create a personal budget and distinguish between fixed costs and variable costs.",
+          "Adjust variable costs to achieve financial goals."] }
+  ]
+};
+</script>
+<script>
+/* Curricular Link (Shawn 2026-12-01): every tool that aligns to Alberta's Career Education and Financial
+   Literacy (7-9) course shows its grade beside the title and a "Curricular Link" button at the top right.
+   The button opens a bubble with the course's KUSP language for that tool, quoted from the June 2026 draft:
+   Knowledge, Understanding, Skills & Procedures, one block per grade.
+
+   Usage: set window.CURLINK before this script, then add a script tag for curlink.js
+   (build.py inlines it).
+     window.CURLINK = {
+       label: "Grade 7",                         shown as a pill beside the h1
+       course: "Career Education and Financial Literacy (7–9)",   optional, this is the default
+       grades: [{ grade: "Grade 7", outcome: "Students ...", k: ["..."], u: ["..."], s: ["..."] }]
+     };
+   The bubble closes with its × button, Escape, or a click outside it. */
+(function () {
+  const C = window.CURLINK;
+  if (!C) return;
+  const css = `
+  .cl-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #1f7a5a; color: #fff;
+    font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+  .cl-pill span { opacity: 0.85; font-weight: 600; }
+  .cl-wrap { position: fixed; top: 5px; right: 20px; z-index: 20; }
+  .cl-btn { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; min-height: 40px; padding: 2px 14px; border-radius: 10px;
+    border: 2px solid #1f7a5a; background: var(--sheet); color: #1f7a5a; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .cl-btn:hover, .cl-btn[aria-expanded="true"] { background: #1f7a5a; color: #fff; }
+  .cl-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+  .cl-pop { position: fixed; z-index: 50; top: 58px; right: 20px; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow: auto;
+    background: #fffaf0; color: #1b2733; border: 3px solid #1f7a5a; border-radius: 16px; padding: 16px 20px 18px;
+    box-shadow: 0 16px 40px rgba(20, 30, 20, 0.3); font-size: 1rem; line-height: 1.4; }
+  .cl-pop[hidden] { display: none; }
+  .cl-pop::before { content: ""; position: absolute; top: -12px; right: 70px; width: 20px; height: 20px; background: #fffaf0;
+    border-left: 3px solid #1f7a5a; border-top: 3px solid #1f7a5a; transform: rotate(45deg); }
+  .cl-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .cl-head > div { flex: 1 1 auto; }
+  .cl-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; flex: 1 1 auto; }
+  .cl-head p { margin: 2px 0 0; color: #6b5a48; font-size: 0.95rem; }
+  .cl-x { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 2px solid #c9b48f; background: #fff; color: #1b2733; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  .cl-g + .cl-g { margin-top: 14px; padding-top: 12px; border-top: 2px dashed #c9b48f; }
+  .cl-g h3 { margin: 0 0 2px; font-family: var(--font-display); font-size: 1.15rem; color: #1f7a5a; }
+  .cl-out { margin: 0 0 10px; font-weight: 700; }
+  .cl-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cl-col { background: #fff; border-radius: 10px; padding: 8px 12px; border-top: 5px solid var(--clc); }
+  .cl-col h4 { margin: 0 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--clc); }
+  .cl-col ul { margin: 0; padding-left: 1.1em; } .cl-col li + li { margin-top: 6px; }
+  .cl-k { --clc: #2f5fd0; } .cl-u { --clc: #7a3fb0; } .cl-s { --clc: #c2571a; }
+  @media (max-width: 700px) { .cl-wrap { position: static; margin-left: auto; } .cl-cols { grid-template-columns: 1fr; } .cl-pop { top: 12px; } .cl-pop::before { display: none; } }`;
+  const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  const header = document.querySelector("header");
+  if (!header) return;
+  const h1 = header.querySelector("h1");
+  if (C.label && h1) {
+    const pill = document.createElement("span");
+    pill.className = "cl-pill";
+    pill.innerHTML = `${esc(C.label)} <span>Financial Literacy</span>`;
+    h1.after(pill);
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "cl-wrap";
+  wrap.innerHTML = `<button type="button" class="cl-btn" aria-expanded="false" aria-controls="clPop">📘 Curricular Link</button>`;
+  (header.closest('.wrap') || document.body).prepend(wrap);
+
+  const pop = document.createElement("div");
+  pop.className = "cl-pop"; pop.id = "clPop"; pop.hidden = true;
+  pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Curricular link");
+  const list = a => (a && a.length) ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<ul><li>—</li></ul>";
+  pop.innerHTML = `<div class="cl-head"><div><h2>${esc(C.course || "Career Education and Financial Literacy (7–9)")}</h2>
+      <p>Alberta draft curriculum, June 2026 · Financial Literacy</p></div>
+      <button type="button" class="cl-x" aria-label="Close">×</button></div>` +
+    C.grades.map(g => `<div class="cl-g"><h3>${esc(g.grade)}</h3><p class="cl-out">${esc(g.outcome)}</p>
+      <div class="cl-cols"><div class="cl-col cl-k"><h4>Knowledge</h4>${list(g.k)}</div>
+      <div class="cl-col cl-u"><h4>Understanding</h4>${list(g.u)}</div>
+      <div class="cl-col cl-s"><h4>Skills &amp; Procedures</h4>${list(g.s)}</div></div></div>`).join("");
+  document.body.appendChild(pop);
+
+  const btn = wrap.querySelector(".cl-btn");
+  const show = on => { pop.hidden = !on; btn.setAttribute("aria-expanded", on); if (on) pop.querySelector(".cl-x").focus(); };
+  btn.addEventListener("click", e => { e.stopPropagation(); show(pop.hidden); });
+  pop.querySelector(".cl-x").addEventListener("click", () => { show(false); btn.focus(); });
+  document.addEventListener("click", e => { if (!pop.hidden && !pop.contains(e.target)) show(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) { show(false); btn.focus(); } });
+})();
+</script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const money = v => (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-CA");
+  const fr = (n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+  const STEP = 10;
+
+  // Master list: what an 18-year-old in Alberta really pays in a month (2026 prices, rounded).
+  // [name, small note, fixed or variable, why it is fixed]
+  const ITEMS = [
+    ["Rent or mortgage", "your share", "fix", "set by the lease or loan"],
+    ["Tenant or home insurance", "", "fix", "a monthly plan"],
+    ["Power and heat", "", "var"],
+    ["Phone plan", "", "fix", "a contract"],
+    ["Internet", "your share", "fix", "a monthly plan"],
+    ["Car payment", "", "fix", "a loan payment"],
+    ["Car insurance", "", "fix", "a monthly plan"],
+    ["Gas", "", "var"],
+    ["Bus pass", "", "fix", "the same price each month"],
+    ["Groceries", "", "var"],
+    ["Eating out", "", "var"],
+    ["Streaming and apps", "", "fix", "a subscription"],
+    ["Gym", "", "fix", "a membership"],
+    ["Clothes", "", "var"],
+    ["Haircuts and toiletries", "", "var"],
+    ["Fun", "movies, games, going out", "var"],
+  ];
+  // Each person: monthly take-home pay, a saving goal, and amounts in ITEMS order (0 = not a cost for them).
+  // Every starting budget saves a little too little, so the student has to make trade-offs.
+  // Starting amounts (a typical 18-year-old sharing an apartment and taking the bus). Students change them to their own.
+  const START = { pay: 2400, goal: "an emergency fund", price: 3000, months: 6,
+    amt: [750, 20, 80, 45, 40, 0, 0, 0, 100, 350, 200, 25, 30, 80, 50, 200] };
+  // Grade 8 sorting: 15 cards (no power and heat), typical amounts.
+  const SORT = [["Rent or mortgage", 750], ["Tenant or home insurance", 20], ["Phone plan", 45], ["Internet", 40], ["Car payment", 280], ["Car insurance", 260],
+    ["Bus pass", 100], ["Streaming and apps", 25], ["Gym", 30], ["Gas", 160], ["Groceries", 350], ["Eating out", 200], ["Clothes", 80],
+    ["Haircuts and toiletries", 50], ["Fun", 200]];
+  const KIND = Object.fromEntries(ITEMS.map(r => [r[0], r]));
+  const BLANKS = 3;
+  const HINT7 = "Use − and + or type an amount. Every dollar has a job: spend it or save it.";
+  const HINT8 = "<span class=\"k-fix\">Fixed</span> costs stay the same each month. <span class=\"k-var\">Variable</span> costs are the easiest to change to reach your goal.";
+  const HINTS = "Tap a cost card, then tap <span class=\"k-fix\">Fixed</span> or <span class=\"k-var\">Variable</span>.";
+
+  let grade = 7, part = "budget", P, rows, cards, sel = null;
+
+  function load() {
+    P = { pay: START.pay, goal: START.goal, price: START.price, months: START.months };
+    $("#inPay").value = P.pay; $("#inPrice").value = P.price; $("#inGoal").value = P.goal; $("#inMonths").value = P.months;
+    rows = ITEMS.map((r, k) => ({ nm: r[0], note: r[1], kind: r[2], amt: START.amt[k] }));
+    for (let k = 0; k < BLANKS; k++) rows.push({ nm: "", note: "", kind: "var", amt: 0, blank: true });
+    cards = SORT.map(([nm, amt]) => ({ nm, amt, kind: KIND[nm][2], why: KIND[nm][3], put: null }));
+    // shuffle the sort cards so fixed and variable are mixed
+    for (let k = cards.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [cards[k], cards[j]] = [cards[j], cards[k]]; }
+    sel = null;
+    drawList(); drawSum(); drawSort();
+    say(part === "sort" ? HINTS : grade === 8 ? HINT8 : HINT7);
+  }
+  const say = h => { $("#say").innerHTML = h; };
+
+  // ---------- Budget ----------
+  const isFix = r => grade === 8 && r.kind === "fix";
+  function drawList() {
+    const half = Math.ceil(rows.length / 2);
+    const L = $("#list"); L.style.gridTemplateRows = `repeat(${half}, auto)`;
+    L.innerHTML = rows.map((r, i) => {
+      const cls = grade === 8 ? (r.kind === "fix" ? "fx" : "vr") : "";
+      const locked = false;
+      const name = r.blank
+        ? `<input class="lbl" data-i="${i}" placeholder="Add your own cost" value="${r.nm.replace(/"/g, "&quot;")}" aria-label="Your own cost name">`
+        : `<span class="nm">${r.nm}${r.note ? ` <small>(${r.note})</small>` : ""}</span>`;
+      const kind = grade === 8 ? (r.blank
+        ? `<span class="kind"><button type="button" class="f${r.kind === "fix" ? " on" : ""}" data-k="fix" data-i="${i}">Fixed</button><button type="button" class="v${r.kind === "var" ? " on" : ""}" data-k="var" data-i="${i}">Variable</button></span>`
+        : `<span class="tag">${r.kind === "fix" ? "Fixed" : "Variable"}</span>`) : "";
+      const ctl = locked
+        ? `<span class="lock">🔒</span><span class="amt ro">${money(r.amt)}</span>`
+        : `<button type="button" class="step" data-i="${i}" data-d="-${STEP}" aria-label="${r.nm || "Your cost"} ${STEP} dollars less" ${r.amt <= 0 ? "disabled" : ""}>−</button><input class="amt" type="number" min="0" step="${STEP}" inputmode="numeric" data-i="${i}" value="${r.amt}" aria-label="${r.nm || "Your cost"} amount"><button type="button" class="step" data-i="${i}" data-d="${STEP}" aria-label="${r.nm || "Your cost"} ${STEP} dollars more">+</button>`;
+      return `<div class="row ${cls}${r.amt === 0 && !r.blank ? " zero" : ""}" data-row="${i}">${name}${kind}${ctl}</div>`;
+    }).join("");
+  }
+  function totals() {
+    let fix = 0, vr = 0;
+    rows.forEach(r => { if (isFix(r)) fix += r.amt; else vr += r.amt; });
+    return { fix, vr, save: P.pay - fix - vr, need: Math.round(P.price / Math.max(1, P.months)) };
+  }
+  function drawSum() {
+    const t = totals(), whole = Math.max(1, P.pay, t.fix + t.vr);
+    const set = (id, v) => { const el = $(id); el.style.flexBasis = "0"; el.style.flexGrow = Math.max(v, 0) / whole; el.textContent = v / whole > 0.12 ? money(v) : ""; };
+    set("#bf", grade === 8 ? t.fix : 0); set("#bv", t.vr); set("#bs", t.save);
+    $("#bar").classList.toggle("over", t.save < 0);
+        $("#tot").innerHTML = (grade === 8
+      ? `<span class="k-fix">Fixed <b>${money(t.fix)}</b></span><span class="k-var">Variable <b>${money(t.vr)}</b></span>`
+      : `<span class="k-spd">Spending <b>${money(t.vr)}</b></span>`) + `<span class="k-sav">Saving <b>${money(t.save)}</b></span>`;
+    const ok = $("#goalok");
+    const need = `Goal: ${fr(money(P.price), P.months)} = ${money(t.need)} a month.`;
+    if (t.save < 0) { ok.className = "goalok no"; ok.innerHTML = `Spending is more than the pay!`; }
+    else if (t.save >= t.need) { ok.className = "goalok yes"; ok.innerHTML = `${need} ✓ Goal reached!`; }
+    else { ok.className = "goalok no"; ok.innerHTML = `${need} ${money(t.need - t.save)} short.`; }
+  }
+  function change(i, v, d) {
+    const r = rows[i], old = r.amt;
+    r.amt = Math.max(0, Math.round(v) || 0);
+    const what = r.nm ? r.nm.toLowerCase() : "that cost";
+    const diff = Math.abs(r.amt - old);
+    const fx = isFix(r) ? " Fixed costs are hard to change: it means a new lease, plan or contract." : "";
+    if (diff) say((r.amt < old
+      ? `Trade-off: <b>${money(diff)}</b> more saved, but less for ${what}.`
+      : `Trade-off: more for ${what}, but <b>${money(diff)}</b> less saved.`) + fx);
+    const t = totals();
+    if (t.save >= t.need && diff) say($("#say").innerHTML + ` This budget reaches the goal: <b>${money(t.save)}</b> × <b>${P.months}</b> = <b>${money(t.save * P.months)}</b>.`);
+    if (d) { drawList(); const el = document.querySelector(`[data-row="${i}"]`); if (el) el.classList.add("changed"); }
+    drawSum();
+  }
+  $("#list").addEventListener("click", e => {
+    const b = e.target.closest(".step");
+    if (b) { const i = +b.dataset.i; change(i, rows[i].amt + +b.dataset.d, true); return; }
+    const k = e.target.closest(".kind button");
+    if (k) { rows[+k.dataset.i].kind = k.dataset.k; drawList(); drawSum(); }
+  });
+  $("#list").addEventListener("change", e => {
+    if (e.target.classList.contains("amt")) change(+e.target.dataset.i, +e.target.value, true);
+  });
+  $("#list").addEventListener("input", e => {
+    if (e.target.classList.contains("lbl")) rows[+e.target.dataset.i].nm = e.target.value;
+  });
+
+  // ---------- Sort (Grade 8) ----------
+  function drawSort() {
+    const tray = $("#tray"), fx = $("#binFix .in"), vr = $("#binVar .in");
+    tray.innerHTML = fx.innerHTML = vr.innerHTML = "";
+    cards.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "cost" + (sel === i ? " sel" : ""); b.dataset.i = i;
+      b.innerHTML = `<span class="nm">${c.nm}</span><span class="amt">${money(c.amt)}</span>`;
+      (c.put === "fix" ? fx : c.put === "var" ? vr : tray).appendChild(b);
+    });
+    document.querySelectorAll(".bin").forEach(b => b.classList.toggle("ready", sel !== null));
+  }
+  $("#sortView").addEventListener("click", e => {
+    const card = e.target.closest(".cost"), bin = e.target.closest(".bin");
+    if (card) { const i = +card.dataset.i; sel = sel === i ? null : i; drawSort(); e.stopPropagation(); return; }
+    if (bin && sel !== null) { cards[sel].put = bin.dataset.kind; sel = null; drawSort(); say("Keep going. Tap the next card."); }
+  });
+  document.querySelectorAll(".bin").forEach(b => b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); b.click(); } }));
+  function checkSort() {
+    const left = cards.filter(c => !c.put).length;
+    if (left) { say(`Sort every card first. <b>${left}</b> left.`); return; }
+    const wrong = cards.filter(c => c.put !== c.kind);
+    drawSort();
+    document.querySelectorAll(".bin .cost").forEach(b => { const c = cards[+b.dataset.i]; b.classList.add(c.put === c.kind ? "ok" : "bad"); });
+    if (!wrong.length) { say(`All 15 correct! <span class="k-fix">Fixed</span> costs stay the same. <span class="k-var">Variable</span> costs are where you have choices. Now try <b>2 Budget</b>.`); return; }
+    const w = wrong[0];
+    say((w.kind === "fix" ? `<b>${w.nm}</b> is fixed: it is ${w.why}.` : `<b>${w.nm}</b> is variable: you can choose to spend more or less.`) + ` <b>${wrong.length}</b> to fix. The red cards go back.`);
+    setTimeout(() => { wrong.forEach(c => { c.put = null; }); drawSort(); }, 1400);
+  }
+
+  // ---------- controls ----------
+  function show() {
+    const sort = grade === 8 && part === "sort";
+    $("#board").classList.toggle("g7", grade === 7);
+    $("#parts").style.visibility = grade === 8 ? "" : "hidden";
+    document.querySelectorAll("#grades button").forEach(b => b.classList.toggle("on", +b.dataset.g === grade));
+    document.querySelectorAll("#parts button").forEach(b => b.classList.toggle("on", b.dataset.part === part));
+    $("#sortView").hidden = !sort; $("#budgetView").hidden = sort; $("#check").hidden = !sort;
+    drawList(); drawSum();
+    say(sort ? HINTS : grade === 8 ? HINT8 : HINT7);
+  }
+  document.querySelectorAll("#grades button").forEach(b => b.addEventListener("click", () => { grade = +b.dataset.g; part = grade === 8 ? "sort" : "budget"; show(); }));
+  // The student's own pay and goal
+  const num = id => Math.max(0, Math.round(+$(id).value || 0));
+  ["#inPay", "#inPrice", "#inMonths"].forEach(id => $(id).addEventListener("input", () => { P.pay = num("#inPay"); P.price = num("#inPrice"); P.months = Math.max(1, num("#inMonths")); drawSum(); }));
+  $("#inGoal").addEventListener("input", () => { P.goal = $("#inGoal").value; });
+  document.querySelectorAll("#parts button").forEach(b => b.addEventListener("click", () => { part = b.dataset.part; show(); }));
+  $("#check").addEventListener("click", checkSort);
+  $("#reset").addEventListener("click", () => { load(); show(); });
+  load(); show();
+})();
+</script>
+
+<script>
+/* French for words that appear on many pages. Page-only words go in i18n/<page>.js. Canadian French math terms. */
+window.I18N_COMMON = {
+  "Return to Main Page": "Retour à la page principale",
+  "{0} Return to Main Page": "{0} Retour à la page principale",
+  "Check": "Vérifier",
+  "Check answer": "Vérifier la réponse",
+  "Show answer": "Afficher la réponse",
+  "Hide answer": "Masquer la réponse",
+  "Show": "Afficher",
+  "Hide": "Masquer",
+  "Clear": "Effacer",
+  "Reset": "Réinitialiser",
+  "Start": "Commencer",
+  "Start over": "Recommencer",
+  "Stop": "Arrêter",
+  "Pause": "Pause",
+  "Play": "Lecture",
+  "Next": "Suivant",
+  "Back": "Retour",
+  "Previous": "Précédent",
+  "Go": "Go",
+  "Undo": "Annuler",
+  "New question": "Nouvelle question",
+  "New problem": "Nouveau problème",
+  "New puzzle": "Nouveau casse-tête",
+  "Hint": "Indice",
+  "Next step": "Étape suivante",
+  "Step": "Étape",
+  "Step {n}": "Étape {n}",
+  "Answer": "Réponse",
+  "Correct!": "Bonne réponse!",
+  "Correct.": "Bonne réponse.",
+  "Correct": "Bonne réponse",
+  "Not quite.": "Pas tout à fait.",
+  "Not quite": "Pas tout à fait",
+  "Try again.": "Essaie encore.",
+  "Try again": "Essaie encore",
+  "Nice work!": "Beau travail!",
+  "Great job!": "Excellent travail!",
+  "Well done!": "Bravo!",
+  "Score": "Pointage",
+  "Easy": "Facile",
+  "Medium": "Moyen",
+  "Hard": "Difficile",
+  "Practice": "Pratique",
+  "Challenge": "Défi",
+  "Explore": "Explorer",
+  "Settings": "Paramètres",
+  "Options": "Options",
+  "Grid": "Quadrillage",
+  "Show grid": "Afficher le quadrillage",
+  "Show labels": "Afficher les étiquettes",
+  "Show coordinates": "Afficher les coordonnées",
+  "Random": "Aléatoire",
+  "Random example": "Exemple aléatoire",
+  "Example": "Exemple",
+  "Examples": "Exemples",
+  "Hide slope": "Masquer la pente",
+  "Show slope": "Afficher la pente",
+  "Slope": "Pente",
+  "slope": "pente",
+  "Mean": "Moyenne",
+  "mean": "moyenne",
+  "Median": "Médiane",
+  "median": "médiane",
+  "Mode": "Mode",
+  "Range": "Étendue",
+  "Domain": "Domaine",
+  "Numerator": "Numérateur",
+  "Denominator": "Dénominateur",
+  "numerator": "numérateur",
+  "denominator": "dénominateur",
+  "Area": "Aire",
+  "Perimeter": "Périmètre",
+  "Volume": "Volume",
+  "Surface area": "Aire totale",
+  "Grades": "Années",
+  "All": "Toutes",
+  "Yes": "Oui",
+  "No": "Non",
+  "and": "et",
+  "or": "ou",
+  "Language / Langue": "Langue / Language",
+  "Coordinate plane": "Plan cartésien"
+};
+</script>
+<script>
+/* English / French switch shared by every page (build.py adds it to each built page).
+   The pages are written in English. In French, every visible string that appears in the dictionaries
+   (i18n/common.js for all pages, i18n/<page>.js for one page) is swapped, and switched back for English.
+   The choice is remembered across pages in localStorage ("mv-lang").
+
+   Dictionary entries:
+     "Exact text": "Texte exact"
+     "Slope = {n}": "Pente = {n}"          {n} stands for any number in the live text
+     "{0} over {1} Lab": "Labo {0} sur {1}" an element mixing text and child elements: {0}, {1} are its child
+                                            elements in order; French may reorder them (the elements themselves move)
+     "~Score: (.+)": "Pointage : $1"        a leading ~ makes the key a regular expression
+   Text the page changes later is translated as it appears (a MutationObserver), so readouts stay French. */
+(function () {
+  const KEY = "mv-lang";
+  const dict = Object.assign({}, window.I18N_COMMON || {}, window.I18N_PAGE || {});
+  const res = [];
+  for (const k in dict) if (k[0] === "~") res.push([new RegExp("^" + k.slice(1) + "$"), dict[k]]);
+  const NUM = /(?<![{\w])[−-]?\d+(?:[.,]\d+)?(?![}])/g; // numbers, but not the {0} placeholders
+  const norm = s => s.replace(/\s+/g, " ").trim();
+
+  function tr(s) {
+    const k = norm(s);
+    if (!k || !/[A-Za-z]/.test(k)) return null;
+    if (Object.prototype.hasOwnProperty.call(dict, k)) return dict[k];
+    const nums = k.match(NUM);
+    if (nums) {
+      const t = dict[k.replace(NUM, "{n}")];
+      if (t != null) { let i = 0; return t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
+    }
+    for (const [re, out] of res) {
+      const m = k.match(re);
+      if (m) return out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; });
+    }
+    // Feedback built from several sentences: translate each one.
+    const parts = k.split(/(?<=[.!?])\s+(?=\S)/);
+    if (parts.length > 1) {
+      const t = parts.map(p => tr(p));
+      if (t.every(x => x != null)) return t.join(" ");
+    }
+    return null;
+  }
+  // Keep the spaces around a text node so words do not run together.
+  const wrapSpace = (orig, t) => orig.match(/^\s*/)[0] + t + orig.match(/\s*$/)[0];
+
+  let lang = "en";
+  try { lang = localStorage.getItem(KEY) === "fr" ? "fr" : "en"; } catch (e) {}
+
+  const ATTRS = ["title", "aria-label", "placeholder", "alt"];
+  const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE"]);
+
+  function doText(n) {
+    if (n.__fr !== undefined && n.nodeValue === n.__fr) return; // already ours
+    n.__en = n.nodeValue;
+    const t = tr(n.__en);
+    if (t == null) { n.__fr = undefined; return; }
+    n.__fr = wrapSpace(n.__en, t);
+    n.nodeValue = n.__fr;
+  }
+  function undoText(n) {
+    if (n.__fr !== undefined && n.nodeValue === n.__fr) n.nodeValue = n.__en;
+    n.__fr = undefined;
+  }
+
+  // An element mixing words and child elements ("<b>A</b> is on the line") is matched as one template.
+  function templateOf(el) {
+    let hasText = false, hasEl = false, i = 0, s = "";
+    for (const c of el.childNodes) {
+      if (c.nodeType === 3) { s += c.nodeValue; if (/[A-Za-z]/.test(c.nodeValue)) hasText = true; }
+      else if (c.nodeType === 1) { s += "{" + i++ + "}"; hasEl = true; }
+    }
+    return hasText && hasEl ? norm(s) : null;
+  }
+  function doTemplate(el) {
+    if (el.__frNodes && el.__frNodes.length === el.childNodes.length && el.__frNodes.every((c, i) => c === el.childNodes[i])) return true;
+    el.__frNodes = null;
+    const key = templateOf(el);
+    if (!key) return false;
+    let fr = dict[key];
+    if (fr == null) {
+      const nums = key.match(NUM), t = nums && dict[key.replace(NUM, "{n}")];
+      if (t != null) { let i = 0; fr = t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
+      else {
+        for (const [re, out] of res) { const m = key.match(re); if (m) { fr = out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; }); break; } }
+        if (fr == null) return false;
+      }
+    }
+    const orig = [...el.childNodes];
+    const kids = orig.filter(c => c.nodeType === 1);
+    const out = [];
+    fr.split(/(\{\d+\})/).forEach(part => {
+      const m = part.match(/^\{(\d+)\}$/);
+      if (m) { if (kids[+m[1]]) out.push(kids[+m[1]]); }
+      else if (part) out.push(document.createTextNode(part));
+    });
+    const first = orig.find(c => c.nodeType === 3), last = [...orig].reverse().find(c => c.nodeType === 3);
+    if (out[0] && out[0].nodeType === 3 && first) out[0].nodeValue = first.nodeValue.match(/^\s*/)[0] + out[0].nodeValue.replace(/^\s+/, "");
+    const e = out[out.length - 1];
+    if (e && e.nodeType === 3 && last) e.nodeValue = e.nodeValue.replace(/\s+$/, "") + last.nodeValue.match(/\s*$/)[0];
+    el.__enNodes = orig;
+    el.replaceChildren(...out);
+    el.__frNodes = [...el.childNodes];
+    kids.forEach(walk);
+    return true;
+  }
+  function undoTemplate(el) {
+    if (!el.__enNodes) return;
+    if (el.__frNodes && el.__frNodes.length === el.childNodes.length && el.__frNodes.every((c, i) => c === el.childNodes[i])) el.replaceChildren(...el.__enNodes);
+    el.__enNodes = el.__frNodes = null;
+  }
+
+  function doAttrs(el) {
+    for (const a of ATTRS) {
+      if (!el.hasAttribute(a)) continue;
+      const v = el.getAttribute(a);
+      const mine = el.__frAttr && el.__frAttr[a];
+      if (mine !== undefined && v === mine) continue;
+      const t = tr(v);
+      if (t == null) continue;
+      (el.__enAttr ||= {})[a] = v;
+      (el.__frAttr ||= {})[a] = t;
+      el.setAttribute(a, t);
+    }
+    if (el.tagName === "INPUT" && (el.type === "button" || el.type === "submit") && el.value) {
+      const t = tr(el.value);
+      if (t != null && el.value !== t) { el.__enVal = el.value; el.value = t; }
+    }
+  }
+  function undoAttrs(el) {
+    if (el.__frAttr) for (const a in el.__frAttr) if (el.getAttribute(a) === el.__frAttr[a]) el.setAttribute(a, el.__enAttr[a]);
+    el.__frAttr = el.__enAttr = null;
+    if (el.__enVal !== undefined) { el.value = el.__enVal; el.__enVal = undefined; }
+  }
+
+  function walk(node) {
+    if (node.nodeType === 3) { doText(node); return; }
+    if (node.nodeType !== 1 || node.id === "lang-switch") return;
+    if (SKIP.has(node.tagName)) { if (node.tagName === "TEXTAREA") doAttrs(node); return; } // a text box's label, never what is typed
+    doAttrs(node);
+    if (doTemplate(node)) return;
+    for (const c of [...node.childNodes]) walk(c);
+  }
+  function unwalk(node) {
+    if (node.nodeType === 3) { undoText(node); return; }
+    if (node.nodeType !== 1) return;
+    undoAttrs(node);
+    if (SKIP.has(node.tagName)) return;
+    undoTemplate(node);
+    for (const c of [...node.childNodes]) unwalk(c);
+  }
+
+  // Watch for text the page writes later (readouts, feedback, new rows) while French is on.
+  let busy = false;
+  const mo = new MutationObserver(recs => {
+    if (busy || lang !== "fr") return;
+    busy = true;
+    const seen = new Set();
+    for (const r of recs) {
+      const t = r.type === "characterData" ? r.target : r.type === "attributes" ? r.target : r.target;
+      if (r.type === "childList") { seen.add(r.target); r.addedNodes.forEach(n => seen.add(n)); }
+      else seen.add(t.nodeType === 3 && t.parentNode && t.parentNode.__enNodes ? t.parentNode : t);
+    }
+    seen.forEach(n => { if (n.isConnected) walk(n); });
+    mo.takeRecords();
+    busy = false;
+  });
+  const watch = () => mo.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+
+  // Canvas drawings: translate words passed to fillText / strokeText.
+  const C2D = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (C2D) ["fillText", "strokeText", "measureText"].forEach(fn => {
+    const orig = C2D[fn];
+    C2D[fn] = function (s, ...rest) { if (lang === "fr" && typeof s === "string") { const t = tr(s); if (t != null) s = t; } return orig.call(this, s, ...rest); };
+  });
+
+  let titleEn = document.title;
+  function apply() {
+    busy = true;
+    document.documentElement.lang = lang;
+    if (lang === "fr") { titleEn = document.title; const t = tr(titleEn); if (t != null) document.title = t; walk(document.body); }
+    else { unwalk(document.body); document.title = titleEn; }
+    mo.takeRecords();
+    busy = false;
+    sw.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    window.dispatchEvent(new CustomEvent("langchange", { detail: lang }));
+  }
+
+  // The switch: a small pill at the top centre of the page, in its own strip above the content.
+  const st = document.createElement("style");
+  st.textContent =
+    // Room is kept above each page so the switch never sits on a title; fit-the-window pages shrink by the same amount.
+    "body{padding-top:40px}@media (min-width:861px) and (min-height:520px){html body .wrap{height:calc(100vh - 40px);height:calc(100dvh - 40px)}}" +
+    "#lang-switch{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;gap:2px;padding:3px;" +
+    "background:var(--sheet,#fff);border:2px solid var(--grid-major,#b9c9d8);border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.12)}" +
+    "#lang-switch button{font:700 .85rem var(--font-body,system-ui,sans-serif);letter-spacing:.04em;border:0;border-radius:999px;" +
+    "padding:3px 12px;min-height:26px;background:transparent;color:var(--muted,#5b6b7a);cursor:pointer}" +
+    "#lang-switch button[aria-pressed=true]{background:var(--pt,#2f5fd0);color:var(--sheet,#fff)}" +
+    "#lang-switch button:focus-visible{outline:3px solid var(--pt,#2f5fd0);outline-offset:2px}" +
+    "@media print{#lang-switch{display:none}}";
+  document.head.appendChild(st);
+  const sw = document.createElement("div");
+  sw.id = "lang-switch";
+  sw.setAttribute("role", "group");
+  sw.setAttribute("aria-label", "Language / Langue");
+  sw.innerHTML = '<button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="fr" lang="fr" title="Français">FR</button>';
+  sw.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.lang === lang) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem(KEY, lang); } catch (err) {}
+    apply();
+  });
+  document.body.appendChild(sw);
+
+  window.I18N = { tr: s => (lang === "fr" ? tr(s) ?? s : s), get lang() { return lang; } };
+  watch();
+  if (lang === "fr") apply();
+  else sw.querySelector('[data-lang="en"]').setAttribute("aria-pressed", "true"), sw.querySelector('[data-lang="fr"]').setAttribute("aria-pressed", "false");
+  // Another tab switched language: follow it.
+  window.addEventListener("storage", e => { if (e.key === KEY && (e.newValue === "fr" ? "fr" : "en") !== lang) { lang = e.newValue === "fr" ? "fr" : "en"; apply(); } });
+})();
+</script>
+</body>
+</html>

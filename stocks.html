@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script data-goatcounter="https://shawnlemko.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<title>Stock Market Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=Spline+Sans+Mono:wght@500;700&family=Playfair+Display:wght@800&display=swap">
+<style>
+/* MathBoard: shared look for the concept visuals.
+   Layout: graph-paper board on the left, a readout panel on the right; stacks on phones.
+   Concept pages link this file and add only their own small <style> if needed. */
+:root {
+  --paper: #f5f8fb;
+  --sheet: #ffffff;
+  --grid: #dbe5ee;
+  --grid-major: #b9c9d8;
+  --ink: #1b2733;
+  --muted: #5b6b7a;
+  --line: #1b2733;
+  --green: #1f7a5a;
+  --orange: #c2571a;
+  --pt: #2f5fd0;
+  --pt-ring: #ffffff;
+  --chip: #eaf0f6;
+  --warn: #a3263c;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-num: "Spline Sans Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f161d; --sheet: #151f29; --grid: #1f2c38; --grid-major: #2e3f50;
+    --ink: #e6edf3; --muted: #9aabbb; --line: #e6edf3;
+    --green: #4cc49a; --orange: #f08a4b; --pt: #7aa2ff; --pt-ring: #151f29;
+    --chip: #1d2935; --warn: #ff7d93; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f161d; --sheet: #151f29; --grid: #1f2c38; --grid-major: #2e3f50;
+  --ink: #e6edf3; --muted: #9aabbb; --line: #e6edf3;
+  --green: #4cc49a; --orange: #f08a4b; --pt: #7aa2ff; --pt-ring: #151f29;
+  --chip: #1d2935; --warn: #ff7d93; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+/* Text grows a little on big screens (projectors, smartboards) so it reads from the back of the room. */
+html { font-size: clamp(16px, 0.55vw + 9px, 21px); }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 16px; padding-block: 16px 40px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 14px; }
+/* Return button and title share one row to leave the screen for the visual. */
+header > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+/* Every tool page has this at the top-left, linking to index.html (the main page). */
+a.main-btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; min-height: 48px;
+  background: var(--pt); color: var(--sheet); font-family: var(--font-display); font-weight: 800; font-size: 1.1rem;
+  text-decoration: none; border-radius: 10px; border: 2px solid var(--pt); flex: none; }
+a.main-btn span { font-size: 1.3rem; line-height: 1; }
+a.main-btn:hover { background: var(--sheet); color: var(--pt); }
+a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
+header p { margin: 0; color: var(--muted); max-width: 52ch; }
+.main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+/* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
+   The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
+@media (min-width: 861px) and (min-height: 520px) {
+  body .wrap { max-width: none; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-block: 12px; padding-inline: 20px; }
+  .wrap > * { flex: none; }
+  /* The work area under the header (.main, or a tool's own grid: .stage, .bp, .lc) takes the rest of the height. */
+  .wrap > :is(.main, .board, .stage, .bp, .lc) { flex: 1 1 auto; min-height: 0; }
+  .wrap > :is(.main, .stage, .bp, .lc), .wrap > section > .stage { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .board { display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .wrap .board > svg { flex: 1 1 auto; min-height: 0; height: 100%; max-height: none; }
+  :is(.main, .stage, .bp, .lc) > :not(.board) { overflow-y: auto; min-height: 0; }
+}
+.board { background: var(--sheet); border: 1px solid var(--grid-major); border-radius: 10px; padding: 8px; }
+.board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
+.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+.c-green { color: var(--green); font-weight: 700; }
+.c-orange { color: var(--orange); font-weight: 700; }
+.c-pt { color: var(--pt); font-weight: 700; }
+
+/* Math readout */
+.points { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--font-num); font-size: 1.35rem; margin-bottom: 12px; }
+.points b { color: var(--pt); }
+.eq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-family: var(--font-num); font-size: 1.45rem; }
+.eq + .eq { margin-top: 10px; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 4px 3px; }
+.frac > span:last-child { padding: 3px 4px 0; }
+.var { font-style: italic; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; }
+.answer { display: inline-flex; align-items: center; gap: 10px; background: var(--chip); border-radius: 8px; padding: 6px 14px; font-size: 2rem; font-weight: 700; }
+.answer.warn { color: var(--warn); font-size: 1.45rem; }
+.answer.hidden { color: var(--muted); font-style: italic; }
+.dec { color: var(--muted); font-size: 1.15rem; }
+.verdict { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--grid-major); }
+.pill { flex: none; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 4px 10px; border: 2px solid currentColor; }
+.verdict p { margin: 0; min-width: 0; }
+
+/* Controls */
+.slider { display: grid; grid-template-columns: 56px minmax(0, 1fr) 52px; align-items: center; gap: 10px; }
+.slider + .slider { margin-top: 10px; }
+.slider label { font-weight: 700; }
+.slider output { font-family: var(--font-num); font-weight: 700; text-align: right; font-size: 1.5rem; }
+input[type=range] { width: 100%; height: 28px; accent-color: var(--pt); }
+input[type=range].green { accent-color: var(--green); }
+input[type=range].orange { accent-color: var(--orange); }
+.hint { margin: 10px 0 0; color: var(--muted); font-size: 0.9rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-weight: 700; font-size: 0.95rem; color: var(--ink); background: var(--chip); border: 1px solid var(--grid-major); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+button:hover { border-color: var(--pt); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outline-offset: 2px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
+.toggles label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.toggles input { width: 18px; height: 18px; accent-color: var(--pt); }
+
+/* Board drawing (classes MathBoard.js applies) */
+.mb-minor { stroke: var(--grid); stroke-width: 1; }
+.mb-major { stroke: var(--grid-major); stroke-width: 1; }
+.mb-axis { stroke: var(--muted); stroke-width: 2; }
+/* Sized to read from the back of a classroom on a projector. */
+.mb-tick { fill: var(--ink); font-family: var(--font-num); font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
+.mb-line { stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+.mb-seg { stroke-width: 4; stroke-dasharray: 9 6; }
+.mb-seg.green { stroke: var(--green); } .mb-seg.orange { stroke: var(--orange); }
+.mb-fill { fill-opacity: 0.08; stroke: none; }
+.mb-fill.green { fill: var(--green); } .mb-fill.orange { fill: var(--orange); }
+.mb-lbl { font-family: var(--font-num); font-size: 22px; font-weight: 700; fill: var(--ink); }
+.mb-lbl.green { fill: var(--green); } .mb-lbl.orange { fill: var(--orange); }
+.mb-lbl-bg { fill: var(--sheet); fill-opacity: 0.92; }
+.mb-arrow.green { fill: var(--green); } .mb-arrow.orange { fill: var(--orange); }
+.mb-handle { cursor: grab; outline: none; }
+.mb-handle.drag { cursor: grabbing; }
+.mb-handle .hit { fill: transparent; }
+.mb-handle .dot { fill: var(--pt); stroke: var(--pt-ring); stroke-width: 3; }
+.mb-handle:focus-visible .dot, .mb-handle.drag .dot { stroke: var(--pt); stroke-width: 4; fill: var(--pt-ring); }
+.mb-handle .ring { fill: none; stroke: var(--pt); stroke-width: 2; opacity: 0.35; }
+.mb-coord { font-family: var(--font-num); font-size: 20px; font-weight: 700; fill: var(--pt); paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; }
+.mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
+</style>
+<style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
+/* Stock Market Game (Grade 8, Financial Literacy; Shawn 2026-12-01: "feel real", buy/sell buttons, an account,
+   a decision each day following the graph and a news story; sometimes a great win, sometimes a big loss;
+   the risk level big at the top).
+   A game is 20 trading days with one made-up company and $1000 cash. The whole price path is made at the start
+   from one of four story arcs (rocket, crash, rollercoaster, slow climb), so some games soar and some collapse.
+   Each morning a headline appears; the price move that day matches the headline about 3 times in 4 (news can
+   mislead). Buy / Sell any number of shares, then Next day. Buys and sells are marked on the chart.
+   At the end: total vs $1000, the percent gain or loss, and what a 4% GIC would have earned in the same 20 days.
+   Every finished game leaves a chip in "Your games" so the spread (risk) shows. Fictional companies and news. */
+.wb .wb-board, .wb .wb-card, :root { --up: #1f7a5a; --dn: #a3263c; --ln: #2f5fd0; }
+@media (min-width: 861px) { .main { grid-template-columns: minmax(0, 1.7fr) minmax(330px, 1fr); } }
+.board { gap: 10px; padding: 12px; }
+.top { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; background: #fffaf0; border-radius: 12px; padding: 10px 16px; color: #1b2733; }
+.tick { font-family: var(--font-num); font-weight: 700; font-size: 1rem; color: #fff; background: #1b2733; border-radius: 8px; padding: 2px 8px; }
+.co { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; }
+.price { font-family: var(--font-num); font-weight: 700; font-size: 2.2rem; }
+.chg { font-family: var(--font-num); font-weight: 700; font-size: 1.2rem; margin-left: 8px; }
+.chg.up { color: var(--up); } .chg.dn { color: var(--dn); }
+.risk { text-align: center; }
+.risk .bars { display: flex; gap: 5px; }
+.risk i { width: 36px; height: 20px; border-radius: 5px; background: #c2571a; }
+.risk b { display: block; font-family: var(--font-display); font-size: 1.15rem; color: #c2571a; }
+.day { font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; color: #6b5a48; }
+#chart { flex: 1 1 auto; min-height: 0; width: 100%; background: #fdfcf7; border-radius: 10px; }
+#chart text { font-family: var(--font-num); font-weight: 700; fill: #1b2733; }
+#chart .gl { stroke: #e7e2d4; stroke-width: 1.5; } #chart .ax { stroke: #1b2733; stroke-width: 2; }
+#chart .lbl { font-family: var(--font-body); fill: #6b5a48; }
+#chart .area { opacity: 0.12; }
+#chart path.ln { fill: none; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+/* Newspaper headline */
+.news { background: #fbf8f0; color: #1b2733; border-radius: 6px; padding: 10px 16px; box-shadow: 0 4px 12px rgba(40, 20, 5, 0.2); border-top: 4px double #1b2733; }
+.news .mast { display: flex; justify-content: space-between; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: #5b6b7a; border-bottom: 1px solid #1b2733; padding-bottom: 3px; }
+.news h2 { font-family: "Playfair Display", Georgia, serif; font-weight: 800; font-size: 1.6rem; line-height: 1.15; margin: 6px 0 0; animation: pop 0.45s ease-out both; }
+.side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card { padding: 12px 16px; }
+.card .label { margin: 0 0 6px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+.acct { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 1.15rem; }
+.acct span:nth-child(even) { font-family: var(--font-num); font-weight: 700; text-align: right; }
+.acct .tot { font-weight: 800; font-size: 1.3rem; border-top: 2px solid #1b2733; padding-top: 4px; }
+.acct .tot + span { font-size: 1.5rem; border-top: 2px solid #1b2733; padding-top: 4px; }
+.pl { font-family: var(--font-body); font-weight: 800; font-size: 1.2rem; margin: 6px 0 0; }
+.pl.up { color: var(--up); } .pl.dn { color: var(--dn); }
+.qty { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.qty label { font-weight: 700; font-size: 1.1rem; }
+.qty input { font-family: var(--font-num); font-weight: 700; font-size: 1.6rem; width: 4.2em; height: 52px; text-align: center; border: 2px solid #c9b48f; border-radius: 10px; background: #fff; color: #1b2733; }
+.qty button { font: inherit; font-weight: 700; min-height: 44px; padding: 4px 12px; border-radius: 10px; border: 2px solid var(--grid-major); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.trade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.trade button { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; min-height: 60px; border-radius: 12px; border: 0; color: #fff; cursor: pointer; }
+.trade .buy { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240; }
+.trade .sell { background: linear-gradient(180deg, #d9534f, #a3263c); box-shadow: 0 5px 0 #6e1426; }
+.trade button:active { transform: translateY(4px); box-shadow: none; }
+.trade button:disabled { opacity: 0.4; cursor: default; }
+.msg { margin: 8px 0 0; font-size: 1.05rem; min-height: 1.4em; }
+.next { width: 100%; }
+.games { display: flex; flex-wrap: wrap; gap: 6px; }
+.games span { font-family: var(--font-num); font-weight: 700; font-size: 1rem; padding: 2px 8px; border-radius: 8px; color: #fff; }
+.end { font-size: 1.15rem; line-height: 1.45; margin: 6px 0 0; }
+.end b { font-family: var(--font-num); }
+.main > * { min-width: 0; }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .news h2 { animation: none; } }
+@media (max-height: 800px) { .news h2 { font-size: 1.35rem; } .price { font-size: 1.8rem; } .acct { font-size: 1.05rem; } }
+@media (max-width: 860px), (max-height: 519px) { #chart { height: 40vh; } }
+@media (max-width: 700px) { .top { grid-template-columns: 1fr; } }
+/* Shawn: buttons must not move: the message keeps two lines of room. */
+.msg { min-height: 2.8em; }
+</style>
+
+<div class="wrap wb">
+  <header>
+    <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
+    <h1>Stock Market Game</h1></div>
+  </header>
+
+  <div class="main">
+    <div class="board wb-board">
+      <div class="top">
+        <div><span class="tick" id="tick"></span> <span class="co" id="co"></span><div class="day" id="day"></div></div>
+        <div><span class="price" id="price"></span><span class="chg" id="chg"></span></div>
+        <div class="risk"><div class="bars"><i></i><i></i><i></i><i></i></div><b>Risk: HIGH</b></div>
+      </div>
+      <div class="news"><div class="mast"><span>The Daily Market</span><span id="ndate"></span></div><h2 id="news"></h2></div>
+      <svg id="chart" viewBox="0 0 900 440" role="img" aria-label="Share price, day by day"></svg>
+    </div>
+
+    <div class="side">
+      <section class="card wb-card">
+        <p class="label">Your account</p>
+        <div class="acct" id="acct"></div>
+        <p class="pl" id="pl"></p>
+      </section>
+      <section class="card wb-card" id="tradeCard">
+        <div class="qty"><label for="qty">Shares</label><button type="button" id="qm" aria-label="One less">−</button><input id="qty" type="text" inputmode="numeric" value="10"><button type="button" id="qp" aria-label="One more">+</button><button type="button" id="qmax">Max</button></div>
+        <div class="trade"><button type="button" class="buy" id="buy">Buy</button><button type="button" class="sell" id="sell">Sell</button></div>
+        <p class="msg" id="msg">Read the news. Buy, sell, or just wait. Then press Next day.</p>
+      </section>
+      <button type="button" class="wb-btn go next" id="next">Next day ▶</button>
+      <section class="card wb-card">
+        <p class="label">Your games</p>
+        <div class="games" id="games"><span style="color:var(--muted);background:none;padding:0">Finish a game to see it here.</span></div>
+        <p class="end" id="end"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+window.CURLINK = {
+  label: "Grade 8",
+  grades: [
+    { grade: "Grade 8", outcome: "Students investigate strategies to achieve financial security by analyzing how costs, interest, and savings help manage personal finances.",
+      k: ["Saving is the practice of putting money aside for the future, while investing puts money aside into something that will grow over time.",
+          "Investments provide positive and negative returns, usually shown as percentages.",
+          "All investment has risk, which is the chance that an investment will lose value. Higher-risk investments may offer higher returns but also have a greater chance of loss.",
+          "Low-risk investments typically provide low return but keep principal safer."],
+      u: ["Financial security depends on actively managing fixed and variable costs so that money is consistently available for saving and investing."],
+      s: ["Define cost, fixed cost, variable cost, interest, principal, rate, saving, investing, return, and risk.",
+          "Compare and contrast the difference between saving and investing."] }
+  ]
+};
+</script>
+<script>
+/* Curricular Link (Shawn 2026-12-01): every tool that aligns to Alberta's Career Education and Financial
+   Literacy (7-9) course shows its grade beside the title and a "Curricular Link" button at the top right.
+   The button opens a bubble with the course's KUSP language for that tool, quoted from the June 2026 draft:
+   Knowledge, Understanding, Skills & Procedures, one block per grade.
+
+   Usage: set window.CURLINK before this script, then add a script tag for curlink.js
+   (build.py inlines it).
+     window.CURLINK = {
+       label: "Grade 7",                         shown as a pill beside the h1
+       course: "Career Education and Financial Literacy (7–9)",   optional, this is the default
+       grades: [{ grade: "Grade 7", outcome: "Students ...", k: ["..."], u: ["..."], s: ["..."] }]
+     };
+   The bubble closes with its × button, Escape, or a click outside it. */
+(function () {
+  const C = window.CURLINK;
+  if (!C) return;
+  const css = `
+  .cl-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #1f7a5a; color: #fff;
+    font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+  .cl-pill span { opacity: 0.85; font-weight: 600; }
+  .cl-wrap { position: fixed; top: 5px; right: 20px; z-index: 20; }
+  .cl-btn { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; min-height: 40px; padding: 2px 14px; border-radius: 10px;
+    border: 2px solid #1f7a5a; background: var(--sheet); color: #1f7a5a; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .cl-btn:hover, .cl-btn[aria-expanded="true"] { background: #1f7a5a; color: #fff; }
+  .cl-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+  .cl-pop { position: fixed; z-index: 50; top: 58px; right: 20px; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow: auto;
+    background: #fffaf0; color: #1b2733; border: 3px solid #1f7a5a; border-radius: 16px; padding: 16px 20px 18px;
+    box-shadow: 0 16px 40px rgba(20, 30, 20, 0.3); font-size: 1rem; line-height: 1.4; }
+  .cl-pop[hidden] { display: none; }
+  .cl-pop::before { content: ""; position: absolute; top: -12px; right: 70px; width: 20px; height: 20px; background: #fffaf0;
+    border-left: 3px solid #1f7a5a; border-top: 3px solid #1f7a5a; transform: rotate(45deg); }
+  .cl-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .cl-head > div { flex: 1 1 auto; }
+  .cl-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; flex: 1 1 auto; }
+  .cl-head p { margin: 2px 0 0; color: #6b5a48; font-size: 0.95rem; }
+  .cl-x { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 2px solid #c9b48f; background: #fff; color: #1b2733; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  .cl-g + .cl-g { margin-top: 14px; padding-top: 12px; border-top: 2px dashed #c9b48f; }
+  .cl-g h3 { margin: 0 0 2px; font-family: var(--font-display); font-size: 1.15rem; color: #1f7a5a; }
+  .cl-out { margin: 0 0 10px; font-weight: 700; }
+  .cl-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cl-col { background: #fff; border-radius: 10px; padding: 8px 12px; border-top: 5px solid var(--clc); }
+  .cl-col h4 { margin: 0 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--clc); }
+  .cl-col ul { margin: 0; padding-left: 1.1em; } .cl-col li + li { margin-top: 6px; }
+  .cl-k { --clc: #2f5fd0; } .cl-u { --clc: #7a3fb0; } .cl-s { --clc: #c2571a; }
+  @media (max-width: 700px) { .cl-wrap { position: static; margin-left: auto; } .cl-cols { grid-template-columns: 1fr; } .cl-pop { top: 12px; } .cl-pop::before { display: none; } }`;
+  const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  const header = document.querySelector("header");
+  if (!header) return;
+  const h1 = header.querySelector("h1");
+  if (C.label && h1) {
+    const pill = document.createElement("span");
+    pill.className = "cl-pill";
+    pill.innerHTML = `${esc(C.label)} <span>Financial Literacy</span>`;
+    h1.after(pill);
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "cl-wrap";
+  wrap.innerHTML = `<button type="button" class="cl-btn" aria-expanded="false" aria-controls="clPop">📘 Curricular Link</button>`;
+  (header.closest('.wrap') || document.body).prepend(wrap);
+
+  const pop = document.createElement("div");
+  pop.className = "cl-pop"; pop.id = "clPop"; pop.hidden = true;
+  pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Curricular link");
+  const list = a => (a && a.length) ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<ul><li>—</li></ul>";
+  pop.innerHTML = `<div class="cl-head"><div><h2>${esc(C.course || "Career Education and Financial Literacy (7–9)")}</h2>
+      <p>Alberta draft curriculum, June 2026 · Financial Literacy</p></div>
+      <button type="button" class="cl-x" aria-label="Close">×</button></div>` +
+    C.grades.map(g => `<div class="cl-g"><h3>${esc(g.grade)}</h3><p class="cl-out">${esc(g.outcome)}</p>
+      <div class="cl-cols"><div class="cl-col cl-k"><h4>Knowledge</h4>${list(g.k)}</div>
+      <div class="cl-col cl-u"><h4>Understanding</h4>${list(g.u)}</div>
+      <div class="cl-col cl-s"><h4>Skills &amp; Procedures</h4>${list(g.s)}</div></div></div>`).join("");
+  document.body.appendChild(pop);
+
+  const btn = wrap.querySelector(".cl-btn");
+  const show = on => { pop.hidden = !on; btn.setAttribute("aria-expanded", on); if (on) pop.querySelector(".cl-x").focus(); };
+  btn.addEventListener("click", e => { e.stopPropagation(); show(pop.hidden); });
+  pop.querySelector(".cl-x").addEventListener("click", () => { show(false); btn.focus(); });
+  document.addEventListener("click", e => { if (!pop.hidden && !pop.contains(e.target)) show(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) { show(false); btn.focus(); } });
+})();
+</script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const NS = "http://www.w3.org/2000/svg";
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const r2 = v => Math.round(v * 100 + 1e-9) / 100;
+  const grp = s => { const [i, f] = s.split("."); return (i.length >= 5 ? i.replace(/\B(?=(\d{3})+$)/g, " ") : i) + (f != null ? "." + f : ""); };
+  const money = v => (v < 0 ? "−$" : "$") + grp(Math.abs(r2(v)).toFixed(2));
+  const DAYS = 20, START = 1000;
+
+  // Made-up companies; {p} is the product in the news.
+  const COS = [
+    { n: "Polar Peak Snowboards", t: "PPK", p: "snowboards" }, { n: "ZipCharge Batteries", t: "ZIP", p: "batteries" },
+    { n: "Glacier Games", t: "GLG", p: "video games" }, { n: "Prairie Pizza Co.", t: "PZA", p: "frozen pizzas" },
+    { n: "Northern Lights Solar", t: "NLS", p: "solar panels" }, { n: "Maple Bot Robotics", t: "MBR", p: "robots" },
+  ];
+  const NEWS = {
+    up: ["{c} sales beat expectations", "Shoppers line up for new {p} from {c}", "{c} signs deal with a big store chain", "Experts say {c} is \"one to watch\"", "{c} hires hundreds of new workers", "{c} cuts costs, profits rise"],
+    dn: ["{c} sales slower than expected", "Customers complain about {c} {p}", "{c} loses a big customer", "Rival company launches cheaper {p}", "{c} boss quits suddenly", "Shipping delays hit {c}"],
+    bigUp: ["BREAKING: {c} {p} go viral worldwide!", "{c} wins huge government contract", "Giant tech company wants to buy {c}!"],
+    bigDn: ["BREAKING: {c} recalls thousands of {p}", "{c} under investigation for bad accounting", "Factory fire shuts down {c}"],
+    flat: ["Quiet day for {c}", "{c} holds yearly meeting, no surprises", "Markets calm as investors wait"],
+  };
+  // Story arcs: daily drift (%) for each day, so some games are big wins and some big losses.
+  const ARCS = {
+    rocket: d => 3.5, crash: d => -4,
+    coasterUp: d => d < 10 ? 5 : -5, coasterDn: d => d < 10 ? -5 : 4.5,
+    slow: d => 0.8,
+  };
+  let G, games = [];
+
+  function newGame() {
+    const co = pick(COS), arc = pick(Object.keys(ARCS));
+    const p = [r2(rnd(15, 40))], news = [], moves = [];
+    const bigDays = new Set([Math.floor(rnd(2, 9)), Math.floor(rnd(11, 18))]);
+    for (let d = 0; d < DAYS; d++) {
+      const drift = ARCS[arc](d);
+      let m = drift + rnd(-3.5, 3.5), kind;
+      if (bigDays.has(d)) { m = (drift >= 0 ? 1 : -1) * rnd(12, 22); kind = m > 0 ? "bigUp" : "bigDn"; }
+      else if (Math.abs(m) < 1) kind = "flat";
+      else kind = m > 0 ? "up" : "dn";
+      // News is right about 3 days in 4 (big news is always right).
+      if (!bigDays.has(d) && kind !== "flat" && Math.random() < 0.25) kind = kind === "up" ? "dn" : "up";
+      moves.push(m);
+      news.push(pick(NEWS[kind]).replace("{c}", co.n).replace("{p}", co.p));
+      p.push(Math.max(0.5, r2(p[d] * (1 + m / 100))));
+    }
+    G = { co, arc, p, news, day: 0, cash: START, sh: 0, marks: [] };
+    $("#end").innerHTML = ""; $("#tradeCard").hidden = false;
+    $("#next").textContent = "Next day ▶";
+    $("#msg").textContent = "Read the news. Buy, sell, or just wait. Then press Next day.";
+    render();
+  }
+  const price = () => G.p[G.day];
+  const total = () => r2(G.cash + G.sh * price());
+
+  function draw() {
+    const svg = $("#chart"); svg.innerHTML = "";
+    const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+    // Fixed axes for the whole game, centred on the day-0 price (Shawn: a start near the top or bottom gives the
+    // ending away). Half-height = the biggest move in the game, plus room. Lines below $0 get no label.
+    const p0 = G.p[0], h = Math.max(Math.max(...G.p) - p0, p0 - Math.min(...G.p)) * 1.12;
+    const lo = p0 - h, hi = p0 + h;
+    const L = 80, R = 860, T = 14, B = 395;
+    const x = d => L + (R - L) * d / DAYS, y = v => B - (B - T) * (v - lo) / (hi - lo);
+    const stepV = (hi - lo) / 6, base = Math.min(B, y(0));
+    for (let i = 0; i <= 6; i++) { const v = lo + stepV * i; el("line", { x1: L, x2: R, y1: y(v), y2: y(v), class: "gl" }); if (v >= -0.005) el("text", { x: L - 8, y: y(v) + 6, "text-anchor": "end", "font-size": 15 }).textContent = "$" + v.toFixed(hi < 20 ? 2 : 0); }
+    for (let d = 0; d <= DAYS; d += 2) el("text", { x: x(d), y: B + 22, "text-anchor": "middle", "font-size": 15, class: "lbl" }).textContent = d;
+    el("text", { x: (L + R) / 2, y: B + 40, "text-anchor": "middle", "font-size": 15, class: "lbl" }).textContent = "Day";
+    el("line", { x1: L, x2: R, y1: base, y2: base, class: "ax" });
+    const pts = G.p.slice(0, G.day + 1).map((v, d) => `${x(d)},${y(v)}`);
+    const up = price() >= G.p[0], col = up ? "var(--up)" : "var(--dn)";
+    if (G.day) {
+      const a = el("path", { d: `M${x(0)},${base} L${pts.join(" L")} L${x(G.day)},${base} Z`, class: "area" }); a.style.fill = col;
+      const l = el("path", { d: "M" + pts.join(" L"), class: "ln" }); l.style.stroke = col;
+    }
+    const dot = el("circle", { cx: x(G.day), cy: y(price()), r: 8, stroke: "#fff", "stroke-width": 3 }); dot.style.fill = col;
+    G.marks.forEach(([d, kind]) => {
+      const cx = x(d), cy = y(G.p[d]);
+      const t = el("path", { d: kind === "B" ? `M${cx},${cy + 14} l-9,14 h18 z` : `M${cx},${cy - 14} l-9,-14 h18 z` });
+      t.style.fill = kind === "B" ? "var(--up)" : "var(--dn)";
+    });
+  }
+
+  function render() {
+    const pr = price(), prev = G.day ? G.p[G.day - 1] : pr, ch = r2((pr - prev) / prev * 100);
+    $("#tick").textContent = G.co.t; $("#co").textContent = G.co.n;
+    $("#day").textContent = G.day < DAYS ? `Day ${G.day + 1} of ${DAYS}` : "Market closed";
+    $("#price").textContent = money(pr);
+    $("#chg").className = "chg " + (ch >= 0 ? "up" : "dn");
+    $("#chg").textContent = G.day ? `${ch >= 0 ? "▲ +" : "▼ "}${ch.toFixed(1)}%` : "";
+    $("#ndate").textContent = G.day < DAYS ? `Day ${G.day + 1} · Morning edition` : "Final edition";
+    $("#news").textContent = G.day < DAYS ? G.news[G.day] : (pr >= G.p[0] ? `${G.co.n} ends the month higher` : `${G.co.n} ends the month lower`);
+    const tv = total(), pl = r2(tv - START);
+    $("#acct").innerHTML = `<span>Cash</span><span>${money(G.cash)}</span><span>Shares owned</span><span>${G.sh}</span><span>Shares worth</span><span>${G.sh} × ${money(pr)} = ${money(G.sh * pr)}</span><span class="tot">Total</span><span>${money(tv)}</span>`;
+    $("#pl").className = "pl " + (pl >= 0 ? "up" : "dn");
+    $("#pl").textContent = `${pl >= 0 ? "▲ Up" : "▼ Down"} ${money(Math.abs(pl))} (${pl >= 0 ? "+" : "−"}${Math.abs(pl / START * 100).toFixed(1)}%) since you started`;
+    const done = G.day >= DAYS;
+    $("#buy").disabled = done || G.cash < pr; $("#sell").disabled = done || G.sh === 0;
+    draw();
+  }
+
+  const qty = () => Math.max(0, Math.floor(+$("#qty").value || 0));
+  $("#qm").addEventListener("click", () => { $("#qty").value = Math.max(1, qty() - 1); });
+  $("#qp").addEventListener("click", () => { $("#qty").value = qty() + 1; });
+  $("#qmax").addEventListener("click", () => { $("#qty").value = Math.max(G.sh, Math.floor(G.cash / price())); });
+  $("#buy").addEventListener("click", () => {
+    let n = Math.min(qty(), Math.floor(G.cash / price()));
+    if (n <= 0) { $("#msg").textContent = "Not enough cash for that many shares."; return; }
+    G.cash = r2(G.cash - n * price()); G.sh += n; G.marks.push([G.day, "B"]);
+    $("#msg").textContent = `Bought ${n} shares at ${money(price())}.`; render();
+  });
+  $("#sell").addEventListener("click", () => {
+    const n = Math.min(qty(), G.sh);
+    if (n <= 0) { $("#msg").textContent = "You have no shares to sell."; return; }
+    G.cash = r2(G.cash + n * price()); G.sh -= n; G.marks.push([G.day, "S"]);
+    $("#msg").textContent = `Sold ${n} shares at ${money(price())}.`; render();
+  });
+  $("#next").addEventListener("click", () => {
+    if (G.day >= DAYS) { newGame(); return; }
+    G.day++;
+    const ch = (G.p[G.day] - G.p[G.day - 1]) / G.p[G.day - 1] * 100;
+    $("#msg").textContent = `The price ${ch >= 0 ? "rose" : "fell"} ${Math.abs(ch).toFixed(1)}% today.`;
+    if (G.day >= DAYS) finish();
+    render();
+  });
+  const sg = g => `${g >= 0 ? "+" : "−"}${Math.abs(g).toFixed(0)}%`;
+  function finish() {
+    const tv = total(), pct = (tv - START) / START * 100, gic = r2(START * (1 + 0.04 * DAYS / 365));
+    games.push(pct);
+    $("#games").innerHTML = games.map(g => `<span style="background:${g >= 0 ? "var(--up)" : "var(--dn)"}">${g >= 0 ? "+" : "−"}${Math.abs(g).toFixed(0)}%</span>`).join("");
+    $("#tradeCard").hidden = true;
+    $("#next").textContent = "Play again ▶";
+    $("#end").innerHTML = `You turned <b>${money(START)}</b> into <b>${money(tv)}</b> (${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%). A 4% GIC would have given <b>${money(gic)}</b>: small, but sure.` +
+      (games.length >= 3 ? ` Your games ranged from <b>${sg(Math.min(...games))}</b> to <b>${sg(Math.max(...games))}</b>. That spread is risk.` : " Play again: every game is different.");
+  }
+  newGame();
+})();
+</script>
+
+<script>
+/* French for words that appear on many pages. Page-only words go in i18n/<page>.js. Canadian French math terms. */
+window.I18N_COMMON = {
+  "Return to Main Page": "Retour à la page principale",
+  "{0} Return to Main Page": "{0} Retour à la page principale",
+  "Check": "Vérifier",
+  "Check answer": "Vérifier la réponse",
+  "Show answer": "Afficher la réponse",
+  "Hide answer": "Masquer la réponse",
+  "Show": "Afficher",
+  "Hide": "Masquer",
+  "Clear": "Effacer",
+  "Reset": "Réinitialiser",
+  "Start": "Commencer",
+  "Start over": "Recommencer",
+  "Stop": "Arrêter",
+  "Pause": "Pause",
+  "Play": "Lecture",
+  "Next": "Suivant",
+  "Back": "Retour",
+  "Previous": "Précédent",
+  "Go": "Go",
+  "Undo": "Annuler",
+  "New question": "Nouvelle question",
+  "New problem": "Nouveau problème",
+  "New puzzle": "Nouveau casse-tête",
+  "Hint": "Indice",
+  "Next step": "Étape suivante",
+  "Step": "Étape",
+  "Step {n}": "Étape {n}",
+  "Answer": "Réponse",
+  "Correct!": "Bonne réponse!",
+  "Correct.": "Bonne réponse.",
+  "Correct": "Bonne réponse",
+  "Not quite.": "Pas tout à fait.",
+  "Not quite": "Pas tout à fait",
+  "Try again.": "Essaie encore.",
+  "Try again": "Essaie encore",
+  "Nice work!": "Beau travail!",
+  "Great job!": "Excellent travail!",
+  "Well done!": "Bravo!",
+  "Score": "Pointage",
+  "Easy": "Facile",
+  "Medium": "Moyen",
+  "Hard": "Difficile",
+  "Practice": "Pratique",
+  "Challenge": "Défi",
+  "Explore": "Explorer",
+  "Settings": "Paramètres",
+  "Options": "Options",
+  "Grid": "Quadrillage",
+  "Show grid": "Afficher le quadrillage",
+  "Show labels": "Afficher les étiquettes",
+  "Show coordinates": "Afficher les coordonnées",
+  "Random": "Aléatoire",
+  "Random example": "Exemple aléatoire",
+  "Example": "Exemple",
+  "Examples": "Exemples",
+  "Hide slope": "Masquer la pente",
+  "Show slope": "Afficher la pente",
+  "Slope": "Pente",
+  "slope": "pente",
+  "Mean": "Moyenne",
+  "mean": "moyenne",
+  "Median": "Médiane",
+  "median": "médiane",
+  "Mode": "Mode",
+  "Range": "Étendue",
+  "Domain": "Domaine",
+  "Numerator": "Numérateur",
+  "Denominator": "Dénominateur",
+  "numerator": "numérateur",
+  "denominator": "dénominateur",
+  "Area": "Aire",
+  "Perimeter": "Périmètre",
+  "Volume": "Volume",
+  "Surface area": "Aire totale",
+  "Grades": "Années",
+  "All": "Toutes",
+  "Yes": "Oui",
+  "No": "Non",
+  "and": "et",
+  "or": "ou",
+  "Language / Langue": "Langue / Language",
+  "Coordinate plane": "Plan cartésien"
+};
+</script>
+<script>
+/* English / French switch shared by every page (build.py adds it to each built page).
+   The pages are written in English. In French, every visible string that appears in the dictionaries
+   (i18n/common.js for all pages, i18n/<page>.js for one page) is swapped, and switched back for English.
+   The choice is remembered across pages in localStorage ("mv-lang").
+
+   Dictionary entries:
+     "Exact text": "Texte exact"
+     "Slope = {n}": "Pente = {n}"          {n} stands for any number in the live text
+     "{0} over {1} Lab": "Labo {0} sur {1}" an element mixing text and child elements: {0}, {1} are its child
+                                            elements in order; French may reorder them (the elements themselves move)
+     "~Score: (.+)": "Pointage : $1"        a leading ~ makes the key a regular expression
+   Text the page changes later is translated as it appears (a MutationObserver), so readouts stay French. */
+(function () {
+  const KEY = "mv-lang";
+  const dict = Object.assign({}, window.I18N_COMMON || {}, window.I18N_PAGE || {});
+  const res = [];
+  for (const k in dict) if (k[0] === "~") res.push([new RegExp("^" + k.slice(1) + "$"), dict[k]]);
+  const NUM = /(?<![{\w])[−-]?\d+(?:[.,]\d+)?(?![}])/g; // numbers, but not the {0} placeholders
+  const norm = s => s.replace(/\s+/g, " ").trim();
+
+  function tr(s) {
+    const k = norm(s);
+    if (!k || !/[A-Za-z]/.test(k)) return null;
+    if (Object.prototype.hasOwnProperty.call(dict, k)) return dict[k];
+    const nums = k.match(NUM);
+    if (nums) {
+      const t = dict[k.replace(NUM, "{n}")];
+      if (t != null) { let i = 0; return t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
+    }
+    for (const [re, out] of res) {
+      const m = k.match(re);
+      if (m) return out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; });
+    }
+    // Feedback built from several sentences: translate each one.
+    const parts = k.split(/(?<=[.!?])\s+(?=\S)/);
+    if (parts.length > 1) {
+      const t = parts.map(p => tr(p));
+      if (t.every(x => x != null)) return t.join(" ");
+    }
+    return null;
+  }
+  // Keep the spaces around a text node so words do not run together.
+  const wrapSpace = (orig, t) => orig.match(/^\s*/)[0] + t + orig.match(/\s*$/)[0];
+
+  let lang = "en";
+  try { lang = localStorage.getItem(KEY) === "fr" ? "fr" : "en"; } catch (e) {}
+
+  const ATTRS = ["title", "aria-label", "placeholder", "alt"];
+  const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE"]);
+
+  function doText(n) {
+    if (n.__fr !== undefined && n.nodeValue === n.__fr) return; // already ours
+    n.__en = n.nodeValue;
+    const t = tr(n.__en);
+    if (t == null) { n.__fr = undefined; return; }
+    n.__fr = wrapSpace(n.__en, t);
+    n.nodeValue = n.__fr;
+  }
+  function undoText(n) {
+    if (n.__fr !== undefined && n.nodeValue === n.__fr) n.nodeValue = n.__en;
+    n.__fr = undefined;
+  }
+
+  // An element mixing words and child elements ("<b>A</b> is on the line") is matched as one template.
+  function templateOf(el) {
+    let hasText = false, hasEl = false, i = 0, s = "";
+    for (const c of el.childNodes) {
+      if (c.nodeType === 3) { s += c.nodeValue; if (/[A-Za-z]/.test(c.nodeValue)) hasText = true; }
+      else if (c.nodeType === 1) { s += "{" + i++ + "}"; hasEl = true; }
+    }
+    return hasText && hasEl ? norm(s) : null;
+  }
+  function doTemplate(el) {
+    if (el.__frNodes && el.__frNodes.length === el.childNodes.length && el.__frNodes.every((c, i) => c === el.childNodes[i])) return true;
+    el.__frNodes = null;
+    const key = templateOf(el);
+    if (!key) return false;
+    let fr = dict[key];
+    if (fr == null) {
+      const nums = key.match(NUM), t = nums && dict[key.replace(NUM, "{n}")];
+      if (t != null) { let i = 0; fr = t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
+      else {
+        for (const [re, out] of res) { const m = key.match(re); if (m) { fr = out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; }); break; } }
+        if (fr == null) return false;
+      }
+    }
+    const orig = [...el.childNodes];
+    const kids = orig.filter(c => c.nodeType === 1);
+    const out = [];
+    fr.split(/(\{\d+\})/).forEach(part => {
+      const m = part.match(/^\{(\d+)\}$/);
+      if (m) { if (kids[+m[1]]) out.push(kids[+m[1]]); }
+      else if (part) out.push(document.createTextNode(part));
+    });
+    const first = orig.find(c => c.nodeType === 3), last = [...orig].reverse().find(c => c.nodeType === 3);
+    if (out[0] && out[0].nodeType === 3 && first) out[0].nodeValue = first.nodeValue.match(/^\s*/)[0] + out[0].nodeValue.replace(/^\s+/, "");
+    const e = out[out.length - 1];
+    if (e && e.nodeType === 3 && last) e.nodeValue = e.nodeValue.replace(/\s+$/, "") + last.nodeValue.match(/\s*$/)[0];
+    el.__enNodes = orig;
+    el.replaceChildren(...out);
+    el.__frNodes = [...el.childNodes];
+    kids.forEach(walk);
+    return true;
+  }
+  function undoTemplate(el) {
+    if (!el.__enNodes) return;
+    if (el.__frNodes && el.__frNodes.length === el.childNodes.length && el.__frNodes.every((c, i) => c === el.childNodes[i])) el.replaceChildren(...el.__enNodes);
+    el.__enNodes = el.__frNodes = null;
+  }
+
+  function doAttrs(el) {
+    for (const a of ATTRS) {
+      if (!el.hasAttribute(a)) continue;
+      const v = el.getAttribute(a);
+      const mine = el.__frAttr && el.__frAttr[a];
+      if (mine !== undefined && v === mine) continue;
+      const t = tr(v);
+      if (t == null) continue;
+      (el.__enAttr ||= {})[a] = v;
+      (el.__frAttr ||= {})[a] = t;
+      el.setAttribute(a, t);
+    }
+    if (el.tagName === "INPUT" && (el.type === "button" || el.type === "submit") && el.value) {
+      const t = tr(el.value);
+      if (t != null && el.value !== t) { el.__enVal = el.value; el.value = t; }
+    }
+  }
+  function undoAttrs(el) {
+    if (el.__frAttr) for (const a in el.__frAttr) if (el.getAttribute(a) === el.__frAttr[a]) el.setAttribute(a, el.__enAttr[a]);
+    el.__frAttr = el.__enAttr = null;
+    if (el.__enVal !== undefined) { el.value = el.__enVal; el.__enVal = undefined; }
+  }
+
+  function walk(node) {
+    if (node.nodeType === 3) { doText(node); return; }
+    if (node.nodeType !== 1 || node.id === "lang-switch") return;
+    if (SKIP.has(node.tagName)) { if (node.tagName === "TEXTAREA") doAttrs(node); return; } // a text box's label, never what is typed
+    doAttrs(node);
+    if (doTemplate(node)) return;
+    for (const c of [...node.childNodes]) walk(c);
+  }
+  function unwalk(node) {
+    if (node.nodeType === 3) { undoText(node); return; }
+    if (node.nodeType !== 1) return;
+    undoAttrs(node);
+    if (SKIP.has(node.tagName)) return;
+    undoTemplate(node);
+    for (const c of [...node.childNodes]) unwalk(c);
+  }
+
+  // Watch for text the page writes later (readouts, feedback, new rows) while French is on.
+  let busy = false;
+  const mo = new MutationObserver(recs => {
+    if (busy || lang !== "fr") return;
+    busy = true;
+    const seen = new Set();
+    for (const r of recs) {
+      const t = r.type === "characterData" ? r.target : r.type === "attributes" ? r.target : r.target;
+      if (r.type === "childList") { seen.add(r.target); r.addedNodes.forEach(n => seen.add(n)); }
+      else seen.add(t.nodeType === 3 && t.parentNode && t.parentNode.__enNodes ? t.parentNode : t);
+    }
+    seen.forEach(n => { if (n.isConnected) walk(n); });
+    mo.takeRecords();
+    busy = false;
+  });
+  const watch = () => mo.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+
+  // Canvas drawings: translate words passed to fillText / strokeText.
+  const C2D = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (C2D) ["fillText", "strokeText", "measureText"].forEach(fn => {
+    const orig = C2D[fn];
+    C2D[fn] = function (s, ...rest) { if (lang === "fr" && typeof s === "string") { const t = tr(s); if (t != null) s = t; } return orig.call(this, s, ...rest); };
+  });
+
+  let titleEn = document.title;
+  function apply() {
+    busy = true;
+    document.documentElement.lang = lang;
+    if (lang === "fr") { titleEn = document.title; const t = tr(titleEn); if (t != null) document.title = t; walk(document.body); }
+    else { unwalk(document.body); document.title = titleEn; }
+    mo.takeRecords();
+    busy = false;
+    sw.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    window.dispatchEvent(new CustomEvent("langchange", { detail: lang }));
+  }
+
+  // The switch: a small pill at the top centre of the page, in its own strip above the content.
+  const st = document.createElement("style");
+  st.textContent =
+    // Room is kept above each page so the switch never sits on a title; fit-the-window pages shrink by the same amount.
+    "body{padding-top:40px}@media (min-width:861px) and (min-height:520px){html body .wrap{height:calc(100vh - 40px);height:calc(100dvh - 40px)}}" +
+    "#lang-switch{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;gap:2px;padding:3px;" +
+    "background:var(--sheet,#fff);border:2px solid var(--grid-major,#b9c9d8);border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.12)}" +
+    "#lang-switch button{font:700 .85rem var(--font-body,system-ui,sans-serif);letter-spacing:.04em;border:0;border-radius:999px;" +
+    "padding:3px 12px;min-height:26px;background:transparent;color:var(--muted,#5b6b7a);cursor:pointer}" +
+    "#lang-switch button[aria-pressed=true]{background:var(--pt,#2f5fd0);color:var(--sheet,#fff)}" +
+    "#lang-switch button:focus-visible{outline:3px solid var(--pt,#2f5fd0);outline-offset:2px}" +
+    "@media print{#lang-switch{display:none}}";
+  document.head.appendChild(st);
+  const sw = document.createElement("div");
+  sw.id = "lang-switch";
+  sw.setAttribute("role", "group");
+  sw.setAttribute("aria-label", "Language / Langue");
+  sw.innerHTML = '<button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="fr" lang="fr" title="Français">FR</button>';
+  sw.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.lang === lang) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem(KEY, lang); } catch (err) {}
+    apply();
+  });
+  document.body.appendChild(sw);
+
+  window.I18N = { tr: s => (lang === "fr" ? tr(s) ?? s : s), get lang() { return lang; } };
+  watch();
+  if (lang === "fr") apply();
+  else sw.querySelector('[data-lang="en"]').setAttribute("aria-pressed", "true"), sw.querySelector('[data-lang="fr"]').setAttribute("aria-pressed", "false");
+  // Another tab switched language: follow it.
+  window.addEventListener("storage", e => { if (e.key === KEY && (e.newValue === "fr" ? "fr" : "en") !== lang) { lang = e.newValue === "fr" ? "fr" : "en"; apply(); } });
+})();
+</script>
+</body>
+</html>
