@@ -371,6 +371,41 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .myth { position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; line-height: 1.3; background: #fff; border: 3px solid #c9b48f; border-radius: 12px; padding: 12px 150px 12px 16px; }
 .myth .stamp { position: absolute; right: 18px; top: 50%; transform: translateY(-50%) rotate(-8deg); border: 4px solid #a3263c; color: #a3263c; padding: 2px 12px; font-size: 1.9rem; letter-spacing: 0.1em; border-radius: 8px; background: rgba(255, 255, 255, 0.9); animation: stamp 0.35s ease-out both; }
 @keyframes stamp { from { transform: translateY(-50%) rotate(-8deg) scale(1.8); opacity: 0; } to { transform: translateY(-50%) rotate(-8deg); opacity: 1; } }
+/* Overview v2 (Shawn: line the bars up; the gap becomes the refund or balance owing). --lw = label column, --tw = track share. */
+.ovroot { display: flex; flex-direction: column; gap: 18px; flex: 1 1 auto; }
+.ovrows { position: relative; display: flex; flex-direction: column; gap: 34px; }
+.ovgl { position: absolute; top: 0; bottom: 0; left: calc(9em + 12px); right: 0; pointer-events: none; z-index: 2; }
+.ovrows .ovrow { grid-template-columns: 9em minmax(0, 1fr); }
+.ovtr { position: relative; height: 64px; border-radius: 10px; background: rgba(231, 220, 198, 0.55); }
+.ovtr .seg { position: absolute; top: 0; bottom: 0; width: 0; border-radius: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 1.05rem; white-space: nowrap; overflow: hidden; transition: width 0.8s ease, left 0.8s ease; }
+.ovtr .seg.ded { border-radius: 10px 0 0 10px; }
+.ovtr .seg.inc { flex: none; border-radius: 0 10px 10px 0; }
+.ovtr .seg.ca { border-radius: 10px 0 0 10px; width: 0; }
+.ovtr .seg.ab { width: 0; border-radius: 0 10px 10px 0; }
+.ovtr .seg.cr { position: absolute !important; right: auto; background: transparent; border: 3px dashed #1f7a5a; overflow: visible; opacity: 0; transition: width 0.8s ease, left 0.8s ease, opacity 0.4s; }
+.ovtr .seg.cr.on { opacity: 1; background: repeating-linear-gradient(45deg, rgba(31, 122, 90, 0.25) 0 8px, transparent 8px 16px); }
+.ovtr .seg.cr em { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-style: normal; color: #1f7a5a; font-size: 1rem; white-space: nowrap; }
+.ovtr .seg.pd { width: 0; border-radius: 10px; }
+.ovpct { position: absolute; top: -26px; font-size: 1rem; font-weight: 700; color: #a3263c; white-space: nowrap; opacity: 0; transition: opacity 0.4s; }
+.ovpct.on { opacity: 1; }
+.ovguide { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 3px dashed #6b5a48; opacity: 0; transition: opacity 0.4s, left 0.8s ease; z-index: 2; pointer-events: none; }
+.ovguide.end { border-left-color: #1b2733; top: 98px; }
+.ovguide.on { opacity: 0.55; }
+.ovgap { position: absolute; top: 0; bottom: 0; border-radius: 8px; opacity: 0; }
+.ovgap.rf { background: repeating-linear-gradient(45deg, #1f7a5a 0 10px, #2a9a6f 10px 20px); }
+.ovgap.ow { background: repeating-linear-gradient(45deg, #a3263c 0 10px, #c33a52 10px 20px); }
+.ovgap.drop { animation: ovdrop 1.8s ease both; }
+@keyframes ovdrop { 0% { opacity: 0; transform: translateY(-98px); } 25% { opacity: 1; transform: translateY(-98px); } 45% { opacity: 1; transform: translateY(-98px) scaleY(1.15); } 100% { opacity: 1; transform: none; } }
+.ovgapl { position: absolute; top: 50%; transform: translateY(-50%); margin-left: 12px; font-size: 1.15rem; white-space: nowrap; opacity: 0; }
+.ovgapl.rf b { color: #1f7a5a; } .ovgapl.ow b { color: #a3263c; }
+.ovgapl.drop { animation: ovfade 0.5s ease 1.6s both; }
+@keyframes ovfade { from { opacity: 0; } to { opacity: 1; } }
+.ovcase { display: inline-flex; align-self: flex-start; margin-left: calc(9em + 12px); border: 2px solid #c9b48f; border-radius: 10px; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+.ovcase.in { opacity: 1; pointer-events: auto; }
+.ovcase button { font: inherit; font-size: 1.05rem; border: 0; padding: 6px 14px; background: #fff; color: #1b2733; cursor: pointer; min-height: 42px; }
+.ovcase button + button { border-left: 2px solid #c9b48f; }
+.ovcase button.on { background: #1b2733; color: #fff; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .ovgap.drop, .ovgapl.drop { animation: none; opacity: 1; } .ovtr .seg { transition: none; } }
 </style>
 
 <div class="wrap wb">
@@ -552,24 +587,54 @@ window.TAXRATES = {
     ["Refund or owing", "Your employer already took tax off every pay stub. In spring you file a <b>tax return</b>: paid too much, you get a <b>refund</b>; too little, you <b>owe</b> the rest."],
     ["Where it goes", "Taxes pay for things we share: schools, hospitals, roads, police and fire services."],
   ];
-  function ovPic(s) {
-    const st = OV.map(([t], i) => `<div class="ovs${i + 1 === s ? " now" : i + 1 < s ? " done" : ""}"><span>${i + 1}</span>${t}</div>`).join('<div class="ova">›</div>');
-    const vis = k => s >= k ? " in" : "";
-    // Bar sizes (share of the row), only for the picture.
-    const ded = s >= 2 ? 20 : 0, inc = s >= 1 ? 100 : 0;
-    const credit = s >= 4 ? 30 : 0;
-    const refund = s >= 5;
-    return `<div class="ovtrack">${st}</div>
-      <div class="ovrow${vis(1)}"><div class="ovl">${s >= 2 ? "Taxable income" : "Income"}</div>
-        <div class="ovbar"><div class="seg ded" style="width:${ded}%">${ded ? "Deductions" : ""}</div><div class="seg inc${s >= 3 ? " brk" : ""}" style="width:${inc - ded}%">${s >= 3 ? '<i></i><i></i><i></i>' : ""}<b>${s >= 2 ? "Taxable income" : "Wages · Tips · Bonus"}</b></div></div></div>
-      <div class="ovrow${vis(3)}"><div class="ovl">Tax</div>
-        <div class="ovbar short"><div class="seg ca" style="width:${60 - credit * 0.6}%">Canada</div><div class="seg ab" style="width:${40 - credit * 0.4}%">Alberta</div><div class="seg cr" style="width:${credit}%">${credit ? "− Credits" : ""}</div></div></div>
-      <div class="ovrow${vis(5)}"><div class="ovl">Already paid</div>
-        <div class="ovbar short paid"><div class="seg pd">Taken off pay stubs</div></div></div>
-      <div class="ovrow${vis(5)}"><div class="ovl">Result</div>
-        <div class="ovres">${refund ? '<span class="rf">Paid more than you owe → <b>Refund</b> back to you</span><span class="ow">Paid less → <b>Balance owing</b></span>' : ""}</div></div>
-      <div class="ovgo${vis(6)}">${["Schools", "Hospitals", "Roads", "Police", "Fire", "Parks"].map(x => `<span>${x}</span>`).join("")}</div>`;
+  // All bars share one scale and one left edge (the start of taxable income), so lengths can be compared:
+  // tax is a slice of taxable income, credits cut the tax, then what was already paid lines up under the tax
+  // and the gap between them drops down to become the refund (or the balance owing). Built once, then each
+  // step only changes sizes, so every change animates.
+  const OVS = { ded: 15, ca: 20, ab: 14, cut: 0.235, paid: { rf: 33, ow: 19 } };
+  let ovCase = "rf";
+  function ovSkeleton() {
+    const st = OV.map(([t], i) => `<div class="ovs" data-s="${i + 1}"><span>${i + 1}</span>${t}</div>`).join('<div class="ova">›</div>');
+    const row = (id, lbl, inner) => `<div class="ovrow" id="${id}"><div class="ovl">${lbl}</div><div class="ovtr">${inner}</div></div>`;
+    return `<div id="ovRoot" class="ovroot"><div class="ovtrack">${st}</div>
+      <div class="ovrows"><div class="ovgl"><i class="ovguide" id="ovG1"></i><i class="ovguide end" id="ovG2"></i></div>
+      ${row("ovR1", "Income", `<div class="seg ded" id="ovDed">Deductions</div><div class="seg inc" id="ovInc"><b id="ovIncL">Wages · Tips · Bonus</b></div>`)}
+      ${row("ovR2", "Tax", `<div class="seg ca" id="ovCa">Canada</div><div class="seg ab" id="ovAb">Alberta</div><div class="seg cr" id="ovCr"><em>− Credits</em></div><div class="ovpct" id="ovPct">a % of taxable income</div>`)}
+      ${row("ovR3", "Already paid", `<div class="seg pd" id="ovPd">Paid</div>`)}
+      ${row("ovR4", "Result", `<div class="ovgap" id="ovGap"></div><div class="ovgapl" id="ovGapL"></div>`)}
+      </div>
+      <div class="ovcase" id="ovCase"><button type="button" data-c="rf" class="on">Paid too much</button><button type="button" data-c="ow">Paid too little</button></div>
+      <div class="ovgo" id="ovGo">${["Schools", "Hospitals", "Roads", "Police", "Fire", "Parks"].map(x => `<span>${x}</span>`).join("")}</div></div>`;
   }
+  function ovSet(s, replay) {
+    const g = id => document.getElementById(id), pos = (el, l, w) => { el.style.left = l + "%"; el.style.width = Math.max(0, w) + "%"; };
+    document.querySelectorAll("#ovRoot .ovs").forEach(el => { const k = +el.dataset.s; el.className = "ovs" + (k === s ? " now" : k < s ? " done" : ""); });
+    ["ovR1", "ovR2", "ovR3", "ovR4"].forEach((id, i) => g(id).classList.toggle("in", s >= [1, 3, 5, 5][i]));
+    const D = s >= 2 ? OVS.ded : 0, L = OVS.ded;
+    pos(g("ovDed"), 0, D); pos(g("ovInc"), D, s >= 1 ? 100 - D : 0);
+    g("ovIncL").textContent = s >= 2 ? "Taxable income" : "Wages · Tips · Bonus";
+    const k = s >= 4 ? 1 - OVS.cut : 1, ca = OVS.ca * k, ab = OVS.ab * k, tax = ca + ab, full = OVS.ca + OVS.ab;
+    pos(g("ovCa"), L, s >= 3 ? ca : 0); pos(g("ovAb"), L + ca, s >= 3 ? ab : 0);
+    pos(g("ovCr"), L + tax, s >= 4 ? full - tax : 0); g("ovCr").classList.toggle("on", s >= 4);
+    g("ovPct").style.left = L + "%"; g("ovPct").classList.toggle("on", s === 3);
+    g("ovG1").style.left = L + "%"; g("ovG1").classList.toggle("on", s >= 2);
+    const paid = OVS.paid[ovCase];
+    pos(g("ovPd"), L, s >= 5 ? paid : 0);
+    g("ovG2").style.left = (L + tax) + "%"; g("ovG2").classList.toggle("on", s >= 5);
+    const gap = g("ovGap"), gl = g("ovGapL"), rf = ovCase === "rf";
+    pos(gap, L + Math.min(tax, paid), Math.abs(paid - tax));
+    gap.className = "ovgap " + ovCase; gl.className = "ovgapl " + ovCase;
+    gl.style.left = (L + Math.max(tax, paid)) + "%";
+    gl.innerHTML = rf ? "<b>Refund</b>: the extra comes back" : "<b>Balance owing</b>: you pay the rest";
+    if (s >= 5) { if (replay || !gap.dataset.d) { gap.classList.remove("drop"); gl.classList.remove("drop"); void gap.offsetWidth; gap.classList.add("drop"); gl.classList.add("drop"); } gap.dataset.d = 1; gap.classList.add("drop"); gl.classList.add("drop"); } else { delete gap.dataset.d; }
+    g("ovCase").classList.toggle("in", s >= 5);
+    g("ovGo").classList.toggle("in", s >= 6);
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("#ovCase button"); if (!b) return;
+    ovCase = b.dataset.c; document.querySelectorAll("#ovCase button").forEach(x => x.classList.toggle("on", x === b));
+    ovSet(step, true);
+  });
 
   // ---------- 1 Pay stub (a typical Canadian statement of earnings, every 2 weeks: 26 pays a year) ----------
   const TR = window.TAXRATES, PAYS = 26;
@@ -736,7 +801,8 @@ window.TAXRATES = {
     if (part === "ov") {
       $("#story").innerHTML = "Follow one year of pay in Alberta, from paycheque to tax return.";
       $("#note").textContent = "";
-      $("#mat").innerHTML = ovPic(step);
+      if (!document.getElementById("ovRoot")) { $("#mat").innerHTML = ovSkeleton(); void $("#mat").offsetWidth; }
+      requestAnimationFrame(() => ovSet(step));
       $("#work").innerHTML = "";
       $("#say").innerHTML = step ? OV[step - 1][1] : "Press Next step to follow the money.";
     } else if (part === "myth") {

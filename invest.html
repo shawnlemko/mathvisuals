@@ -290,6 +290,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 /* Shawn: buttons must not move. */
 #practice.side { flex: 1 1 auto; }
 #practice > .btns { margin-top: auto; }
+.acct .gain small { display: block; font-family: var(--font-body); font-weight: 700; color: #6b5a48; font-size: 0.95rem; }
 </style>
 
 <div class="wrap wb">
@@ -306,9 +307,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
       <div class="cards" id="cards"></div>
       <div class="ctrls">
         <div class="ctl"><label for="inP">Start with</label><input id="inP" type="range" min="100" max="5000" step="100" value="1000"><output id="oP"></output></div>
+        <div class="ctl"><label for="inM">Add each month</label><input id="inM" type="range" min="0" max="500" step="10" value="0"><output id="oM"></output></div>
         <div class="ctl"><label for="inY">Years</label><input id="inY" type="range" min="1" max="50" step="1" value="10"><output id="oY"></output></div>
-        <div class="ctl" style="--c:var(--cs)"><label for="inS">Savings rate</label><input id="inS" type="range" min="0.25" max="5" step="0.25" value="2"><output id="oS"></output></div>
-        <div class="ctl" style="--c:var(--cg)"><label for="inG">GIC rate</label><input id="inG" type="range" min="0.5" max="7" step="0.25" value="4"><output id="oG"></output></div>
+        <div class="ctl" style="--c:var(--cs)"><label for="inS">Savings rate</label><input id="inS" type="range" min="0.25" max="10" step="0.25" value="2"><output id="oS"></output></div>
+        <div class="ctl" style="--c:var(--cg)"><label for="inG">GIC rate</label><input id="inG" type="range" min="0.5" max="10" step="0.25" value="4"><output id="oG"></output></div>
       </div>
       <svg id="chart" viewBox="0 0 900 400" role="img" aria-label="Value of the savings account and the GIC, year by year"></svg>
     </div>
@@ -448,7 +450,8 @@ window.CURLINK = {
   const pct = v => String(+v) + "%";
   const mult = r => String(+(1 + r / 100).toFixed(4));
 
-  function grow(p, r, n) { const v = [p]; for (let y = 1; y <= n; y++) v.push(r2(v[y - 1] * (1 + r / 100))); return v; }
+  // Interest once a year on what is in the account; the 12 monthly additions go in during the year (Shawn: monthly contribution box).
+  function grow(p, r, n, m) { const v = [p]; for (let y = 1; y <= n; y++) v.push(r2(v[y - 1] * (1 + r / 100) + 12 * m)); return v; }
   function niceMax(v) { const m = Math.pow(10, Math.floor(Math.log10(v))); for (const k of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (k * m >= v) return k * m; return 10 * m; }
 
   function draw(P, N, S, G) {
@@ -470,23 +473,24 @@ window.CURLINK = {
   }
 
   function render() {
-    const P = +$("#inP").value, N = +$("#inY").value, s = +$("#inS").value, g = +$("#inG").value;
+    const P = +$("#inP").value, N = +$("#inY").value, s = +$("#inS").value, g = +$("#inG").value, M = +$("#inM").value, IN = P + 12 * M * N;
+    $("#oM").textContent = money(M);
     $("#oP").textContent = money(P); $("#oY").textContent = N; $("#oS").textContent = pct(s); $("#oG").textContent = pct(g);
-    const S = grow(P, s, N), G = grow(P, g, N);
+    const S = grow(P, s, N, M), G = grow(P, g, N, M);
     const card = (name, c, v, note) => `<div class="acct" style="--c:${c}"><h3>${name}</h3>
       <div class="risk"><div class="bars">${[1, 2, 3, 4].map(n => `<i class="${n === 1 ? "on" : ""}"></i>`).join("")}</div><b>Risk: low</b></div>
-      <div><span class="v${money(v[N]).length > 10 ? " long" : ""}">${money(v[N])}</span> <span class="gain">+${money(r2(v[N] - P))} interest</span></div>
+      <div><span class="v${money(v[N]).length > 10 ? " long" : ""}">${money(v[N])}</span> <span class="gain">+${money(r2(v[N] - IN))} interest${M ? `<small>You put in ${money(IN)}</small>` : ""}</span></div>
       <div class="note">${note}</div></div>`;
     $("#cards").innerHTML = card("Savings account", "var(--cs)", S, "Take money out any time.") + card("GIC", "var(--cg)", G, `Locked in for ${N} year${N > 1 ? "s" : ""}. Usually a higher rate.`);
     draw(P, N, S, G);
     const ln = (l, v) => `<div class="l">${l}</div><div>=</div><div>${v}</div>`;
-    $("#work").innerHTML = `<div class="h" style="color:var(--cs)">Savings account at ${pct(s)}</div>${ln("Year 1", `${money(P)} × ${mult(s)} = ${money(S[1])}`)}${ln(`Year ${N}`, money(S[N]))}`
-      + `<div class="h" style="color:var(--cg)">GIC at ${pct(g)}</div>${ln("Year 1", `${money(P)} × ${mult(g)} = ${money(G[1])}`)}${ln(`Year ${N}`, money(G[N]))}`;
+    $("#work").innerHTML = `<div class="h" style="color:var(--cs)">Savings account at ${pct(s)}</div>${ln("Year 1", `${money(P)} × ${mult(s)}${M ? ` + 12 × ${money(M)}` : ""} = ${money(S[1])}`)}${ln(`Year ${N}`, money(S[N]))}`
+      + `<div class="h" style="color:var(--cg)">GIC at ${pct(g)}</div>${ln("Year 1", `${money(P)} × ${mult(g)}${M ? ` + 12 × ${money(M)}` : ""} = ${money(G[1])}`)}${ln(`Year ${N}`, money(G[N]))}`;
     const d = r2(G[N] - S[N]);
     $("#say").innerHTML = `Each year the money is multiplied by <b>${mult(s)}</b> or <b>${mult(g)}</b>, so the interest earns interest. ` +
       (d > 0 ? `The GIC earns <b>${money(d)}</b> more, but you can't touch it for ${N} year${N > 1 ? "s" : ""}.` : d < 0 ? `Here the savings account earns more <b>and</b> you can take it out any time.` : `Same result: pick the one that fits when you need the money.`);
   }
-  ["#inP", "#inY", "#inS", "#inG"].forEach(id => $(id).addEventListener("input", render));
+  ["#inP", "#inM", "#inY", "#inS", "#inG"].forEach(id => $(id).addEventListener("input", render));
 
   // ---------- practice: which account fits the goal? ----------
   const GOALS = [
