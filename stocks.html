@@ -229,10 +229,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 /* Stock Market Game (Grade 8, Financial Literacy; Shawn 2026-12-01: "feel real", buy/sell buttons, an account,
    a decision each day following the graph and a news story; sometimes a great win, sometimes a big loss;
    the risk level big at the top).
-   A game is 20 trading days with one made-up company and $1000 cash. The whole price path is made at the start
-   from one of four story arcs (rocket, crash, rollercoaster, slow climb), so some games soar and some collapse.
-   Each morning a headline appears; the price move that day matches the headline about 3 times in 4 (news can
-   mislead). Buy / Sell any number of shares, then Next day. Buys and sells are marked on the chart.
+   A game is 20 trading days with $1000 cash and one of 20 made-up stocks or ETFs (Shawn 2026-12-02), each with its
+   own trend that rises and falls more than once. The 7 days before the game show greyed out. Each morning a headline
+   matches the coming trend. ETFs move more gently than stocks (Stock / ETF tag with a hover bubble). Buy / Sell any number of shares, then Next day. Buys and sells are marked on the chart.
    At the end: total vs $1000, the percent gain or loss, and what a 4% GIC would have earned in the same 20 days.
    Every finished game leaves a chip in "Your games" so the spread (risk) shows. Fictional companies and news. */
 .wb .wb-board, .wb .wb-card, :root { --up: #1f7a5a; --dn: #a3263c; --ln: #2f5fd0; }
@@ -246,8 +245,18 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .chg.up { color: var(--up); } .chg.dn { color: var(--dn); }
 .risk { text-align: center; }
 .risk .bars { display: flex; gap: 5px; }
-.risk i { width: 36px; height: 20px; border-radius: 5px; background: #c2571a; }
-.risk b { display: block; font-family: var(--font-display); font-size: 1.15rem; color: #c2571a; }
+.risk i { width: 36px; height: 20px; border-radius: 5px; background: #e7dcc6; }
+.risk i.on { background: var(--rc); } .risk { --rc: #c2571a; } .risk.etf { --rc: #b08a1e; }
+.risk b { display: block; font-family: var(--font-display); font-size: 1.15rem; color: var(--rc); }
+/* Stock or ETF tag with a hover / tap bubble */
+.kind { position: relative; display: inline-block; vertical-align: 0.2em; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 10px; border-radius: 999px; color: #fff; cursor: help; }
+.kind.stock { background: #c2571a; } .kind.etf { background: #8a6a12; }
+.kind .tip { display: none; position: absolute; left: 0; top: calc(100% + 8px); z-index: 20; width: 300px; background: #1b2733; color: #fff; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 1rem; line-height: 1.4; padding: 10px 12px; border-radius: 10px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3); }
+.kind:hover .tip, .kind:focus .tip { display: block; }
+#chart .hist { fill: #8a8f96; opacity: 0.1; }
+#chart .harea { fill: #8a8f96; opacity: 0.12; }
+#chart path.hln { stroke: #9aa1a9; stroke-dasharray: 2 0; }
+#chart .start { stroke: #1b2733; stroke-width: 2; stroke-dasharray: 6 5; opacity: 0.5; }
 .day { font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; color: #6b5a48; }
 #chart { flex: 1 1 auto; min-height: 0; width: 100%; background: #fdfcf7; border-radius: 10px; }
 #chart text { font-family: var(--font-num); font-weight: 700; fill: #1b2733; }
@@ -303,9 +312,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
   <div class="main">
     <div class="board wb-board">
       <div class="top">
-        <div><span class="tick" id="tick"></span> <span class="co" id="co"></span><div class="day" id="day"></div></div>
+        <div><span class="tick" id="tick"></span> <span class="co" id="co"></span> <span class="kind" id="kind" tabindex="0"></span><div class="day" id="day"></div></div>
         <div><span class="price" id="price"></span><span class="chg" id="chg"></span></div>
-        <div class="risk"><div class="bars"><i></i><i></i><i></i><i></i></div><b>Risk: HIGH</b></div>
+        <div class="risk" id="riskBox"><div class="bars" id="riskBars"></div><b id="riskTxt"></b></div>
       </div>
       <div class="news"><div class="mast"><span>The Daily Market</span><span id="ndate"></span></div><h2 id="news"></h2></div>
       <svg id="chart" viewBox="0 0 900 440" role="img" aria-label="Share price, day by day"></svg>
@@ -440,91 +449,144 @@ window.CURLINK = {
   const r2 = v => Math.round(v * 100 + 1e-9) / 100;
   const grp = s => { const [i, f] = s.split("."); return (i.length >= 5 ? i.replace(/\B(?=(\d{3})+$)/g, " ") : i) + (f != null ? "." + f : ""); };
   const money = v => (v < 0 ? "−$" : "$") + grp(Math.abs(r2(v)).toFixed(2));
-  const DAYS = 20, START = 1000;
+  const DAYS = 20, HIST = 7, START = 1000;
 
-  // Made-up companies; {p} is the product in the news.
-  const COS = [
-    { n: "Polar Peak Snowboards", t: "PPK", p: "snowboards" }, { n: "ZipCharge Batteries", t: "ZIP", p: "batteries" },
-    { n: "Glacier Games", t: "GLG", p: "video games" }, { n: "Prairie Pizza Co.", t: "PZA", p: "frozen pizzas" },
-    { n: "Northern Lights Solar", t: "NLS", p: "solar panels" }, { n: "Maple Bot Robotics", t: "MBR", p: "robots" },
+  // 20 scenarios (Shawn 2026-12-02): made-up companies and funds, each with its own trend.
+  // arc: "drift x days" segments, % per day, 27 days in all: the first 7 are history shown before the game.
+  // Many rise and fall more than once. ETFs hold many companies, so they move more gently (smaller drift and noise,
+  // no big news days); stocks swing more.
+  const SC = [
+    { t: "PPK", n: "Polar Peak Snowboards", p: "snowboards", k: "stock", arc: "2x7,4x5,-5x4,4x5,-3x6" },
+    { t: "ZIP", n: "ZipCharge Batteries", p: "batteries", k: "stock", arc: "-1x7,5x6,3x4,-6x5,4x5" },
+    { t: "GLG", n: "Glacier Games", p: "video games", k: "stock", arc: "3x7,-4x6,5x5,-4x4,5x5" },
+    { t: "PZA", n: "Prairie Pizza Co.", p: "frozen pizzas", k: "stock", arc: "0x7,-3x6,-4x5,3x4,-5x5" },
+    { t: "NLS", n: "Northern Lights Solar", p: "solar panels", k: "stock", arc: "-2x7,6x5,-5x5,6x5,3x5" },
+    { t: "MBR", n: "Maple Bot Robotics", p: "robots", k: "stock", arc: "1x7,-5x4,6x5,-6x5,5x6" },
+    { t: "RKY", n: "Rocky Ridge Coffee", p: "coffee", k: "stock", arc: "2x7,2x6,-3x5,4x5,2x4" },
+    { t: "AQL", n: "Aqua Loop Bottles", p: "water bottles", k: "stock", arc: "-3x7,4x5,-4x5,4x5,-4x5" },
+    { t: "SKH", n: "SkyHop Drones", p: "drones", k: "stock", arc: "4x7,-6x5,-3x5,5x5,-5x5" },
+    { t: "HTK", n: "Hat Trick Hockey Gear", p: "hockey sticks", k: "stock", arc: "-1x7,3x4,-4x4,3x4,-4x4,5x4" },
+    { t: "PXP", n: "Pixel Pup Pet Tech", p: "pet trackers", k: "stock", arc: "2x7,5x10,-6x5,3x5" },
+    { t: "BRZ", n: "Breeze Scooters", p: "e-scooters", k: "stock", arc: "-2x7,-5x5,6x6,4x4,-3x5" },
+    { t: "CRN", n: "Crunch Snack Foods", p: "snack bars", k: "stock", arc: "1x7,1x5,-5x5,-3x5,6x5" },
+    { t: "CBK", n: "Canadian Banks ETF", p: "bank", k: "etf", arc: "0.5x7,1x6,-1x5,0.8x5,-0.6x4" },
+    { t: "GRN", n: "Clean Energy ETF", p: "clean energy", k: "etf", arc: "-0.5x7,1.5x5,-1.5x5,1.5x5,-1x5" },
+    { t: "BTK", n: "Big Tech ETF", p: "tech", k: "etf", arc: "1x7,1.2x6,-1.4x5,1x5,0.8x4" },
+    { t: "C60", n: "Canada 60 Index ETF", p: "Canadian", k: "etf", arc: "0.3x7,-0.8x6,1x6,-0.6x4,0.7x4" },
+    { t: "GLD", n: "Gold Miners ETF", p: "gold mining", k: "etf", arc: "-0.8x7,1.5x5,1x5,-1.5x5,1x5" },
+    { t: "WLD", n: "World Markets ETF", p: "world", k: "etf", arc: "0.4x7,-1x5,1.2x5,-1x5,0.9x5" },
+    { t: "HLT", n: "Health Care ETF", p: "health care", k: "etf", arc: "0.6x7,0.5x5,-1.2x5,1.3x5,-0.4x5" },
   ];
+  const TYPE = {
+    stock: { tag: "Stock", bars: 4, risk: "HIGH", tip: "<b>Stock:</b> a small piece of <b>one</b> company. If that one company does well or badly, the price can swing a lot." },
+    etf: { tag: "ETF", bars: 2, risk: "MEDIUM", tip: "<b>ETF</b> (exchange-traded fund): one share holds <b>many</b> companies at once. One bad company matters less, so the price moves more gently." },
+  };
+  // Headlines describe the trend of the coming day ({c} company, {p} product or sector).
   const NEWS = {
-    up: ["{c} sales beat expectations", "Shoppers line up for new {p} from {c}", "{c} signs deal with a big store chain", "Experts say {c} is \"one to watch\"", "{c} hires hundreds of new workers", "{c} cuts costs, profits rise"],
-    dn: ["{c} sales slower than expected", "Customers complain about {c} {p}", "{c} loses a big customer", "Rival company launches cheaper {p}", "{c} boss quits suddenly", "Shipping delays hit {c}"],
-    bigUp: ["BREAKING: {c} {p} go viral worldwide!", "{c} wins huge government contract", "Giant tech company wants to buy {c}!"],
-    bigDn: ["BREAKING: {c} recalls thousands of {p}", "{c} under investigation for bad accounting", "Factory fire shuts down {c}"],
-    flat: ["Quiet day for {c}", "{c} holds yearly meeting, no surprises", "Markets calm as investors wait"],
+    stock: {
+      up: ["{c} sales beat expectations", "Shoppers line up for new {p} from {c}", "{c} signs deal with a big store chain", "Experts say {c} is \"one to watch\"", "{c} hires hundreds of new workers", "{c} cuts costs, profits rise", "{c} {p} sell out again", "Investors keep buying {c}"],
+      dn: ["{c} sales slower than expected", "Customers complain about {c} {p}", "{c} loses a big customer", "Rival company launches cheaper {p}", "{c} boss quits suddenly", "Shipping delays hit {c}", "Investors keep selling {c}", "{c} warns of a weak month"],
+      bigUp: ["BREAKING: {c} {p} go viral worldwide!", "{c} wins huge government contract", "Giant company wants to buy {c}!"],
+      bigDn: ["BREAKING: {c} recalls thousands of {p}", "{c} under investigation for bad accounting", "Factory fire shuts down {c}"],
+      flat: ["Quiet day for {c}", "{c} holds yearly meeting, no surprises", "Investors wait for news from {c}"],
+    },
+    etf: {
+      up: ["Good week for {p} companies", "Investors buy {p} shares", "{p} companies post strong results", "{p} stocks climb across the market"],
+      dn: ["Slow week for {p} companies", "Investors sell {p} shares", "Worries about {p} stocks", "{p} stocks slip across the market"],
+      flat: ["Quiet day for {p} stocks", "Markets wait for news", "{p} stocks hold steady"],
+    },
   };
-  // Story arcs: daily drift (%) for each day, so some games are big wins and some big losses.
-  const ARCS = {
-    rocket: d => 3.5, crash: d => -4,
-    coasterUp: d => d < 10 ? 5 : -5, coasterDn: d => d < 10 ? -5 : 4.5,
-    slow: d => 0.8,
-  };
-  let G, games = [];
+  let G, games = [], order = [];
+
+  // Shuffle the 20 scenarios and play them in turn, so every game is a different company.
+  function nextScenario() { if (!order.length) { order = SC.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } } return SC[order.pop()]; }
 
   function newGame() {
-    const co = pick(COS), arc = pick(Object.keys(ARCS));
-    const p = [r2(rnd(15, 40))], news = [], moves = [];
-    const bigDays = new Set([Math.floor(rnd(2, 9)), Math.floor(rnd(11, 18))]);
-    for (let d = 0; d < DAYS; d++) {
-      const drift = ARCS[arc](d);
-      let m = drift + rnd(-3.5, 3.5), kind;
-      if (bigDays.has(d)) { m = (drift >= 0 ? 1 : -1) * rnd(12, 22); kind = m > 0 ? "bigUp" : "bigDn"; }
-      else if (Math.abs(m) < 1) kind = "flat";
-      else kind = m > 0 ? "up" : "dn";
-      // News is right about 3 days in 4 (big news is always right).
-      if (!bigDays.has(d) && kind !== "flat" && Math.random() < 0.25) kind = kind === "up" ? "dn" : "up";
-      moves.push(m);
-      news.push(pick(NEWS[kind]).replace("{c}", co.n).replace("{p}", co.p));
-      p.push(Math.max(0.5, r2(p[d] * (1 + m / 100))));
-    }
-    G = { co, arc, p, news, day: 0, cash: START, sh: 0, marks: [] };
+    const co = nextScenario(), etf = co.k === "etf";
+    const drifts = co.arc.split(",").flatMap(seg => { const [d, n] = seg.split("x").map(Number); return Array(n).fill(d); });
+    const noise = etf ? 0.8 : 3;
+    const big = etf ? new Set() : new Set([HIST + Math.floor(rnd(2, 9)), HIST + Math.floor(rnd(11, 18))]);
+    const p = [r2(etf ? rnd(25, 60) : rnd(15, 40))], kinds = [];
+    drifts.forEach((dr, i) => {
+      let m = dr + rnd(-noise, noise), kind;
+      if (big.has(i) && Math.abs(dr) >= 1) { m = Math.sign(dr) * rnd(10, 18); kind = m > 0 ? "bigUp" : "bigDn"; }
+      else if (Math.abs(dr) < (etf ? 0.25 : 1)) kind = "flat";
+      else { if (Math.sign(m) !== Math.sign(dr)) m = dr * 0.3; kind = dr > 0 ? "up" : "dn"; }
+      kinds.push(kind);
+      p.push(Math.max(0.5, r2(p[i] * (1 + m / 100))));
+    });
+    // A headline for each game day, about the move that is coming (it always matches the trend), without repeats.
+    const L = NEWS[co.k], used = {};
+    const news = kinds.slice(HIST).map(k => {
+      const list = L[k] || L.flat; used[k] = used[k] || [];
+      if (used[k].length >= list.length) used[k] = [];
+      let h; do { h = pick(list); } while (used[k].includes(h));
+      used[k].push(h);
+      return h.replace("{c}", co.n).replace("{p}", co.p).replace(/^./, c => c.toUpperCase());
+    });
+    G = { co, p, news, day: 0, cash: START, sh: 0, marks: [] };
+    const T = TYPE[co.k];
+    $("#kind").innerHTML = `${T.tag}<span class="tip" role="tooltip">${T.tip}</span>`;
+    $("#kind").className = "kind " + co.k;
+    $("#riskBars").innerHTML = [1, 2, 3, 4].map(n => `<i class="${n <= T.bars ? "on" : ""}"></i>`).join("");
+    $("#riskTxt").textContent = "Risk: " + T.risk;
+    $("#riskBox").className = "risk " + co.k;
     $("#end").innerHTML = ""; $("#tradeCard").hidden = false;
     $("#next").textContent = "Next day ▶";
-    $("#msg").textContent = "Read the news. Buy, sell, or just wait. Then press Next day.";
+    $("#msg").textContent = "Read the news and the last 7 days. Buy, sell, or wait. Then press Next day.";
     render();
   }
-  const price = () => G.p[G.day];
+  const idx = () => HIST + G.day;
+  const price = () => G.p[idx()];
   const total = () => r2(G.cash + G.sh * price());
 
   function draw() {
     const svg = $("#chart"); svg.innerHTML = "";
     const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
-    // Fixed axes for the whole game, centred on the day-0 price (Shawn: a start near the top or bottom gives the
-    // ending away). Half-height = the biggest move in the game, plus room. Lines below $0 get no label.
-    const p0 = G.p[0], h = Math.max(Math.max(...G.p) - p0, p0 - Math.min(...G.p)) * 1.12;
+    // Fixed axes for the whole game, centred on the day-0 price (a start near the top or bottom gives the ending away).
+    // At least ±30% of the start price, so a gentle ETF looks gentle next to a stock.
+    const p0 = G.p[HIST], h = Math.max(Math.max(...G.p) - p0, p0 - Math.min(...G.p), p0 * 0.27) * 1.12;
     const lo = p0 - h, hi = p0 + h;
     const L = 80, R = 860, T = 14, B = 395;
-    const x = d => L + (R - L) * d / DAYS, y = v => B - (B - T) * (v - lo) / (hi - lo);
-    const stepV = (hi - lo) / 6, base = Math.min(B, y(0));
+    const x = i => L + (R - L) * i / (HIST + DAYS), y = v => B - (B - T) * (v - lo) / (hi - lo);
+    const base = Math.min(B, y(0));
+    // History band, slightly greyed out
+    el("rect", { x: x(0), y: T, width: x(HIST) - x(0), height: base - T, class: "hist" });
+    el("text", { x: (x(0) + x(HIST)) / 2, y: T + 20, "text-anchor": "middle", "font-size": 15, class: "lbl" }).textContent = "Last 7 days";
+    const stepV = (hi - lo) / 6;
     for (let i = 0; i <= 6; i++) { const v = lo + stepV * i; el("line", { x1: L, x2: R, y1: y(v), y2: y(v), class: "gl" }); if (v >= -0.005) el("text", { x: L - 8, y: y(v) + 6, "text-anchor": "end", "font-size": 15 }).textContent = "$" + v.toFixed(hi < 20 ? 2 : 0); }
-    for (let d = 0; d <= DAYS; d += 2) el("text", { x: x(d), y: B + 22, "text-anchor": "middle", "font-size": 15, class: "lbl" }).textContent = d;
+    for (let d = -6; d <= DAYS; d += 2) el("text", { x: x(HIST + d), y: B + 22, "text-anchor": "middle", "font-size": 15, class: "lbl" }).textContent = d;
     el("text", { x: (L + R) / 2, y: B + 40, "text-anchor": "middle", "font-size": 15, class: "lbl" }).textContent = "Day";
     el("line", { x1: L, x2: R, y1: base, y2: base, class: "ax" });
-    const pts = G.p.slice(0, G.day + 1).map((v, d) => `${x(d)},${y(v)}`);
-    const up = price() >= G.p[0], col = up ? "var(--up)" : "var(--dn)";
+    el("line", { x1: x(HIST), x2: x(HIST), y1: T, y2: base, class: "start" });
+    // History line (grey)
+    const hp = G.p.slice(0, HIST + 1).map((v, i) => `${x(i)},${y(v)}`);
+    el("path", { d: `M${x(0)},${base} L${hp.join(" L")} L${x(HIST)},${base} Z`, class: "harea" });
+    el("path", { d: "M" + hp.join(" L"), class: "ln hln" });
+    // Game line
+    const up = price() >= p0, col = up ? "var(--up)" : "var(--dn)";
     if (G.day) {
-      const a = el("path", { d: `M${x(0)},${base} L${pts.join(" L")} L${x(G.day)},${base} Z`, class: "area" }); a.style.fill = col;
+      const pts = G.p.slice(HIST, idx() + 1).map((v, d) => `${x(HIST + d)},${y(v)}`);
+      const a = el("path", { d: `M${x(HIST)},${base} L${pts.join(" L")} L${x(idx())},${base} Z`, class: "area" }); a.style.fill = col;
       const l = el("path", { d: "M" + pts.join(" L"), class: "ln" }); l.style.stroke = col;
     }
-    const dot = el("circle", { cx: x(G.day), cy: y(price()), r: 8, stroke: "#fff", "stroke-width": 3 }); dot.style.fill = col;
+    const dot = el("circle", { cx: x(idx()), cy: y(price()), r: 8, stroke: "#fff", "stroke-width": 3 }); dot.style.fill = col;
     G.marks.forEach(([d, kind]) => {
-      const cx = x(d), cy = y(G.p[d]);
+      const cx = x(HIST + d), cy = y(G.p[HIST + d]);
       const t = el("path", { d: kind === "B" ? `M${cx},${cy + 14} l-9,14 h18 z` : `M${cx},${cy - 14} l-9,-14 h18 z` });
       t.style.fill = kind === "B" ? "var(--up)" : "var(--dn)";
     });
   }
 
   function render() {
-    const pr = price(), prev = G.day ? G.p[G.day - 1] : pr, ch = r2((pr - prev) / prev * 100);
+    const pr = price(), prev = G.p[idx() - 1], ch = r2((pr - prev) / prev * 100);
     $("#tick").textContent = G.co.t; $("#co").textContent = G.co.n;
     $("#day").textContent = G.day < DAYS ? `Day ${G.day + 1} of ${DAYS}` : "Market closed";
     $("#price").textContent = money(pr);
     $("#chg").className = "chg " + (ch >= 0 ? "up" : "dn");
-    $("#chg").textContent = G.day ? `${ch >= 0 ? "▲ +" : "▼ "}${ch.toFixed(1)}%` : "";
+    $("#chg").textContent = `${ch >= 0 ? "▲ +" : "▼ "}${ch.toFixed(1)}%`;
     $("#ndate").textContent = G.day < DAYS ? `Day ${G.day + 1} · Morning edition` : "Final edition";
-    $("#news").textContent = G.day < DAYS ? G.news[G.day] : (pr >= G.p[0] ? `${G.co.n} ends the month higher` : `${G.co.n} ends the month lower`);
+    $("#news").textContent = G.day < DAYS ? G.news[G.day] : (pr >= G.p[HIST] ? `${G.co.n} ends the month higher` : `${G.co.n} ends the month lower`);
     const tv = total(), pl = r2(tv - START);
     $("#acct").innerHTML = `<span>Cash</span><span>${money(G.cash)}</span><span>Shares owned</span><span>${G.sh}</span><span>Shares worth</span><span>${G.sh} × ${money(pr)} = ${money(G.sh * pr)}</span><span class="tot">Total</span><span>${money(tv)}</span>`;
     $("#pl").className = "pl " + (pl >= 0 ? "up" : "dn");
@@ -553,7 +615,7 @@ window.CURLINK = {
   $("#next").addEventListener("click", () => {
     if (G.day >= DAYS) { newGame(); return; }
     G.day++;
-    const ch = (G.p[G.day] - G.p[G.day - 1]) / G.p[G.day - 1] * 100;
+    const ch = (G.p[idx()] - G.p[idx() - 1]) / G.p[idx() - 1] * 100;
     $("#msg").textContent = `The price ${ch >= 0 ? "rose" : "fell"} ${Math.abs(ch).toFixed(1)}% today.`;
     if (G.day >= DAYS) finish();
     render();
