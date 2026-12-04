@@ -556,17 +556,19 @@ window.Written = (() => {
   }
 
   function run(items) {
-    let okCount = 0;
+    let okCount = 0, skipped = null;
     for (const it of items) {
       const v = it.get ? it.get() : it.el.value;
       if (it.ok(v)) {
         if (v !== "") { (it.target ? it.target(v) : [it.el]).forEach(e => e.classList.add("ok")); okCount++; }
         continue;
       }
+      if (it.el && it.el.disabled) { skipped = skipped || { it, v }; continue; }   // locked boxes wait for the box that opens them
       const empty = v === "";
       (it.target ? it.target(v) : [it.el]).forEach(e => e.classList.add(empty ? "next" : "bad"));
       return { item: it, v, empty, okCount };
     }
+    if (skipped) { const { it, v } = skipped, empty = v === ""; it.el.classList.add(empty ? "next" : "bad"); return { item: it, v, empty, okCount }; }
     return { done: true };
   }
 

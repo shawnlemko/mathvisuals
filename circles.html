@@ -279,6 +279,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
   <div class="main">
     <div class="board">
       <div style="display:flex;gap:10px;align-items:flex-start"><p class="caption" id="caption" aria-live="polite" style="flex:1"></p>
+      <label id="slWrap" hidden style="flex:none;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:800;font-size:1.15rem">Slices
+        <input type="range" id="nsl" min="8" max="64" step="4" value="16" style="width:180px;accent-color:var(--purple)">
+        <b id="nval" style="font-family:var(--font-num);font-size:1.4rem;color:var(--purple);min-width:1.6em">16</b></label>
       <button type="button" id="zoom" hidden style="flex:none;font-size:1.1rem;padding:8px 16px">Zoom in</button></div>
       <svg id="bd" viewBox="0 0 1000 620" role="img" aria-label="A circle with its measures"></svg>
     </div>
@@ -444,8 +447,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     const pb = { l: "b", r: "πr", n: "Base: half of C" }, pa = { l: "A", r: "πr × r", n: "Base × height" };
     return [
       { cap: "The area is all the space inside the circle.", rows: [given] },
-      { cap: "Cut the circle into 16 equal slices.", rows: [given] },
-      { cap: "Line the slices up, one pointing up, one pointing down. They make a shape like a parallelogram.", rows: [given] },
+      { cap: `Cut the circle into ${N} equal slices.`, rows: [given] },
+      { cap: "Line the slices up, one pointing up, one pointing down. They make a shape like a parallelogram. More slices make it closer to a rectangle.", rows: [given] },
       { cap: "The base is half the circumference: πr. The height is the radius: r.", rows: [given, pb] },
       { cap: "Area of a parallelogram is base × height.", rows: [given, pb, pa] },
       { cap: "πr × r is πr². That is the area formula for a circle.", rows: [given, pb, pa, f] },
@@ -520,7 +523,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
   }
 
   // Area: 16 slices of the circle slide into a row, alternating up and down, to make a parallelogram.
-  const N = 16;
+  let N = 16;   // the Slices slider: more slices, closer to a rectangle
   function slices(g, k, labels) {
     const a = 2 * Math.PI / N, h = a / 2, R = g.R, c = 2 * R * Math.sin(h), hc = R * Math.cos(h);
     const x0 = g.cx - (N / 2 + .5) * c / 2, ybot = g.cy + hc / 2, ytop = ybot - hc;
@@ -536,7 +539,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
       const kk = ease(Math.min(1, Math.max(0, k * 1.6 - (i % (N / 2)) * .6 / (N / 2))));   // slices move one after another
       const x = g.cx + (tx - g.cx) * kk, y = g.cy + (ty - g.cy) * kk, rot = (m + (tr - m) * kk) * 180 / Math.PI;
       const grp = el("g", { transform: `translate(${x} ${y}) rotate(${rot})` });
-      el("path", { d: shape, fill: "var(--purple)", "fill-opacity": bottom ? .22 : .45, stroke: "var(--sheet)", "stroke-width": 2, "stroke-linejoin": "round" }, grp);
+      el("path", { d: shape, fill: "var(--purple)", "fill-opacity": bottom ? .22 : .45, stroke: "var(--sheet)", "stroke-width": N > 24 ? 0.6 : 2, "stroke-linejoin": "round" }, grp);
       el("path", { d: arc, fill: "none", stroke: "var(--orange)", "stroke-width": 5, "stroke-linecap": "round" }, grp);
     }
     if (k === 0) centre(g);
@@ -556,6 +559,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     svg.innerHTML = "";
     const g = home(r, UH), t = L.t, s = L.step, D = 2 * r, small = g.R < 110;
     $("zoom").hidden = !(t === "C" && s >= 1 && !$("learnPanel").hidden);
+    $("slWrap").hidden = !(t === "A" && s >= 1 && !$("learnPanel").hidden);
     $("zoom").textContent = zoomed ? "Zoom out" : "Zoom in";
     if (t === "C" && s >= 1) {
       if (animate && s === 1) {
@@ -615,6 +619,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     document.querySelectorAll(".term").forEach(x => x.setAttribute("aria-pressed", x === b));
     showLearn();
   }));
+  $("nsl").addEventListener("input", e => { N = +e.target.value; $("nval").textContent = N; showLearn(false); });
   $("zoom").addEventListener("click", () => { zoomed = !zoomed; drawLearn(false); });
   $("next").addEventListener("click", () => { if (L.step < steps(L.t).length - 1) { L.step++; showLearn(); } });
   $("back").addEventListener("click", () => { if (L.step > 0) { L.step--; lastRows = 99; showLearn(); } });
@@ -861,7 +866,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
   function setMode(m) {
     document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
     $("learnPanel").hidden = m !== "learn";
-    $("zoom").hidden = true;
+    $("zoom").hidden = true; $("slWrap").hidden = true;
     $("practice").hidden = m !== "practice";
     if (m === "learn") showLearn(false);
     else if (!P.q) newQuestion(); else drawPractice();
@@ -1220,6 +1225,8 @@ window.I18N_PAGE = (() => {
     "Divide both sides by {n}.": "Divise les deux côtés par {n}.",
     "Zoom in": "Zoom avant",
     "Zoom out": "Zoom arrière",
+    "Slices {0} {1}": "Parts {0} {1}",
+    "More slices make it closer to a rectangle.": "Plus il y a de parts, plus la figure ressemble à un rectangle.",
     // Work column
     "Given": "Donnée",
     "Formula": "Formule",
