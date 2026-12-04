@@ -413,6 +413,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 </div>
 <style>
 .tops { display: flex; flex-wrap: wrap; gap: 10px; }
+.wr .dg.locked { opacity: 0.35; border-style: dashed; cursor: not-allowed; }
 </style>
 
 <script>
@@ -563,17 +564,19 @@ window.Written = (() => {
   }
 
   function run(items) {
-    let okCount = 0;
+    let okCount = 0, skipped = null;
     for (const it of items) {
       const v = it.get ? it.get() : it.el.value;
       if (it.ok(v)) {
         if (v !== "") { (it.target ? it.target(v) : [it.el]).forEach(e => e.classList.add("ok")); okCount++; }
         continue;
       }
+      if (it.el && it.el.disabled) { skipped = skipped || { it, v }; continue; }   // locked boxes wait for the box that opens them
       const empty = v === "";
       (it.target ? it.target(v) : [it.el]).forEach(e => e.classList.add(empty ? "next" : "bad"));
       return { item: it, v, empty, okCount };
     }
+    if (skipped) { const { it, v } = skipped, empty = v === ""; it.el.classList.add(empty ? "next" : "bad"); return { item: it, v, empty, okCount }; }
     return { done: true };
   }
 
@@ -798,6 +801,9 @@ window.Written = (() => {
       const box = [];
       for (let p = 0; p < L.N; p++) if (inA(p)) box[p] = sh.cell(R.small, col(p), "sm w2 c1", `Regroup box over the ${place(p)}`, 2);
       sh.watch(() => box.forEach((b, p) => b && tops[p] && tops[p].classList.toggle("struck", b.value !== "")));
+      // Regroup in order (Shawn 2026-12-03): when a column needs to regroup, its answer box stays locked until its top
+      // digit is regrouped, and that top digit stays locked until the bigger place beside it has been lowered.
+      const newTop = [], locks = [];
       let gave = 0;
       for (let p = 0; p < L.N; p++) {
         const a = dx(p), b = dy(p), cur = a - gave, takes = cur < b, now = takes ? cur + 10 : cur;
@@ -806,11 +812,29 @@ window.Written = (() => {
           : takes ? say(`${cur} + 10 = ${now}`, `${cur} is too small to take away ${b}. Borrow 10. Write ${now} up top.`)
           : gave ? say(`${a} − 1 = ${now}`, `You borrowed 1 from here. Write ${now} up top.`)
           : say("", "Nothing changed here. Leave it empty.");
-        if (box[p]) items.push({ el: box[p], why, ok: v => v === "" || v === String(changed ? now : a) });
+        // A box in a regrouping column must be filled now: its answer box opens only after it.
+        if (box[p]) items.push({ el: box[p], why, ok: v => (v === "" && !changed) || v === String(changed ? now : a) });
+        newTop[p] = now;
+        if (takes && box[p]) {
+          const q = p + 1, bx = box[p];
+          // A digit that is lending and also borrowing (2 in 1205 − 789) may first be lowered (2 to 1), so its box stays open;
+          // the box to its right opens once it shows the lowered or the final value (1 or 11).
+          const lowered = () => box[q].value !== "" && (+box[q].value === newTop[q] || +box[q].value === dx(q) - 1);
+          if (box[q] && !(gave && cur >= 0)) locks.push({ el: bx, open: lowered, tip: `First lower the ${place(q)} digit` });
+          locks.push({ el: ans[p], open: () => bx.value === String(now), tip: "First regroup the top digit" });
+        } else if (gave && box[p]) {
+          const bx = box[p];
+          locks.push({ el: ans[p], open: () => bx.value === String(now), tip: "First lower the top digit" });
+        }
         const d = now - b;
         items.push(want(ans[p], d, need(p) ? "req" : "opt", inA(p) && need(p) ? say(changed ? [`${a} → ${now}`, `${now} − ${b} = ${d}`] : `${now} − ${b} = ${d}`, changed ? `The ${a} became ${now}. Write ${d}.` : `Write ${d}.`) : empty));
         gave = takes ? 1 : 0;
       }
+      sh.watch(() => locks.forEach(k => {
+        const shut = !k.open();
+        k.el.disabled = shut; k.el.classList.toggle("locked", shut);
+        if (shut) k.el.title = k.tip; else k.el.removeAttribute("title");
+      }));
     }
     if (slots) items.push(pointItem(slots, dp, say("", "Put the dot right under the other dots.")));
     return items;
