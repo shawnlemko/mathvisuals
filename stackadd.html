@@ -418,6 +418,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 </div>
 <style>
 .tops { display: flex; flex-wrap: wrap; gap: 10px; }
+.rg-bubble { position: absolute; z-index: 5; top: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 40px);
+  background: #fff3c4; color: #23170c; border: 2px solid #e0b43a; border-radius: 14px; padding: 8px 16px;
+  font-size: clamp(1rem, 1.6vw, 1.35rem); line-height: 1.3; text-align: center; box-shadow: 0 4px 10px rgba(40, 20, 5, 0.18); }
+.rg-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 14px; height: 14px; background: #fff3c4;
+  border-right: 2px solid #e0b43a; border-bottom: 2px solid #e0b43a; transform: translateX(-50%) rotate(45deg); }
+.rg-bubble[hidden] { display: none; }
 .wr .dg.locked { opacity: 0.35; border-style: dashed; cursor: not-allowed; }
 </style>
 
@@ -762,7 +768,13 @@ window.Written = (() => {
     return op === "+" ? ["456", "278"] : ["503", "268"];
   }
 
+  // Regroup bubble (Shawn 2026-12-06): above the problem, says which place is short and where to regroup from.
+  const bubble = document.createElement("div");
+  bubble.className = "rg-bubble"; bubble.hidden = true; bubble.setAttribute("role", "status");
+  $("board").appendChild(bubble);
+
   function build(sh, P) {
+    bubble.hidden = true;
     const { A, B } = P, add = P.op === "+";
     const L = align(A, B), dp = L.dp;
     const x = val(A, dp), y = val(B, dp), T = add ? x + y : x - y;
@@ -823,7 +835,7 @@ window.Written = (() => {
       sh.watch(() => box.forEach((b, p) => b && tops[p] && tops[p].classList.toggle("struck", b.value !== "")));
       // Regroup in order (Shawn 2026-12-03): when a column needs to regroup, its answer box stays locked until its top
       // digit is regrouped, and that top digit stays locked until the bigger place beside it has been lowered.
-      const newTop = [], locks = [], boxIt = [];
+      const newTop = [], locks = [], boxIt = [], short = [];
       let gave = 0;
       for (let p = 0; p < L.N; p++) {
         const a = dx(p), b = dy(p), cur = a - gave, takes = cur < b, now = takes ? cur + 10 : cur;
@@ -838,6 +850,7 @@ window.Written = (() => {
         if (box[p]) items.push(boxIt[p] = { el: box[p], why, ok: v => (v === "" && !changed) || v === String(changed ? now : a), goal: changed ? String(now) : null,
           lead: () => (takes && lends && box[p].value === String(a - 1) ? boxIt[p + 1] : null) });
         newTop[p] = now;
+        if (takes && cur >= 0) { let q = p + 1; while (q < L.N && dx(q) === 0) q++; short.push({ p, q, zero: q > p + 1 }); }
         if (takes && box[p]) {
           const q = p + 1, bx = box[p];
           // A digit that is lending and also borrowing (2 in 1205 − 789) may first be lowered (2 to 1), so its box stays open;
@@ -853,6 +866,18 @@ window.Written = (() => {
         items.push(want(ans[p], d, need(p) ? "req" : "opt", inA(p) && need(p) ? say(changed ? [`${a} → ${now}`, `${now} − ${b} = ${d}`] : `${now} − ${b} = ${d}`, changed ? `The ${a} became ${now}. Write ${d}.` : `Write ${d}.`) : empty));
         gave = takes ? 1 : 0;
       }
+      // The bubble talks about the first short column (from the right) whose top digit is not regrouped yet.
+      sh.watch(() => {
+        const k = short.find(o => box[o.p] && box[o.p].value !== String(newTop[o.p]));
+        bubble.hidden = !k;
+        if (!k) return;
+        const fr = !!(window.I18N && I18N.lang === "fr");
+        const FR = { ones: "unités", tens: "dizaines", hundreds: "centaines", thousands: "milliers", "ten thousands": "dizaines de mille", tenths: "dixièmes", hundredths: "centièmes", thousandths: "millièmes" };
+        const nm = q => fr ? FR[place(q)] || place(q) : place(q);
+        bubble.innerHTML = fr
+          ? `<b>Pas assez de ${nm(k.p)}!</b> ${k.zero ? `Les ${nm(k.p + 1)} sont à 0, alors regroupe à partir des ${nm(k.q)}.` : `Regroupe à partir des ${nm(k.q)}.`}`
+          : `<b>Not enough ${nm(k.p)}!</b> ${k.zero ? `The ${nm(k.p + 1)} is 0, so regroup from the ${nm(k.q)}.` : `Regroup from the ${nm(k.q)}.`}`;
+      });
       sh.watch(() => locks.forEach(k => {
         const shut = !k.open();
         k.el.disabled = shut; k.el.classList.toggle("locked", shut);
