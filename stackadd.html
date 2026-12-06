@@ -371,6 +371,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
         <button type="button" data-o="+" aria-pressed="true">Add</button>
         <button type="button" data-o="−" aria-pressed="false">Subtract</button>
       </div>
+      <!-- Shawn 2026-12-06: Level 1 without regrouping, Level 2 with regrouping; New question follows it. -->
+      <div class="tabs" id="regs" role="group" aria-label="Regrouping">
+        <button type="button" data-r="0" aria-pressed="false">No regrouping</button>
+        <button type="button" data-r="1" aria-pressed="true">Regrouping</button>
+      </div>
       <div class="tabs" id="tabs" role="group" aria-label="Kind of numbers">
         <button type="button" data-m="whole" aria-pressed="true">Whole numbers</button>
         <button type="button" data-m="dec" aria-pressed="false">Decimals</button>
@@ -413,6 +418,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 </div>
 <style>
 .tops { display: flex; flex-wrap: wrap; gap: 10px; }
+.rg-bubble { position: absolute; z-index: 5; top: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 40px);
+  background: #fff3c4; color: #23170c; border: 2px solid #e0b43a; border-radius: 14px; padding: 8px 16px;
+  font-size: clamp(1rem, 1.6vw, 1.35rem); line-height: 1.3; text-align: center; box-shadow: 0 4px 10px rgba(40, 20, 5, 0.18); }
+.rg-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 14px; height: 14px; background: #fff3c4;
+  border-right: 2px solid #e0b43a; border-bottom: 2px solid #e0b43a; transform: translateX(-50%) rotate(45deg); }
+.rg-bubble[hidden] { display: none; }
 .wr .dg.locked { opacity: 0.35; border-style: dashed; cursor: not-allowed; }
 </style>
 
@@ -585,7 +596,21 @@ window.Written = (() => {
     const board = $("board"), empty = $("empty"), qa = $("qa"), qb = $("qb"), err = $("err"), msg = $("msg"), explain = $("explain");
     const startNote = empty.innerHTML;
     let mode = cfg.mode, prob = null, items = [], result = null;
-    const sh = Sheet(board, { edit() { sh.changed(); sh.unmark(); result = null; show(); }, enter: check });
+    const sh = Sheet(board, { edit() { const open = opened(); sh.changed(); sh.unmark(); result = null; show(); advance(open); }, enter: check });
+    // cfg.advance (Shawn 2026-12-06): when the box being typed in becomes right, or a locked box opens, jump to the
+    // next box that still needs something (the first open box in the work order that is not right yet).
+    function opened() { return items.filter(it => it.el && !it.el.disabled).length; }
+    function advance(before) {
+      if (!cfg.advance) return;
+      const cur = document.activeElement, it = items.find(k => k.el === cur);
+      if (!it || (!(cur.value !== "" && it.ok(cur.value)) && opened() <= before)) return;
+      const next = pending();
+      if (next && next.el !== cur) next.el.focus();
+    }
+    // An item with a goal (a carry or regroup that has to be written) waits until it shows that goal.
+    // An item may name a lead (a box to finish first, like the bigger place it borrows from).
+    const waits = k => k.el && !k.el.disabled && (k.goal != null ? k.el.value !== k.goal : !k.ok(k.el.value));
+    const pending = () => { let k = items.find(waits), l; while (k && k.lead && (l = k.lead()) && waits(l)) k = l; return k; };
 
     const tabs = [...document.querySelectorAll("#tabs button")];
     const setMode = m => { mode = m; tabs.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m))); };
@@ -638,7 +663,7 @@ window.Written = (() => {
     qa.addEventListener("input", load);
     qb.addEventListener("input", load);
     qa.addEventListener("keydown", e => { if (e.key === "Enter") qb.focus(); });
-    qb.addEventListener("keydown", e => { if (e.key === "Enter") { const f = sh.first(); if (f) f.focus(); } });
+    qb.addEventListener("keydown", e => { if (e.key === "Enter") { const n = cfg.advance && pending(), f = n ? n.el : sh.first(); if (f) f.focus(); } });
     $("newq").addEventListener("click", () => {
       const [a, b] = cfg.generate($("level").value, mode);
       qa.value = a; qb.value = b; prob = null;
@@ -686,7 +711,7 @@ window.Written = (() => {
   const { want, pointItem, num, withPoint, rnd, s, say } = Written;
   const m = x => `<span class="m">${x}</span>`;
   const $ = id => document.getElementById(id);
-  let op = "+";
+  let op = "+", regroup = true;
 
   // Place names, by place: 0 = ones; -1 = tenths.
   const PLACE = { 4: "ten thousands", 3: "thousands", 2: "hundreds", 1: "tens", 0: "ones", [-1]: "tenths", [-2]: "hundredths", [-3]: "thousandths" };
@@ -719,7 +744,7 @@ window.Written = (() => {
     const point = (x, dp) => dp ? x.slice(0, -dp) + "." + x.slice(-dp) : x;
     for (let t = 0; t < 500; t++) {
       let a = dig(k), b = dig(Math.random() < 0.6 ? k : Math.max(1, k - 1));
-      if (op === "−" && Math.random() < 0.25 && k >= 3) a = a[0] + "0".repeat(k - 2) + rnd(0, 4);      // regroup across zeros
+      if (regroup && op === "−" && Math.random() < 0.25 && k >= 3) a = a[0] + "0".repeat(k - 2) + rnd(0, 4);      // regroup across zeros
       let da = 0, db = 0;
       if (mode === "dec") {
         da = rnd(1, Math.min(2, k - 1)); db = rnd(1, Math.min(2, b.length > 1 ? b.length - 1 : 1));
@@ -737,12 +762,19 @@ window.Written = (() => {
         if (op === "+") { if (u + v + c >= 10) busy = true; c = u + v + c >= 10 ? 1 : 0; }
         else { if (u - c < v) busy = true; c = u - c < v ? 1 : 0; }
       }
-      if (busy) return [A.S, B.S];
+      if (busy === regroup) return [A.S, B.S];
     }
+    if (!regroup) return op === "+" ? ["423", "154"] : ["587", "243"];
     return op === "+" ? ["456", "278"] : ["503", "268"];
   }
 
+  // Regroup bubble (Shawn 2026-12-06): above the problem, says which place is short and where to regroup from.
+  const bubble = document.createElement("div");
+  bubble.className = "rg-bubble"; bubble.hidden = true; bubble.setAttribute("role", "status");
+  $("board").appendChild(bubble);
+
   function build(sh, P) {
+    bubble.hidden = true;
     const { A, B } = P, add = P.op === "+";
     const L = align(A, B), dp = L.dp;
     const x = val(A, dp), y = val(B, dp), T = add ? x + y : x - y;
@@ -792,7 +824,7 @@ window.Written = (() => {
         const lastCol = p === L.N - 1;
         items.push(want(ans[p], d, need(p) ? "req" : "opt", !terms.length ? empty
           : say(math, co ? (lastCol ? `Write ${t}: the ${d} here, the ${co} next to it.` : `Write ${d}. Carry ${co}.`) : `Write ${t}.`)));
-        if (carry[p + 1]) items.push(want(carry[p + 1], co, "opt", say(math, co ? `Carry ${co}. Put it in the little box.` : "Nothing to carry. Leave it empty.")));
+        if (carry[p + 1]) items.push(Object.assign(want(carry[p + 1], co, "opt", say(math, co ? `Carry ${co}. Put it in the little box.` : "Nothing to carry. Leave it empty.")), { goal: co ? String(co) : null }));
         c = co;
       }
     } else {
@@ -803,7 +835,7 @@ window.Written = (() => {
       sh.watch(() => box.forEach((b, p) => b && tops[p] && tops[p].classList.toggle("struck", b.value !== "")));
       // Regroup in order (Shawn 2026-12-03): when a column needs to regroup, its answer box stays locked until its top
       // digit is regrouped, and that top digit stays locked until the bigger place beside it has been lowered.
-      const newTop = [], locks = [];
+      const newTop = [], locks = [], boxIt = [], short = [];
       let gave = 0;
       for (let p = 0; p < L.N; p++) {
         const a = dx(p), b = dy(p), cur = a - gave, takes = cur < b, now = takes ? cur + 10 : cur;
@@ -813,8 +845,12 @@ window.Written = (() => {
           : gave ? say(`${a} − 1 = ${now}`, `You borrowed 1 from here. Write ${now} up top.`)
           : say("", "Nothing changed here. Leave it empty.");
         // A box in a regrouping column must be filled now: its answer box opens only after it.
-        if (box[p]) items.push({ el: box[p], why, ok: v => (v === "" && !changed) || v === String(changed ? now : a) });
+        const lends = gave;
+        // Once this digit has been lowered (2 to 1) and still has to borrow (to 11), lower the next place first.
+        if (box[p]) items.push(boxIt[p] = { el: box[p], why, ok: v => (v === "" && !changed) || v === String(changed ? now : a), goal: changed ? String(now) : null,
+          lead: () => (takes && lends && box[p].value === String(a - 1) ? boxIt[p + 1] : null) });
         newTop[p] = now;
+        if (takes && cur >= 0) { let q = p + 1; while (q < L.N && dx(q) === 0) q++; short.push({ p, q, zero: q > p + 1 }); }
         if (takes && box[p]) {
           const q = p + 1, bx = box[p];
           // A digit that is lending and also borrowing (2 in 1205 − 789) may first be lowered (2 to 1), so its box stays open;
@@ -830,6 +866,18 @@ window.Written = (() => {
         items.push(want(ans[p], d, need(p) ? "req" : "opt", inA(p) && need(p) ? say(changed ? [`${a} → ${now}`, `${now} − ${b} = ${d}`] : `${now} − ${b} = ${d}`, changed ? `The ${a} became ${now}. Write ${d}.` : `Write ${d}.`) : empty));
         gave = takes ? 1 : 0;
       }
+      // The bubble talks about the first short column (from the right) whose top digit is not regrouped yet.
+      sh.watch(() => {
+        const k = short.find(o => box[o.p] && box[o.p].value !== String(newTop[o.p]));
+        bubble.hidden = !k;
+        if (!k) return;
+        const fr = !!(window.I18N && I18N.lang === "fr");
+        const FR = { ones: "unités", tens: "dizaines", hundreds: "centaines", thousands: "milliers", "ten thousands": "dizaines de mille", tenths: "dixièmes", hundredths: "centièmes", thousandths: "millièmes" };
+        const nm = q => fr ? FR[place(q)] || place(q) : place(q);
+        bubble.innerHTML = fr
+          ? `<b>Pas assez de ${nm(k.p)}!</b> ${k.zero ? `Les ${nm(k.p + 1)} sont à 0, alors regroupe à partir des ${nm(k.q)}.` : `Regroupe à partir des ${nm(k.q)}.`}`
+          : `<b>Not enough ${nm(k.p)}!</b> ${k.zero ? `The ${nm(k.p + 1)} is 0, so regroup from the ${nm(k.q)}.` : `Regroup from the ${nm(k.q)}.`}`;
+      });
       sh.watch(() => locks.forEach(k => {
         const shut = !k.open();
         k.el.disabled = shut; k.el.classList.toggle("locked", shut);
@@ -846,6 +894,13 @@ window.Written = (() => {
     return `${P.A.S} ${P.op} ${P.B.S} = ${ans}${L.dp && short !== ans ? ` <span class="lead">(= ${short})</span>` : ""}`;
   }
 
+  const regBtns = [...document.querySelectorAll("#regs button")];
+  regBtns.forEach(btn => btn.addEventListener("click", () => {
+    regroup = btn.dataset.r === "1";
+    regBtns.forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    $("newq").click();
+  }));
+
   // The Add / Subtract switch: changes the sign and rebuilds the question that is there.
   const opBtns = [...document.querySelectorAll("#ops button")];
   opBtns.forEach(btn => btn.addEventListener("click", () => {
@@ -856,7 +911,7 @@ window.Written = (() => {
     $("qa").dispatchEvent(new Event("input"));
   }));
 
-  Written.page({ mode: "whole", parse, generate, build, done,
+  Written.page({ mode: "whole", parse, generate, build, done, advance: true,
     start: "Type the top number and the bottom number in the boxes above, or press <b>New question</b>." });
 })();
 </script>
@@ -1123,6 +1178,8 @@ window.I18N_COMMON = {
 <script>
 /* French for Stacked Addition and Subtraction (stackadd.html). */
 window.I18N_PAGE = {
+  "No regrouping": "Sans regroupement",
+  "Regrouping": "Avec regroupement",
  "Stacked Addition and Subtraction": "Addition et soustraction en colonnes",
  "Stacked Addition": "Addition en colonnes",
  "Stacked Subtraction": "Soustraction en colonnes",
