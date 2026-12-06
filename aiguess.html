@@ -146,21 +146,111 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
 </style>
 <style>
-/* How AI Guesses (grades 7-10, Stats/Probability). A simulation, no real AI: built-in examples show what a
-   language model and a picture guesser do with probability.
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
+/* How AI Guesses (grades 7-10, Stats/Probability). A simulation, no real AI. Workbench look (wood-framed paper board,
+   index cards, press-down buttons); every bar, meter and chip glides to its new value (tw(), ease in-out).
    Learning walks five parts with Next step / Back:
-     1 Count it yourself: tallies of the word after "slice of" in 10 sentences become chances (5/10, 3/10, 2/10).
-     2 Roll the next word: a spinner sized by the chances builds "My ___ ___ a slice of ___." one word at a time.
-     3 Creativity dial: a 0 (Safe) to 2 (Wild) slider reshapes the chances (count to the power 1/dial, shared out).
-     4 Fair data: tap he / she / they in 10 "The doctor said ..." sentences and watch the guess change.
-     5 Picture guesser: clue toggles give points; each point doubles an animal's score; chance = score over total.
+     1 Phone keyboard: 10 of "your texts"; the word after "see you" is tallied (tomorrow 5, later 3, soon 2), each count
+       flies from its text bubble to the tally; ends with the phone's suggestion bar.
+     2 Spinner (wooden rim, brass needle) builds "Want to ___ after ___ ___?" one spin per blank; sent texts pile up.
+     3 Creativity dial: Safe (0) to Wild (2) gauge and slider reshape "For lunch, let's get ___" (count^(1/dial), shared out).
+     4 Who is missing: heart attack data with 9 men and 1 woman misses Maria's signs; Add a woman fixes it.
+     5 Picture guesser: clue toggles redraw a polaroid animal; each point doubles a score; chance = score over total.
        The mystery photo gives fox 128/145 (88%), and it is really a cat.
-   Practice: mixed questions with Check, Show me and Next question; fractions in two stacked boxes, any equivalent
-   fraction accepted. */
+   Practice: mixed questions with Check, Show me and Next question. */
 :root { --c-orange: #c2571a; --c-blue: #2f5fd0; --c-purple: #8650c8; --c-green: #1f7a5a; --c-teal: #0e7c86; --c-pink: #c23a7a; --c-brown: #8a6a2a; --fur-o: #e8873a; --fur-g: #a3abb4; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c-orange: #f08a4b; --c-blue: #7aa2ff; --c-purple: #b38cf0; --c-green: #4cc49a; --c-teal: #4cc3cc; --c-pink: #f07ab0; --c-brown: #d2b070; --fur-o: #e8873a; --fur-g: #8d96a0; } }
 :root[data-theme="dark"] { --c-orange: #f08a4b; --c-blue: #7aa2ff; --c-purple: #b38cf0; --c-green: #4cc49a; --c-teal: #4cc3cc; --c-pink: #f07ab0; --c-brown: #d2b070; --fur-o: #e8873a; --fur-g: #8d96a0; }
 .main { grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr); }
+.wb .wb-board, .wb .wb-card { --c-orange: #c2571a; --c-blue: #2f5fd0; --c-purple: #8650c8; --c-green: #1f7a5a; --c-teal: #0e7c86; --c-pink: #c23a7a; --c-brown: #8a6a2a; }
+.wb .wb-card .wb-btn { font-size: 1.15rem; padding: 10px 16px; margin-bottom: 5px; }
+.wb .wb-card .wb-btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+.wb .parts button { background: #fffaf0; }
+.wb .parts button.on { background: var(--pt); }
+.wb .idea { background: #e7f3ec; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .seg-btns { display: inline-flex; border: 2px solid var(--grid-major); border-radius: 10px; overflow: hidden; }
 .seg-btns button { border: 0; border-radius: 0; background: var(--sheet); color: var(--ink); font-size: 1.1rem; min-height: 48px; padding: 6px 16px; cursor: pointer; }
@@ -200,6 +290,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .dial input { width: 100%; accent-color: var(--pt); height: 34px; }
 .dial span { font-weight: 700; color: var(--muted); }
 .picks { display: flex; flex-wrap: wrap; gap: 6px; min-height: 2em; }
+@keyframes pk { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .picks span { font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 2px solid currentColor; font-size: 1.05rem; }
 .mathtbl { display: grid; grid-template-columns: auto auto auto auto; gap: 0 18px; justify-content: start; align-items: center; font-family: var(--font-num); font-size: 1.15rem; }
 .mathtbl .k { font-family: var(--font-body); font-weight: 700; color: var(--muted); font-size: 0.8rem; line-height: 1.2; }
@@ -253,7 +344,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .lbl { font-family: var(--font-display); font-weight: 800; font-size: 30px; text-anchor: middle; dominant-baseline: central; }
 </style>
 
-<div class="wrap">
+<div class="wrap wb">
   <header>
     <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
     <h1>How AI Guesses</h1></div>
@@ -265,10 +356,10 @@ button:disabled { opacity: 0.45; cursor: default; }
   </header>
 
   <div class="main">
-    <div class="board"><svg id="svg" viewBox="0 0 1000 700" role="img" aria-label="How AI guesses"></svg></div>
+    <div class="board wb-board paper"><svg id="svg" viewBox="0 0 1000 700" role="img" aria-label="How AI guesses"></svg></div>
 
     <div class="panel">
-      <section class="card" id="learnCard">
+      <section class="card wb-card" id="learnCard">
         <div class="parts" id="parts" role="group" aria-label="Parts"></div>
         <p class="plabel" id="plabel"></p>
         <p class="ptitle" id="ptitle"></p>
@@ -278,15 +369,15 @@ button:disabled { opacity: 0.45; cursor: default; }
         <div class="nav">
           <button type="button" id="back">Back</button>
           <span id="stepnum"></span>
-          <button type="button" class="go" id="next">Next step</button>
+          <button type="button" class="wb-btn go" id="next">Next step</button>
         </div>
       </section>
 
-      <section class="card" id="pracCard" hidden>
+      <section class="card wb-card" id="pracCard" hidden>
         <p class="q" id="pq"></p>
         <div id="pans"></div>
         <div class="btns">
-          <button type="button" class="go" id="pcheck">Check</button>
+          <button type="button" class="wb-btn go" id="pcheck">Check</button>
           <button type="button" id="pshow">Show me</button>
           <button type="button" id="pnext">Next question</button>
         </div>
@@ -310,6 +401,30 @@ button:disabled { opacity: 0.45; cursor: default; }
   const rnd = n => Math.floor(Math.random() * n);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pickW = ws => { let r = Math.random() * ws.reduce((s, w) => s + w, 0); for (let i = 0; i < ws.length; i++) { r -= ws[i]; if (r < 0) return i; } return ws.length - 1; };
+
+  // ---------- Smooth motion ----------
+  // tw(key, value) returns a number that glides to value (ease in-out). Keys not drawn in a frame are forgotten,
+  // so a part drawn again grows in from its start value. paint(fn) draws the board and keeps redrawing while anything moves.
+  const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const TW = new Map(); let twSeen = new Set(), twRaf = 0, redraw = null;
+  const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+  const twVal = (t, now) => t.from + (t.to - t.from) * ease(Math.min(1, (now - t.t0) / t.ms));
+  function tw(key, to, from = 0, ms = 560) {
+    twSeen.add(key);
+    const now = performance.now();
+    let t = TW.get(key);
+    if (!t) { t = { from: REDUCE ? to : from, to, t0: now, ms }; TW.set(key, t); }
+    else if (t.to !== to) { t.from = REDUCE ? to : twVal(t, now); t.to = to; t.t0 = now; t.ms = ms; }
+    if (now - t.t0 < t.ms) schedule();
+    return twVal(t, now);
+  }
+  function schedule() { if (!twRaf) twRaf = requestAnimationFrame(() => { twRaf = 0; if (redraw) redraw(); }); }
+  function paint(fn) {
+    redraw = () => paint(fn);
+    twSeen = new Set();
+    svg.innerHTML = fn();
+    for (const k of [...TW.keys()]) if (!twSeen.has(k)) TW.delete(k);
+  }
 
   // ---------- SVG helpers ----------
   function sfrac(cx, cy, n, d, size, col) {
@@ -341,7 +456,7 @@ button:disabled { opacity: 0.45; cursor: default; }
       if (o.bar) {
         const bw = o.w - 90;
         s += `<rect class="barbg" x="${o.x}" y="${y + 106}" width="${bw}" height="22" rx="6"/>`;
-        s += `<rect x="${o.x}" y="${y + 106}" width="${bw * r.n / total}" height="22" rx="6" style="fill:${r.col}"/>`;
+        s += `<rect x="${o.x}" y="${y + 106}" width="${bw * tw((o.key || "t") + i, total ? r.n / total : 0)}" height="22" rx="6" style="fill:${r.col}"/>`;
       }
       s += `</g>`;
     });
@@ -354,19 +469,22 @@ button:disabled { opacity: 0.45; cursor: default; }
   }
   function spinner(cx, cy, r, rows, hi) {
     const total = rows.reduce((s, x) => s + x.n, 0);
-    let s = "", cum = 0;
+    let s = rim(cx, cy, r), cum = 0;
     rows.forEach((w, i) => {
       const a0 = -Math.PI / 2 + 2 * Math.PI * cum / total; cum += w.n;
       const a1 = -Math.PI / 2 + 2 * Math.PI * cum / total, am = (a0 + a1) / 2;
-      s += `<path d="${wedge(cx, cy, r, a0, a1)}" style="fill:${tint(w.col, hi === i ? 60 : 30)};stroke:${hi === i ? w.col : "var(--ink)"}" stroke-width="${hi === i ? 7 : 3}"/>`;
+      s += `<path d="${wedge(cx, cy, r, a0, a1)}" style="fill:${tint(w.col, 26 + 34 * tw("w" + i, hi === i ? 1 : 0, 0, 380))};stroke:#5e3a1a" stroke-width="2.5"/>`;
       const lx = cx + r * 0.64 * Math.cos(am), ly = cy + r * 0.64 * Math.sin(am);
       s += `<text class="wl" x="${lx}" y="${ly - 26}">${w.w}</text>` + sfrac(lx, ly + 22, w.n, total, 21, "var(--ink)");
     });
     return s;
   }
+  const rim = (cx, cy, r) => `<circle cx="${cx}" cy="${cy + 7}" r="${r + 15}" fill="#2b1606" fill-opacity="0.18"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${r + 9}" fill="none" stroke="url(#wb-wood)" stroke-width="18" filter="url(#wb-grain)"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${r + 18}" fill="none" stroke="#7a4a22" stroke-width="2.5"/>`;
   const needle = (cx, cy, r, deg) =>
-    `<g id="needle" transform="rotate(${deg} ${cx} ${cy})"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r + 26}" stroke="var(--ink)" stroke-width="8" stroke-linecap="round"/>` +
-    `<path d="M${cx - 16} ${cy - r + 40}L${cx} ${cy - r + 8}L${cx + 16} ${cy - r + 40}Z" fill="var(--ink)"/><circle cx="${cx}" cy="${cy}" r="16" fill="var(--ink)"/></g>`;
+    `<g id="needle" transform="rotate(${deg} ${cx} ${cy})"><path d="M${cx - 13} ${cy}L${cx} ${cy - r * 0.86}L${cx + 13} ${cy}L${cx} ${cy + 24}Z" fill="url(#wb-brass)" stroke="#6b5216" stroke-width="2.5" filter="url(#wb-shadow)"/></g>` +
+    `<circle cx="${cx}" cy="${cy}" r="15" fill="url(#wb-brass)" stroke="#6b5216" stroke-width="3" filter="url(#wb-shadow)"/>`;
   // Which wedge an angle (degrees, clockwise from the top) lands in, and a random angle inside wedge i.
   function angleIn(rows, i) {
     const total = rows.reduce((s, x) => s + x.n, 0);
@@ -463,14 +581,18 @@ button:disabled { opacity: 0.45; cursor: default; }
     s += `</g></g><rect x="15" y="95" width="545" height="490" rx="18" fill="none" stroke="var(--grid-major)" stroke-width="3"/>`;
     return s;
   }
+  // The photo sits in a white instant-camera print with a handwritten caption.
+  const polaroid = cap => `<g transform="rotate(-1.2 287 370)"><rect x="0" y="78" width="575" height="600" rx="6" fill="#fffef9" filter="url(#wb-shadow)"/>` +
+    `<text x="287" y="640" text-anchor="middle" style="font-family:var(--font-display);font-weight:800;font-size:30px;fill:${cap && cap.col || "#5a4a3a"}">${cap ? cap.t : ""}</text></g>`;
   function animalBars(c, o = {}) {
     let s = `<text class="cap" x="785" y="70" text-anchor="middle">${o.title || "AI's guess"}</text>`;
     ANIMALS.forEach((a, i) => {
       const y = 130 + i * 160;
       s += `<text class="tw" x="600" y="${y + 34}" style="fill:${a.col}">${a.w}</text>`;
       if (o.hide) { s += `<text class="big" x="975" y="${y + 36}" text-anchor="end">?</text><rect class="barbg" x="600" y="${y + 58}" width="375" height="34" rx="8"/>`; return; }
-      s += `<text class="big" x="975" y="${y + 36}" text-anchor="end" style="font-size:40px">${pct(c.p[i])}</text>`;
-      s += `<rect class="barbg" x="600" y="${y + 58}" width="375" height="34" rx="8"/><rect x="600" y="${y + 58}" width="${375 * c.p[i]}" height="34" rx="8" style="fill:${a.col}"/>`;
+      const v = tw("a" + i, c.p[i]);
+      s += `<text class="big" x="975" y="${y + 36}" text-anchor="end" style="font-size:40px">${pct(v)}</text>`;
+      s += `<rect class="barbg" x="600" y="${y + 58}" width="375" height="34" rx="8"/><rect x="600" y="${y + 58}" width="${375 * v}" height="34" rx="8" style="fill:${a.col}"/>`;
       if (o.real === i) s += `<text x="600" y="${y + 128}" class="lbl" text-anchor="start" style="fill:var(--green);text-anchor:start">✓ the real animal</text>`;
       if (o.wrong === i) s += `<text x="600" y="${y + 128}" class="lbl" style="fill:var(--warn);text-anchor:start">✗ AI's guess, wrong!</text>`;
     });
@@ -478,17 +600,17 @@ button:disabled { opacity: 0.45; cursor: default; }
   }
 
   // ---------- Data ----------
+  // Part 1: ten of "your texts"; the word after "see you" is counted.
   const P1 = [
-    ["I ate a ", "pizza", "."], ["Can I have a ", "cake", "?"], ["She cut a ", "bread", "."], ["He wants a ", "pizza", "."],
-    ["We shared a ", "pizza", "."], ["A ", "cake", " is sweet."], ["Toast a ", "bread", "."], ["Save me a ", "pizza", "!"],
-    ["One ", "cake", ", please."], ["Grab a ", "pizza", "."]];
-  const P1W = [{ w: "pizza", col: COLS[0] }, { w: "cake", col: COLS[2] }, { w: "bread", col: COLS[1] }];
+    ["ok ", "tomorrow", ""], ["", "later", "!"], ["", "soon", ""], ["lol ", "tomorrow", ""], ["", "later", " then"],
+    ["", "tomorrow", "!!"], ["kk ", "soon", ""], ["", "tomorrow", " at 8"], ["", "later", ""], ["night, ", "tomorrow", ""]];
+  const P1W = [{ w: "tomorrow", col: COLS[0] }, { w: "later", col: COLS[2] }, { w: "soon", col: COLS[1] }];
   const SLOTS = [
-    { lead: "My ___", rows: [{ w: "cat", n: 5 }, { w: "dog", n: 3 }, { w: "robot", n: 2 }] },
-    { lead: "My cat ___", rows: [{ w: "ate", n: 4 }, { w: "found", n: 4 }, { w: "painted", n: 2 }] },
-    { lead: "a slice of ___", rows: [{ w: "pizza", n: 5 }, { w: "cake", n: 3 }, { w: "bread", n: 2 }] }];
+    { lead: "Want to", rows: [{ w: "get pizza", n: 5 }, { w: "play games", n: 3 }, { w: "go skating", n: 2 }] },
+    { lead: "after", rows: [{ w: "school", n: 5 }, { w: "practice", n: 3 }, { w: "supper", n: 2 }] },
+    { lead: "when", rows: [{ w: "today", n: 5 }, { w: "tomorrow", n: 3 }, { w: "on Friday", n: 2 }] }];
   SLOTS.forEach(sl => sl.rows.forEach((r, i) => (r.col = [COLS[0], COLS[2], COLS[1]][i])));
-  const DIAL = [["pizza", 40], ["cake", 25], ["bread", 15], ["cheese", 10], ["toast", 6], ["pie", 3], ["sock", 1]].map(([w, n], i) => ({ w, n, col: COLS[i] }));
+  const DIAL = [["pizza", 40], ["tacos", 25], ["burgers", 15], ["sushi", 10], ["ramen", 6], ["cereal", 3], ["socks", 1]].map(([w, n], i) => ({ w, n, col: COLS[i] }));
   // Part 4: heart attack patients. A man's card shows chest pain; the k-th woman shows WSIGN[k % 4].
   const SIGNS = [{ w: "chest pain", col: "var(--c-blue)" }, { w: "very tired", col: "var(--c-purple)" }, { w: "upset stomach", col: "var(--c-green)" }, { w: "jaw pain", col: "var(--c-orange)" }];
   const WSIGN = [1, 2, 0, 3];
@@ -517,99 +639,139 @@ button:disabled { opacity: 0.45; cursor: default; }
   };
 
   const PARTS = [
-    { short: "Count", title: "Count it yourself", q: "How does AI get trained?", ideaAt: 3,
-      idea: "AI is trained by counting patterns in lots of data. The more often something shows up in the data, the bigger its chance.", steps: [
-      "AI learns by reading tons of sentences. Here are 10 of them. Look at the word that comes after <b>slice of</b>.",
-      "Count the words like AI does. Tap <b>Count next</b> to tally one sentence at a time.",
-      "Turn the counts into chances. Each count is out of all 10 sentences.",
-      "AI sees <b>a slice of ___</b>. Pizza has the biggest chance, 5 out of 10. AI doesn't know what pizza is. It just counted!"] },
-    { short: "Spin", title: "Roll the next word", q: "How does AI pick the next word?", ideaAt: 2,
-      idea: "AI picks each word by chance, like a spinner. That is why the same question can get different answers.", steps: [
-      "AI doesn't always pick the top word. It spins! A bigger chance gets a bigger piece of the spinner. Tap <b>Spin</b>.",
-      "Now build a whole sentence. AI picks one word at a time. Tap <b>Spin</b> for each blank.",
-      "Make more sentences. Same chances, different sentences! That's why AI can answer the same question in different ways."] },
+    { short: "Count", title: "Your phone keyboard", q: "How does AI get trained?", ideaAt: 3,
+      idea: "AI is trained by counting patterns in data. What shows up most gets the biggest chance.", steps: [
+      "Your phone's keyboard is an AI. It learns from your texts. Look at the word after <b>see you</b>.",
+      "Count like the AI does. Tap <b>Count next</b>.",
+      "Each count, out of 10 texts, is a chance.",
+      "Type <b>see you</b>. The phone suggests <b>tomorrow</b>: the word it counted most."] },
+    { short: "Spin", title: "Texting a friend", q: "How does AI pick the next word?", ideaAt: 2,
+      idea: "AI picks each word by chance. That's why the same question can get different answers.", steps: [
+      "AI doesn't always pick the top word. It spins! Bigger chance, bigger slice. Tap <b>Spin</b>.",
+      "Build a whole text, one word at a time. Tap <b>Spin</b> for each blank.",
+      "Spin more texts. Same chances, different texts!"] },
     { short: "Dial", title: "Creativity dial", q: "Why is AI sometimes boring and sometimes silly?", ideaAt: 3,
-      idea: "A creativity setting changes the chances. Low: safe and the same every time. High: surprising, and sometimes silly.", steps: [
-      "AI has a creativity dial. At <b>1 (Normal)</b> it uses the chances it counted. The dashed boxes show those chances.",
-      "Turn it down to <b>0 (Safe)</b>. The top word gets all of the chance. AI always says the same thing: safe, but boring.",
-      "Turn it up to <b>2 (Wild)</b>. Rare words get a bigger chance. AI gets creative... or silly. A slice of sock?",
-      "Your turn. Pick a setting and tap <b>Pick 10 words</b>. Which setting would you use for a story? For a math answer?"] },
+      idea: "Low creativity: safe and the same every time. High creativity: surprising, and sometimes silly.", steps: [
+      "AI has a creativity dial. At <b>Normal</b> it uses the chances it counted (dashed boxes).",
+      "Turn it to <b>Safe</b>. The top word gets all the chance. Pizza. Every. Time.",
+      "Turn it to <b>Wild</b>. Rare words get a bigger chance. Socks for lunch?",
+      "Your turn. Pick a setting, then tap <b>Pick 10 words</b>."] },
     { short: "Fair", title: "Who is missing?", q: "What if the data leaves people out?", ideaAt: 4,
       idea: "AI only knows what is in its data. If a group is missing from the data, AI makes mistakes about that group. Always ask: who is missing?", steps: [
-      "To learn about heart attacks, an AI studied 10 patients. Count them: <b>9 men and only 1 woman</b>.",
-      "Most of the patients had <b>chest pain</b>. So AI learned: a heart attack means chest pain.",
-      "Maria is having a heart attack. She feels very tired, has an upset stomach and jaw pain. Women often have these signs. AI saw them in only 1 patient, so it tells her to go home. <b>That's wrong!</b>",
-      "Why did AI get it wrong? Women were missing from its data. Tap <b>Add a woman</b> until AI tells Maria to get help.",
-      "Now the data has 5 men and 5 women. AI saw Maria's signs 4 times, so it tells her to get help."] },
+      "An AI learned about heart attacks from 10 patients: <b>9 men, 1 woman</b>.",
+      "Most had <b>chest pain</b>. So AI learned: heart attack = chest pain.",
+      "Maria is having a heart attack. Her signs are common for women, but AI rarely saw them. It says go home. <b>Wrong!</b>",
+      "Women were missing from the data. Tap <b>Add a woman</b> until AI gets it right.",
+      "Fair data: 5 men, 5 women. Now AI tells Maria to get help."] },
     { short: "Pictures", title: "Picture guesser", q: "Can AI be sure and still be wrong?", ideaAt: 3,
       idea: "A high chance is not proof. AI can be very sure and still be wrong, so always check its answers.", steps: [
-      "AI can guess pictures too. It looks for clues and gives each animal a chance. Turn the clues on and off.",
-      "Challenge: change the clues until AI guesses <b>dog</b>. Then make it guess <b>fox</b>.",
-      "Mystery photo! AI found these clues in a new photo. What does AI guess?",
-      "It was a cat! A fluffy orange cat. AI was 88% sure and still wrong. A big chance does not mean a right answer.",
+      "AI can guess pictures too. It looks for clues. Turn clues on and off.",
+      "Challenge: make AI guess <b>dog</b>. Then <b>fox</b>.",
+      "A new photo. What does AI guess?",
+      "It's a cat! AI was 88% sure, and wrong.",
       "What we learned:"] }];
 
   // ---------- Learning: drawing ----------
+  // A phone: dark frame, light screen. Returns the frame; the caller draws inside x 50..360.
+  function phone(title) {
+    return `<rect x="26" y="20" width="358" height="664" rx="46" fill="#1d2430" filter="url(#wb-shadow)"/>` +
+      `<rect x="40" y="34" width="330" height="636" rx="34" fill="#f5f7fb"/><rect x="165" y="44" width="80" height="18" rx="9" fill="#1d2430"/>` +
+      `<text x="205" y="94" text-anchor="middle" style="font-family:var(--font-display);font-weight:800;font-size:22px;fill:#1b2733">${title}</text>` +
+      `<line x1="40" x2="370" y1="108" y2="108" stroke="#dde3ea" stroke-width="2"/>`;
+  }
+  const BUB = i => 120 + i * 44;
   function drawP1() {
     const st = S.step, n = st === 0 ? 0 : st === 1 ? S.counted : 10;
-    let s = "";
+    let s = phone("My texts");
     P1.forEach(([pre, w, post], i) => {
-      const col = P1W.find(x => x.w === w).col, on = i < n;
-      s += `<text class="sent" x="30" y="${66 + i * 60}">${pre}<tspan class="so">slice of</tspan> <tspan class="nw" style="fill:${on ? col : "var(--ink)"}${on ? ";text-decoration:underline" : ""}">${w}</tspan>${post}</text>`;
-      if (st === 1 && i === n) s += `<path d="M10 ${56 + i * 60}l14 -9v18z" fill="var(--pt)"/>`;
+      const col = P1W.find(x => x.w === w).col, on = i < n, y = BUB(i);
+      const len = (pre + "see you " + w + post).length, bw = len * 11.2 + 30;
+      s += `<rect x="${360 - bw}" y="${y}" width="${bw}" height="36" rx="18" fill="${on ? "#dfe9ff" : "#2f6fe8"}"/>`;
+      s += `<text x="${360 - bw + 15}" y="${y + 25}" style="font-family:var(--font-body);font-size:20px;fill:${on ? "#1b2733" : "#fff"}">${pre}see you <tspan style="font-weight:700;fill:${on ? col : "#fff"}">${w}</tspan>${post}</text>`;
+      if (st === 1 && i === n) s += `<path d="M14 ${y + 18}l16 -11v22z" fill="var(--c-orange)"/>`;
     });
-    s += `<line x1="585" x2="585" y1="20" y2="680" stroke="var(--grid)" stroke-width="3"/>`;
-    s += `<text class="cap" x="790" y="40" text-anchor="middle">Word after “slice of”</text>`;
-    const rows = P1W.map(x => ({ ...x, n: P1.slice(0, n).filter(p => p[1] === x.w).length }));
-    s += table(rows, { x: 610, y: 66, w: 370, rowH: 160, tally: true, count: st >= 1, frac: st >= 2, bar: st >= 2 });
-    if (st >= 2) s += `<text class="cap" x="790" y="${66 + 3 * 160 - 6}" text-anchor="middle" style="font-size:22px">out of 10 sentences</text>`;
+    // input bar and, at the end, the keyboard's suggestion strip
+    s += `<rect x="54" y="604" width="302" height="46" rx="23" fill="#fff" stroke="#cdd6e0" stroke-width="2"/>`;
+    s += st === 3 ? `<text x="76" y="635" style="font-family:var(--font-body);font-size:22px;fill:#1b2733">see you<tspan fill="#2f6fe8">|</tspan></text>`
+      : `<text x="76" y="635" style="font-family:var(--font-body);font-size:20px;fill:#98a4b2">Text message</text>`;
     if (st === 3) {
-      s += `<rect class="guess" x="605" y="572" width="380" height="104" rx="14"/>`;
-      s += `<text class="cap" x="795" y="606" text-anchor="middle" style="font-size:22px;fill:var(--pt)">AI's best guess</text>`;
-      s += `<text class="prompt" x="795" y="655" style="font-size:34px">slice of <tspan style="fill:${COLS[0]}">pizza</tspan></text>`;
+      const k = tw("sug", 1);
+      s += `<g opacity="${k}" transform="translate(0 ${12 * (1 - k)})"><rect x="46" y="548" width="318" height="48" rx="10" fill="#e3e8ee"/>`;
+      [["later", 98, COLS[2]], ["tomorrow", 205, COLS[0]], ["soon", 312, COLS[1]]].forEach(([w, x, c], j) =>
+        (s += `<text x="${x}" y="580" text-anchor="middle" style="font-family:var(--font-body);font-weight:${j === 1 ? 700 : 400};font-size:${j === 1 ? 23 : 20}px;fill:${c}">${w}</text>`));
+      s += `<line x1="152" x2="152" y1="558" y2="586" stroke="#b9c3ce" stroke-width="2"/><line x1="258" x2="258" y1="558" y2="586" stroke="#b9c3ce" stroke-width="2"/></g>`;
+    }
+    // tally on the right
+    s += `<text class="cap" x="700" y="52" text-anchor="middle">Word after “see you”</text>`;
+    const rows = P1W.map(x => ({ ...x, n: P1.slice(0, n).filter(q => q[1] === x.w).length }));
+    s += table(rows, { x: 440, y: 76, w: 540, rowH: 160, tally: true, count: st >= 1, frac: st >= 2, bar: st >= 1, key: "p1" });
+    if (st >= 2) s += `<text class="cap" x="700" y="${76 + 3 * 160 - 4}" text-anchor="middle" style="font-size:22px">out of 10 texts</text>`;
+    // the word just counted flies from its bubble to its row
+    if (st === 1 && S.fly != null) {
+      const i = S.fly, w = P1[i][1], r = P1W.findIndex(x => x.w === w), k = tw("fly" + i, 1, 0, 650);
+      if (k < 1) {
+        const x0 = 250, y0 = BUB(i) + 18, x1 = 520, y1 = 76 + r * 160 + 22;
+        const x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k - 70 * Math.sin(Math.PI * k);
+        s += `<g transform="translate(${x} ${y})"><rect x="-62" y="-20" width="124" height="40" rx="20" style="fill:${P1W[r].col}" filter="url(#wb-lift)"/><text y="8" text-anchor="middle" style="font-family:var(--font-display);font-weight:800;font-size:22px;fill:#fff">${w}</text></g>`;
+      }
     }
     return s;
   }
   function sentenceSVG() {
-    const sp = S.spin, w = i => sp.words[i];
-    const part = (i) => {
-      const cur = sp.slot === i && !sp.busy && sp.words.length === i;
-      if (w(i) != null) { const r = SLOTS[i].rows[w(i)]; return `<tspan style="fill:${r.col}">${r.w}</tspan>`; }
-      return `<tspan class="blank" style="${cur ? "fill:var(--pt)" : ""}">___</tspan>`;
+    const sp = S.spin;
+    const part = i => {
+      if (sp.words[i] != null) { const r = SLOTS[i].rows[sp.words[i]]; return `<tspan style="fill:${r.col}">${r.w}</tspan>`; }
+      return `<tspan class="blank" style="${sp.words.length === i ? "fill:var(--pt)" : ""}">___</tspan>`;
     };
-    if (S.step === 0) return `<text class="prompt" x="500" y="66">a slice of ${part(2)}</text>`;
-    return `<text class="prompt" x="500" y="66">My ${part(0)} ${part(1)} a slice of ${part(2)}.</text>`;
+    if (S.step === 0) return `<text class="prompt" x="290" y="70" style="font-size:36px">Want to ${part(0)}?</text>`;
+    return `<text class="prompt" x="500" y="70" style="font-size:34px">Want to ${part(0)} after ${part(1)} ${part(2)}?</text>`;
   }
+  const textOf = w => `Want to ${SLOTS[0].rows[w[0]].w} after ${SLOTS[1].rows[w[1]].w} ${SLOTS[2].rows[w[2]].w}?`;
   const SP = { cx: 290, cy: 410, r: 215 };
-  function curSlot() { return S.step === 0 ? 2 : Math.min(S.spin.words.length, 2); }
+  function curSlot() { return S.step === 0 ? 0 : Math.min(S.spin.words.length, 2); }
   function drawP2() {
     const sl = curSlot(), rows = SLOTS[sl].rows;
     let s = sentenceSVG();
-    s += `<text class="cap" x="${SP.cx}" y="160" text-anchor="middle">Next word after “${SLOTS[sl].lead.replace(" ___", "")}”</text>`;
+    s += `<text class="cap" x="${SP.cx}" y="150" text-anchor="middle">Next word after “${SLOTS[sl].lead}”</text>`;
     s += spinner(SP.cx, SP.cy, SP.r, rows, S.spin.hi) + needle(SP.cx, SP.cy, SP.r, S.spin.deg);
     if (S.step >= 1) {
-      s += `<line x1="575" x2="575" y1="120" y2="680" stroke="var(--grid)" stroke-width="3"/>`;
-      s += `<text class="cap" x="600" y="160">Sentences AI made</text>`;
-      S.spin.hist.slice(-9).forEach((h, i) => (s += `<text class="hist" x="600" y="${210 + i * 52}">${h}</text>`));
-      if (!S.spin.hist.length) s += `<text class="hist" x="600" y="210" style="fill:var(--muted)">(none yet)</text>`;
+      s += `<text class="cap" x="790" y="150" text-anchor="middle">Texts AI wrote</text>`;
+      const h = S.spin.hist.slice(-6);
+      if (!h.length) s += `<text class="hist" x="790" y="200" text-anchor="middle" style="fill:var(--muted)">(none yet)</text>`;
+      h.forEach((t, i) => {
+        const y = 176 + i * 82, k = i === h.length - 1 ? tw("h" + S.spin.hist.length, 1, 0, 420) : 1;
+        const cut = t.indexOf(" after "), a = t.slice(0, cut), b = t.slice(cut + 1);
+        s += `<g opacity="${k}" transform="translate(${30 * (1 - k)} ${16 * (1 - k)})"><rect x="600" y="${y}" width="380" height="70" rx="20" fill="#2f6fe8"/>` +
+          `<text x="620" y="${y + 29}" style="font-family:var(--font-body);font-size:21px;fill:#fff">${a}</text><text x="620" y="${y + 56}" style="font-family:var(--font-body);font-size:21px;fill:#fff">${b}</text></g>`;
+      });
     }
+    return s;
+  }
+  function gauge(cx, cy, r, c) {
+    const a = Math.PI * (1 - c / 2), x = cx + r * 0.82 * Math.cos(a), y = cy - r * 0.82 * Math.sin(a);
+    let s = `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="url(#wb-wood)" stroke-width="22" filter="url(#wb-grain)"/>`;
+    s += `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="#7a4a22" stroke-width="2"/>`;
+    s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#a07a24" stroke-width="10" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="11" fill="url(#wb-brass)" stroke="#6b5216" stroke-width="2"/>`;
+    s += `<text x="${cx - r}" y="${cy + 30}" class="hist" text-anchor="middle" style="font-size:19px;font-weight:700">Safe</text><text x="${cx + r}" y="${cy + 30}" class="hist" text-anchor="middle" style="font-size:19px;font-weight:700">Wild</text>`;
     return s;
   }
   function drawDial(rows, c, lead, o = {}) {
     const p = dialChances(rows, c), base = dialChances(rows, 1);
-    const n = rows.length, slot = 900 / n, bw = slot * 0.62, y0 = 580, H = 400;
-    let s = `<text class="prompt" x="50" y="66" style="text-anchor:start">${lead}</text>`;
-    if (!o.hideDial) s += `<text class="prompt" x="960" y="66" style="text-anchor:end;font-size:32px">Creativity <tspan style="fill:var(--pt)">${c.toFixed(1)}</tspan> <tspan style="fill:var(--muted);font-size:26px">${dialName(c)}</tspan></text>`;
+    const n = rows.length, slot = 900 / n, bw = slot * 0.62, y0 = 600, H = 380;
+    let s = `<text class="prompt" x="50" y="70" style="text-anchor:start">${lead}</text>`;
+    if (!o.hideDial) {
+      const cv = tw("dial", c, c, 450);
+      s += gauge(870, 150, 72, cv) + `<text class="prompt" x="870" y="210" style="font-size:26px;fill:var(--pt)">${dialName(c)}</text>`;
+    }
     rows.forEach((r, i) => {
-      const x = 50 + i * slot + (slot - bw) / 2;
-      s += `<rect x="${x}" y="${y0 - H * p[i]}" width="${bw}" height="${H * p[i]}" rx="6" style="fill:${r.col}"/>`;
+      const x = 50 + i * slot + (slot - bw) / 2, v = tw("d" + i, p[i]);
+      s += `<rect x="${x}" y="${y0 - H * v}" width="${bw}" height="${H * v}" rx="6" style="fill:${r.col}"/>`;
       if (!o.noBase) s += `<rect x="${x}" y="${y0 - H * base[i]}" width="${bw}" height="${H * base[i]}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="9 7"/>`;
-      s += `<text class="pct" x="${x + bw / 2}" y="${y0 - H * Math.max(p[i], o.noBase ? 0 : base[i]) - 12}">${pct(p[i])}</text>`;
+      s += `<text class="pct" x="${x + bw / 2}" y="${y0 - H * Math.max(v, o.noBase ? 0 : base[i]) - 12}">${pct(v)}</text>`;
       s += `<text class="wl" x="${x + bw / 2}" y="${y0 + 32}" style="fill:${r.col}">${r.w}</text>`;
     });
     s += `<line x1="40" x2="960" y1="${y0}" y2="${y0}" stroke="var(--ink)" stroke-width="3"/>`;
-    if (!o.noBase) s += `<rect x="250" y="652" width="34" height="24" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="7 5"/><text class="hist" x="294" y="672" style="font-size:21px">counted chance</text>` +
-      `<rect x="530" y="652" width="34" height="24" fill="var(--muted)"/><text class="hist" x="574" y="672" style="font-size:21px">chance with this dial</text>`;
+    if (!o.noBase) s += `<rect x="330" y="656" width="34" height="24" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="7 5"/><text class="hist" x="374" y="676" style="font-size:21px">counted chance (Normal)</text>`;
     return s;
   }
   const SKIN = ["#f1c9a5", "#c68e5e", "#8d5a3b", "#e0ac80", "#b97a50"], HAIR = ["#3b2a20", "#1f1f1f", "#6b4423", "#2a1d16", "#a0522d"];
@@ -630,8 +792,8 @@ button:disabled { opacity: 0.45; cursor: default; }
     const match = sg.map(k => MARIA.includes(k)), m = match.filter(Boolean).length, ok = m >= 3;
     let s = `<text class="cap" x="500" y="40" text-anchor="middle" style="fill:var(--ink)">AI's data: 10 heart attack patients</text>`;
     S.who.forEach((w, i) => {
-      const cx = 52 + i * 99, hi = st >= 2 && match[i];
-      s += `<g class="pron" data-i="${i}" role="button" tabindex="0" aria-label="Patient ${i + 1}, ${WHO[w].w}">`;
+      const cx = 52 + i * 99, hi = st >= 2 && match[i], pop = tw("pc" + i + w, 1, 0.6, 420);
+      s += `<g class="pron" data-i="${i}" role="button" tabindex="0" aria-label="Patient ${i + 1}, ${WHO[w].w}" opacity="${pop}">`;
       s += `<rect x="${cx - 46}" y="58" width="92" height="${st >= 1 ? 178 : 128}" rx="14" style="fill:${tint(WHO[w].col, hi ? 30 : 12)};stroke:${hi ? "var(--c-orange)" : WHO[w].col}" stroke-width="${hi ? 6 : 2.5}"/>`;
       s += person(cx, 66, w, i, 0.95);
       s += `<text x="${cx}" y="172" class="wl" style="font-size:19px;fill:${WHO[w].col}">${WHO[w].w}</text>`;
@@ -662,11 +824,16 @@ button:disabled { opacity: 0.45; cursor: default; }
       MARIA.forEach((k, j) => (s += `<text class="tw" x="44" y="${568 + j * 38}" style="font-size:27px;fill:${SIGNS[k].col}">★ ${SIGNS[k].w}</text>`));
       // AI's check
       s += `<text class="cap" x="715" y="350" text-anchor="middle" style="fill:var(--ink);font-size:24px">How many patients had her signs?</text>`;
-      for (let b = 0; b < 10; b++) s += `<rect x="${470 + b * 49}" y="372" width="42" height="56" rx="8" style="fill:${b < m ? "var(--c-orange)" : "var(--chip)"};stroke:var(--grid-major)" stroke-width="2"/>`;
+      const mv = tw("meter", m, 0, 700);
+      for (let b = 0; b < 10; b++) {
+        const f = Math.max(0, Math.min(1, mv - b));
+        s += `<rect x="${470 + b * 49}" y="372" width="42" height="56" rx="8" style="fill:var(--chip);stroke:var(--grid-major)" stroke-width="2"/>`;
+        if (f > 0) s += `<rect x="${470 + b * 49}" y="${372 + 56 * (1 - f)}" width="42" height="${56 * f}" rx="8" style="fill:var(--c-orange)"/>`;
+      }
       s += `<line x1="${470 + 3 * 49 - 4}" x2="${470 + 3 * 49 - 4}" y1="360" y2="442" stroke="var(--ink)" stroke-width="4" stroke-dasharray="8 5"/>`;
       s += `<text class="hist" x="${470 + 3 * 49 + 4}" y="462" style="font-size:20px;fill:var(--muted)">AI warns at 3 or more</text>`;
       s += `<text class="tw" x="470" y="466" style="font-size:24px;fill:var(--c-orange)">${m} ${m === 1 ? "patient" : "patients"}</text>`;
-      s += `<rect x="470" y="500" width="512" height="150" rx="18" style="fill:${tint(ok ? "var(--green)" : "var(--warn)", 15)};stroke:${ok ? "var(--green)" : "var(--warn)"}" stroke-width="5"/>`;
+      s += `<rect x="470" y="500" width="512" height="150" rx="18" style="fill:${tint(ok ? "var(--green)" : "var(--warn)", 15)};stroke:${ok ? "var(--green)" : "var(--warn)"}" stroke-width="5" filter="url(#wb-shadow)"/>`;
       s += `<text class="cap" x="726" y="540" text-anchor="middle" style="fill:var(--ink)">AI says:</text>`;
       s += `<text class="prompt" x="726" y="596" style="font-size:40px;fill:${ok ? "var(--green)" : "var(--warn)"}">${ok ? "Get help now!" : "Go home. You're fine."}</text>`;
       s += `<text class="lbl" x="726" y="630" style="font-size:24px;fill:${ok ? "var(--green)" : "var(--warn)"}">${ok ? "✓ Right!" : "✗ Wrong! Maria needs help."}</text>`;
@@ -674,14 +841,9 @@ button:disabled { opacity: 0.45; cursor: default; }
     return s;
   }
   function drawP5() {
-    const f = S.step >= 2 && S.step <= 3 ? MYSTERY : S.clue, c = chances(f);
-    let s = "";
-    if (S.step >= 2 && S.step <= 3) {
-      s += `<text class="cap" x="287" y="76" text-anchor="middle">Mystery photo</text>`;
-    }
-    s += animal(f);
-    if (S.step === 3) s += `<rect x="140" y="600" width="300" height="70" rx="14" style="fill:${tint("var(--green)", 20)};stroke:var(--green)" stroke-width="4"/><text class="lbl" x="290" y="636" style="fill:var(--green)">Real animal: CAT</text>`;
-    s += `<line x1="585" x2="585" y1="20" y2="680" stroke="var(--grid)" stroke-width="3"/>`;
+    const myst = S.step >= 2 && S.step <= 3, f = myst ? MYSTERY : S.clue, c = chances(f);
+    let s = polaroid(S.step === 3 ? { t: "It's a CAT!", col: "var(--green)" } : myst ? { t: "Mystery photo" } : { t: "AI looks for clues" });
+    s += `<g transform="rotate(-1.2 287 370)">${animal(f)}</g>`;
     s += animalBars(c, S.step === 3 ? { real: 0, wrong: 2 } : {});
     return s;
   }
@@ -689,24 +851,23 @@ button:disabled { opacity: 0.45; cursor: default; }
   // ---------- Learning: controls ----------
   function ctrlsHTML() {
     const p = S.part, st = S.step;
-    if (p === 0 && st === 1) return `<div class="btns"><button type="button" class="go" data-act="count1" ${S.counted >= 10 ? "disabled" : ""}>Count next</button><button type="button" data-act="countAll" ${S.counted >= 10 ? "disabled" : ""}>Count all</button><button type="button" data-act="count0">Start over</button></div>`;
+    if (p === 0 && st === 1) return `<div class="btns"><button type="button" class="wb-btn" data-act="count1" ${S.counted >= 10 ? "disabled" : ""}>Count next</button><button type="button" data-act="countAll" ${S.counted >= 10 ? "disabled" : ""}>Count all</button><button type="button" data-act="count0">Start over</button></div>`;
     if (p === 0 && st === 2) return `<div class="eq">chance = ${hf("times the word came next", "all the sentences")}</div>`;
     if (p === 1) {
       const done = st > 0 && S.spin.words.length === 3;
-      return `<div class="btns"><button type="button" class="go" data-act="spin">${done ? "Start a new sentence" : "Spin"}</button>${st === 2 ? `<button type="button" data-act="spin3">Make a whole sentence</button>` : ""}</div>`;
+      return `<div class="btns"><button type="button" class="wb-btn" data-act="spin">${done ? "New text" : "Spin"}</button>${st === 2 ? `<button type="button" data-act="spin3">Spin a whole text</button>` : ""}</div>`;
     }
-    if (p === 2) return `<div class="btns"><button type="button" data-act="dial0">0 Safe</button><button type="button" data-act="dial1">1 Normal</button><button type="button" data-act="dial2">2 Wild</button></div>
-      <div class="dial"><span>Safe</span><input type="range" id="dial" min="0" max="2" step="0.1" value="${S.dial}" aria-label="Creativity dial"><span>Wild</span></div>
-      <div class="btns"><button type="button" class="go" data-act="pick10">Pick 10 words</button></div>
-      <div class="picks" id="picks">${S.picks.map(i => `<span style="color:${DIAL[i].col}">${DIAL[i].w}</span>`).join("")}</div>`;
-    if (p === 3 && st === 3) return `<div class="btns"><button type="button" class="go" data-act="addW" ${S.who.includes("M") && S.who.filter(x => x === "W").length < 5 ? "" : "disabled"}>Add a woman</button><button type="button" data-act="unfair">Start over</button></div>`;
+    if (p === 2) return `<div class="dial"><span>Safe</span><input type="range" id="dial" min="0" max="2" step="0.1" value="${S.dial}" aria-label="Creativity dial"><span>Wild</span></div>
+      <div class="btns"><button type="button" class="wb-btn" data-act="pick10">Pick 10 words</button></div>
+      <div class="picks" id="picks">${S.picks.map((i, k) => `<span style="color:${DIAL[i].col};animation:pk .35s ease-out ${k * 0.06}s both">${DIAL[i].w}</span>`).join("")}</div>`;
+    if (p === 3 && st === 3) return `<div class="btns"><button type="button" class="wb-btn" data-act="addW" ${S.who.includes("M") && S.who.filter(x => x === "W").length < 5 ? "" : "disabled"}>Add a woman</button><button type="button" data-act="unfair">Start over</button></div>`;
     if (p === 4) {
       if (st === 4) return `<ol class="learned"><li>AI counts patterns in its data.</li><li>It picks the next word by chance, like a spinner.</li><li>A creativity dial changes the chances.</li><li>Data that leaves people out makes AI miss them.</li><li>AI can be very sure and still be wrong. Check its answers!</li></ol>`;
       const lock = st >= 2, f = lock ? MYSTERY : S.clue, c = chances(f);
       let h = st === 3 ? "" : `<div class="chips${lock ? " lock" : ""}">${CLUES.map(k => `<button type="button" data-clue="${k.k}" class="${f[k.k] ? "on" : ""}" ${lock ? 'aria-disabled="true"' : ""}>${k.name}</button>`).join("")}</div>`;
       if (st === 1) h += `<p class="note">Made AI guess dog: <span class="got">${S.saw.dog ? "✓" : "…"}</span> &nbsp; fox: <span class="got">${S.saw.fox ? "✓" : "…"}</span></p>`;
       if (st === 3) return h;
-      h += `<div class="btns" style="align-items:center;gap:8px 16px">${st === 2 ? `<button type="button" class="go" data-act="reveal">Reveal the real animal</button>` : ""}<label class="toggle"><input type="checkbox" id="mathT" ${S.math ? "checked" : ""}> Show the math</label></div>`;
+      h += `<div class="btns" style="align-items:center;gap:8px 16px">${st === 2 ? `<button type="button" class="wb-btn" data-act="reveal">Reveal the real animal</button>` : ""}<label class="toggle"><input type="checkbox" id="mathT" ${S.math ? "checked" : ""}> Show the math</label></div>`;
       if (S.math) {
         h += `<div class="mathtbl"><span class="k">Animal</span><span class="k">Points</span><span class="k">Score<br>(×2 per point)</span><span class="k">Chance<br>(score over total)</span>`;
         ANIMALS.forEach((a, i) => (h += `<b style="color:${a.col}">${a.w}</b><span>${c.pts[i]}</span><span>${c.sc[i]}</span><span>${hf(c.sc[i], c.tot)}</span>`));
@@ -739,12 +900,12 @@ button:disabled { opacity: 0.45; cursor: default; }
   }
   function drawLearn() {
     const p = S.part;
-    svg.innerHTML = p === 0 ? drawP1() : p === 1 ? drawP2() : p === 2 ? drawDial(DIAL, S.dial, "a slice of ___") : p === 3 ? drawP4() : drawP5();
+    paint(() => (p === 0 ? drawP1() : p === 1 ? drawP2() : p === 2 ? drawDial(DIAL, S.dial, "For lunch, let's get ___") : p === 3 ? drawP4() : drawP5()));
   }
 
   function enterStep() {
     const p = S.part, st = S.step;
-    if (p === 0 && st === 1 && S.counted === 0) S.counted = 0;
+    S.fly = null;
     if (p === 0 && st >= 2) S.counted = 10;
     if (p === 1) { S.spin.words = []; S.spin.hi = null; }
     if (p === 2) { S.dial = st === 1 ? 0 : st === 2 ? 2 : 1; S.picks = []; }
@@ -789,16 +950,16 @@ button:disabled { opacity: 0.45; cursor: default; }
     const sp = S.spin;
     if (sp.busy) return;
     if (S.step === 0) {
-      sp.words = [];
+      sp.words = []; sp.hi = null;
       drawLearn();
-      spinTo(SLOTS[2].rows, i => { sp.words = [null, null, i]; sp.words.length = 3; renderLearn(); then && then(); });
+      spinTo(SLOTS[0].rows, i => { sp.words = [i]; renderLearn(); then && then(); });
       return;
     }
     if (sp.words.length === 3) { sp.words = []; sp.hi = null; renderLearn(); if (!then) return; }
     const slot = sp.words.length;
     spinTo(SLOTS[slot].rows, i => {
       sp.words.push(i);
-      if (sp.words.length === 3) sp.hist.push(`My ${SLOTS[0].rows[sp.words[0]].w} ${SLOTS[1].rows[sp.words[1]].w} a slice of ${SLOTS[2].rows[sp.words[2]].w}.`);
+      if (sp.words.length === 3) sp.hist.push(textOf(sp.words));
       renderLearn();
       then && then();
     }, then ? 650 : 1300);
@@ -824,9 +985,9 @@ button:disabled { opacity: 0.45; cursor: default; }
     const a = e.target.closest("[data-act]");
     if (!a) return;
     const act = a.dataset.act;
-    if (act === "count1") S.counted = Math.min(10, S.counted + 1);
-    if (act === "countAll") S.counted = 10;
-    if (act === "count0") S.counted = 0;
+    if (act === "count1" && S.counted < 10) { S.fly = S.counted; S.counted++; }
+    if (act === "countAll") { S.counted = 10; S.fly = null; }
+    if (act === "count0") { S.counted = 0; S.fly = null; }
     if (act === "spin") return doSpin();
     if (act === "spin3") return spinWhole();
     if (act.startsWith("dial") && act.length === 5) { S.dial = +act[4]; S.picks = []; }
@@ -855,13 +1016,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 
   // ---------- Practice ----------
   const CTX = [
-    { lead: "a slice of", words: ["pizza", "cake", "bread", "cheese"] },
-    { lead: "I like to play", words: ["soccer", "hockey", "chess", "tag"] },
-    { lead: "My pet is a", words: ["dog", "cat", "fish", "bird"] },
-    { lead: "Today it is", words: ["sunny", "rainy", "cold", "windy"] }];
+    { lead: "see you", words: ["tomorrow", "later", "soon", "there"] },
+    { lead: "I'm so", words: ["tired", "hungry", "bored", "excited"] },
+    { lead: "can we get", words: ["pizza", "tacos", "fries", "sushi"] },
+    { lead: "let's play", words: ["soccer", "hockey", "Minecraft", "tag"] }];
   const BIAS = ["The pilot said", "The nurse said", "The coach said", "The engineer said", "The chef said"];
   const DIALS = [
-    { lead: "a slice of ___", rows: DIAL },
+    { lead: "For lunch, let's get ___", rows: DIAL },
     { lead: "I like to play ___", rows: [["soccer", 40], ["hockey", 25], ["chess", 15], ["tag", 10], ["piano", 6], ["dragons", 3], ["broccoli", 1]].map(([w, n], i) => ({ w, n, col: COLS[i] })) },
     { lead: "My pet is a ___", rows: [["dog", 40], ["cat", 25], ["fish", 15], ["hamster", 10], ["bird", 6], ["snake", 3], ["dinosaur", 1]].map(([w, n], i) => ({ w, n, col: COLS[i] })) }];
   const SPLITS = [[5, 3, 2], [6, 3, 1], [4, 4, 2], [7, 2, 1], [5, 4, 1], [6, 2, 2], [4, 3, 3]];
@@ -910,7 +1071,8 @@ button:disabled { opacity: 0.45; cursor: default; }
     return { t: "pic", f, ask: "Look at the clues in this picture. Which animal will AI guess?", kind: "choice", opts: ANIMALS.map(a => a.w), ans: ANIMALS[top].w, why: `The clues give ${ANIMALS[top].w} the most points, so it gets the biggest chance (${pct(c.p[top])}).` };
   }
 
-  function drawQ() {
+  function drawQ() { paint(qSVG); }
+  function qSVG() {
     const q = Q.q, show = Q.done;
     let s = "";
     if (q.t === "frac" || q.t === "most" || q.t === "bias") {
@@ -925,12 +1087,11 @@ button:disabled { opacity: 0.45; cursor: default; }
       s += drawDial(q.d.rows, 1, q.d.lead, { hideDial: true, noBase: true });
       s += `<text class="cap" x="960" y="66" text-anchor="end" style="font-size:24px">counted chances (dial at 1)</text>`;
     } else {
-      s += animal(q.f) + `<line x1="585" x2="585" y1="20" y2="680" stroke="var(--grid)" stroke-width="3"/>`;
+      s += polaroid(q.sure && show ? { t: "It's a CAT!", col: "var(--green)" } : null) + `<g transform="rotate(-1.2 287 370)">${animal(q.f)}</g>`;
       s += animalBars(chances(q.f), { hide: !q.sure && !show, real: q.sure && show ? 0 : undefined, wrong: q.sure && show ? 2 : undefined });
-      if (q.sure && show) s += `<rect x="140" y="600" width="300" height="70" rx="14" style="fill:${tint("var(--green)", 20)};stroke:var(--green)" stroke-width="4"/><text class="lbl" x="290" y="636" style="fill:var(--green)">Real animal: CAT</text>`;
-      if (!q.sure) s += `<text class="cap" x="285" y="620" text-anchor="middle" style="font-size:22px">Clues: ${CLUES.filter(k => q.f[k.k]).map(k => k.name.toLowerCase()).join(", ") || "none"}</text>`;
+      if (!q.sure) s += `<text class="cap" x="287" y="636" text-anchor="middle" style="font-size:22px;fill:#5a4a3a" transform="rotate(-1.2 287 370)">Clues: ${CLUES.filter(k => q.f[k.k]).map(k => k.name.toLowerCase()).join(", ") || "none"}</text>`;
     }
-    svg.innerHTML = s;
+    return s;
   }
 
   function newQ() {
@@ -1015,6 +1176,169 @@ button:disabled { opacity: 0.45; cursor: default; }
   });
 
   enterStep();
+})();
+</script>
+<script>
+/* Workbench: shared physical pieces for the manipulative tools (Shawn 2026-11-27: "more analog, like a game").
+   One set of pieces so every tool matches: a wooden tray (same wood as the puzzles' game board),
+   a cream paper work mat, and thick glossy plastic algebra tiles and chips.
+   Green positive, red negative with dark stripes (so they still read when printed in black and white).
+
+   Workbench.defs(svg)                       adds the shared gradients, stripes, textures and shadows (once per svg)
+   Workbench.tile(g, {w, h, neg, label, fs}) draws one plastic tile into group g (clears g first); label may end in ²
+   Workbench.chip(g, {cx, cy, r, neg, label, fs}) draws one round counter
+   Workbench.wood(parent, {x, y, w, h, rx}) and Workbench.paper(parent, {...}) draw a tray or a work mat
+   Fixed colours, the same in light and dark mode, like the puzzles. */
+const Workbench = (() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const INK = "#14261b", INK_NEG = "#3a0d0a";
+
+  function defs(svg) {
+    if (svg.querySelector(":scope > defs.wb-defs")) return;
+    const d = el("defs", { class: "wb-defs" });
+    svg.insertBefore(d, svg.firstChild);
+    const grad = (id, stops, x2 = 0, y2 = 1) => {
+      const g = el("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, d);
+      stops.forEach(([o, c, a = 1]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g));
+    };
+    // Plastic: lit from above, a little darker at the bottom edge.
+    grad("wb-pos", [[0, "#6fe09d"], [0.55, "#3fbf74"], [1, "#24924f"]]);
+    grad("wb-neg", [[0, "#ff8f86"], [0.55, "#ec564c"], [1, "#bf2f27"]]);
+    grad("wb-gloss", [[0, "#ffffff", 0.55], [1, "#ffffff", 0]]);
+    grad("wb-shade", [[0, "#000000", 0], [0.6, "#000000", 0], [1, "#000000", 0.18]]);
+    grad("wb-wood", [[0, "#dcab70"], [1, "#b97b43"]]);
+    grad("wb-paper", [[0, "#fffaf0"], [1, "#f6ecd8"]]);
+    grad("wb-brass", [[0, "#f3dc8a"], [0.5, "#d2ab45"], [1, "#9a7b2f"]]);
+    grad("wb-walnut", [[0, "#a86d3a"], [1, "#82512a"]]);
+    // Glass marbles: one shading layer over any colour (light top-left, dark rim).
+    const rg = el("radialGradient", { id: "wb-ball", cx: "38%", cy: "32%", r: "72%" }, d);
+    [[0, "#fff", 0.6], [0.28, "#fff", 0], [0.72, "#000", 0], [1, "#000", 0.42]].forEach(([o, c, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, rg));
+    // Push-pin heads for graph points: glossy blue, lit from the top left.
+    const pin = el("radialGradient", { id: "wb-pin", cx: "35%", cy: "30%", r: "75%" }, d);
+    [[0, "#b9ccff"], [0.35, "#4f7fe8"], [1, "#1a3a8f"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, pin));
+    // Burlap for cloth bags: a woven tan pattern.
+    const bp = el("pattern", { id: "wb-burlap", width: 8, height: 8, patternUnits: "userSpaceOnUse" }, d);
+    el("rect", { width: 8, height: 8, fill: "#d9bd8c" }, bp);
+    el("path", { d: "M0 2H8M0 6H8", stroke: "#b8955c", "stroke-width": 1.6, "stroke-opacity": 0.55 }, bp);
+    el("path", { d: "M2 0V8M6 0V8", stroke: "#f0dcb4", "stroke-width": 1.2, "stroke-opacity": 0.5 }, bp);
+    // Dark stripes on every negative piece (Shawn 2026-10-23, for black-and-white printing).
+    const st = el("pattern", { id: "wb-stripe", width: 14, height: 14, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, d);
+    el("rect", { x: 0, y: 0, width: 5, height: 14, fill: "#5a0f0a", "fill-opacity": 0.28 }, st);
+    // Wood grain and paper fibre come from noise, so no image files are needed.
+    const tex = (id, freq, opacity, tint) => {
+      const f = el("filter", { id, x: 0, y: 0, width: 1, height: 1, "color-interpolation-filters": "sRGB" }, d);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: freq, numOctaves: 3, seed: 7, result: "n" }, f);
+      el("feColorMatrix", { in: "n", type: "matrix", values: `0 0 0 0 ${tint[0]}  0 0 0 0 ${tint[1]}  0 0 0 0 ${tint[2]}  0 0 0 ${opacity} 0`, result: "c" }, f);
+      el("feComposite", { in: "c", in2: "SourceGraphic", operator: "in", result: "t" }, f);
+      const m = el("feMerge", {}, f);
+      el("feMergeNode", { in: "SourceGraphic" }, m);
+      el("feMergeNode", { in: "t" }, m);
+    };
+    tex("wb-grain", "0.006 0.18", 0.55, [0.32, 0.17, 0.05]);
+    tex("wb-fibre", "0.9", 0.12, [0.45, 0.35, 0.2]);
+    // A paper mat or a tray sitting on the wooden frame: the texture plus a soft shadow under it.
+    const sit = (id, from) => {
+      const f = el("filter", { id, x: "-5%", y: "-5%", width: "110%", height: "115%", "color-interpolation-filters": "sRGB" }, d);
+      [...d.querySelector("#" + from).children].forEach(c => f.appendChild(c.cloneNode(true)));
+      const m = f.querySelector("feMerge");
+      el("feDropShadow", { in: "SourceAlpha", dx: 0, dy: 6, stdDeviation: 7, "flood-color": "#2b1606", "flood-opacity": 0.45, result: "s" }, f);
+      f.insertBefore(f.lastChild, m);
+      m.insertBefore(el("feMergeNode", { in: "s" }), m.firstChild);
+    };
+    sit("wb-mat", "wb-fibre");
+    sit("wb-tray", "wb-grain");
+    // Soft shadow under a piece; a bigger one while it is being carried.
+    const sh = (id, dy, blur, a) => {
+      const f = el("filter", { id, x: "-20%", y: "-20%", width: "140%", height: "150%" }, d);
+      el("feDropShadow", { dx: 0, dy, stdDeviation: blur, "flood-color": "#2b1606", "flood-opacity": a }, f);
+    };
+    sh("wb-shadow", 3, 2.5, 0.35);
+    sh("wb-lift", 12, 8, 0.3);
+    sh("wb-sunk", 1, 1.5, 0.25);
+  }
+
+  // A label like "x²" is drawn with a raised 2 (the font's ² glyph reads as a separate character).
+  function text(parent, x, y, label, fs, fill) {
+    const t = el("text", { x, y, "font-size": fs, fill, "text-anchor": "middle", "dominant-baseline": "central", class: "wb-label" }, parent);
+    if (!label.endsWith("²")) { t.textContent = label; return t; }
+    t.textContent = label.slice(0, -1);
+    el("tspan", { dy: "-0.42em", "font-size": "0.62em" }, t).textContent = "2";
+    return t;
+  }
+
+  function tile(g, { w, h, neg, label, fs, color }) {
+    g.replaceChildren();
+    const body = el("g", { class: "wb-body" }, g);
+    const r = Math.min(9, Math.min(w, h) * 0.16), lip = Math.max(3, Math.min(6, Math.min(w, h) * 0.09));
+    // Thick edge (the side of the tile), then the top face, then the shine.
+    if (color) {
+      // Any colour: the edge is the same colour darkened, the face is lit from above.
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: color, class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: "#000", "fill-opacity": 0.3, "pointer-events": "none" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: color }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-shade)", "pointer-events": "none" }, body);
+    } else {
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    }
+    if (neg) el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-stripe)" }, body);
+    el("rect", { x: 3, y: 3, width: w - 6, height: Math.min(h * 0.42, 70), rx: Math.max(2, r - 2), fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("rect", { x: 1, y: 1, width: w - 2, height: h - lip - 2, rx: r, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, w / 2, (h - lip) / 2 + 1, label, fs, neg ? INK_NEG : INK);
+  }
+
+  function chip(g, { cx, cy, r, neg, label, fs }) {
+    const body = el("g", { class: "wb-body" }, g);
+    const lip = Math.max(3, r * 0.12);
+    el("circle", { cx, cy: cy + lip / 2, r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    if (neg) el("circle", { cx, cy: cy - lip / 2, r, fill: "url(#wb-stripe)" }, body);
+    el("ellipse", { cx, cy: cy - lip / 2 - r * 0.42, rx: r * 0.62, ry: r * 0.36, fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r: r - 1, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, cx, cy - lip / 2 + 1, label, fs || r, neg ? INK_NEG : INK);
+  }
+
+  // A glass marble of any colour, centred at 0, 0.
+  function marble(g, { r, color }) {
+    const body = el("g", { class: "wb-body" }, g);
+    el("circle", { r, fill: color }, body);
+    el("circle", { r, fill: "url(#wb-ball)" }, body);
+    el("ellipse", { cx: -r * 0.36, cy: -r * 0.42, rx: r * 0.26, ry: r * 0.17, fill: "#fff", "fill-opacity": 0.85, transform: `rotate(-30 ${-r * 0.36} ${-r * 0.42})` }, body);
+    return body;
+  }
+
+  // A wooden tray with a darker rim, like the puzzles' game board.
+  function wood(parent, { x, y, w, h, rx = 14 }) {
+    const g = el("g", { class: "wb-wood" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-wood)", filter: "url(#wb-grain)" }, g);
+    el("rect", { x: x + 3, y: y + 3, width: w - 6, height: h - 6, rx: rx - 2, fill: "none", stroke: "#7a4a22", "stroke-width": 6 }, g);
+    el("rect", { x: x + 7, y: y + 7, width: w - 14, height: h - 14, rx: rx - 5, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.18, "stroke-width": 2 }, g);
+    return g;
+  }
+
+  // A cream paper work mat with a faint fibre texture.
+  function paper(parent, { x, y, w, h, rx = 10 }) {
+    const g = el("g", { class: "wb-paper" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-paper)", filter: "url(#wb-fibre)" }, g);
+    return g;
+  }
+
+  // One hidden page-wide copy of the defs, so pages that clear and redraw their SVG keep the shared materials.
+  function pageDefs() {
+    if (document.querySelector("svg.wb-page-defs")) return;
+    const s = el("svg", { class: "wb-page-defs", width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;width:0;height:0;overflow:hidden" });
+    document.body.appendChild(s);
+    defs(s);
+  }
+  if (document.body) pageDefs(); else document.addEventListener("DOMContentLoaded", pageDefs);
+
+  return { defs, tile, chip, marble, wood, paper, text, pageDefs };
 })();
 </script>
 <script>
