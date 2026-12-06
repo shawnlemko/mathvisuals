@@ -577,7 +577,21 @@ window.Written = (() => {
     const board = $("board"), empty = $("empty"), qa = $("qa"), qb = $("qb"), err = $("err"), msg = $("msg"), explain = $("explain");
     const startNote = empty.innerHTML;
     let mode = cfg.mode, prob = null, items = [], result = null;
-    const sh = Sheet(board, { edit() { sh.changed(); sh.unmark(); result = null; show(); }, enter: check });
+    const sh = Sheet(board, { edit() { const open = opened(); sh.changed(); sh.unmark(); result = null; show(); advance(open); }, enter: check });
+    // cfg.advance (Shawn 2026-12-06): when the box being typed in becomes right, or a locked box opens, jump to the
+    // next box that still needs something (the first open box in the work order that is not right yet).
+    function opened() { return items.filter(it => it.el && !it.el.disabled).length; }
+    function advance(before) {
+      if (!cfg.advance) return;
+      const cur = document.activeElement, it = items.find(k => k.el === cur);
+      if (!it || (!(cur.value !== "" && it.ok(cur.value)) && opened() <= before)) return;
+      const next = pending();
+      if (next && next.el !== cur) next.el.focus();
+    }
+    // An item with a goal (a carry or regroup that has to be written) waits until it shows that goal.
+    // An item may name a lead (a box to finish first, like the bigger place it borrows from).
+    const waits = k => k.el && !k.el.disabled && (k.goal != null ? k.el.value !== k.goal : !k.ok(k.el.value));
+    const pending = () => { let k = items.find(waits), l; while (k && k.lead && (l = k.lead()) && waits(l)) k = l; return k; };
 
     const tabs = [...document.querySelectorAll("#tabs button")];
     const setMode = m => { mode = m; tabs.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m))); };
@@ -630,7 +644,7 @@ window.Written = (() => {
     qa.addEventListener("input", load);
     qb.addEventListener("input", load);
     qa.addEventListener("keydown", e => { if (e.key === "Enter") qb.focus(); });
-    qb.addEventListener("keydown", e => { if (e.key === "Enter") { const f = sh.first(); if (f) f.focus(); } });
+    qb.addEventListener("keydown", e => { if (e.key === "Enter") { const n = cfg.advance && pending(), f = n ? n.el : sh.first(); if (f) f.focus(); } });
     $("newq").addEventListener("click", () => {
       const [a, b] = cfg.generate($("level").value, mode);
       qa.value = a; qb.value = b; prob = null;

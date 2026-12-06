@@ -590,7 +590,21 @@ window.Written = (() => {
     const board = $("board"), empty = $("empty"), qa = $("qa"), qb = $("qb"), err = $("err"), msg = $("msg"), explain = $("explain");
     const startNote = empty.innerHTML;
     let mode = cfg.mode, prob = null, items = [], result = null;
-    const sh = Sheet(board, { edit() { sh.changed(); sh.unmark(); result = null; show(); }, enter: check });
+    const sh = Sheet(board, { edit() { const open = opened(); sh.changed(); sh.unmark(); result = null; show(); advance(open); }, enter: check });
+    // cfg.advance (Shawn 2026-12-06): when the box being typed in becomes right, or a locked box opens, jump to the
+    // next box that still needs something (the first open box in the work order that is not right yet).
+    function opened() { return items.filter(it => it.el && !it.el.disabled).length; }
+    function advance(before) {
+      if (!cfg.advance) return;
+      const cur = document.activeElement, it = items.find(k => k.el === cur);
+      if (!it || (!(cur.value !== "" && it.ok(cur.value)) && opened() <= before)) return;
+      const next = pending();
+      if (next && next.el !== cur) next.el.focus();
+    }
+    // An item with a goal (a carry or regroup that has to be written) waits until it shows that goal.
+    // An item may name a lead (a box to finish first, like the bigger place it borrows from).
+    const waits = k => k.el && !k.el.disabled && (k.goal != null ? k.el.value !== k.goal : !k.ok(k.el.value));
+    const pending = () => { let k = items.find(waits), l; while (k && k.lead && (l = k.lead()) && waits(l)) k = l; return k; };
 
     const tabs = [...document.querySelectorAll("#tabs button")];
     const setMode = m => { mode = m; tabs.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m))); };
@@ -643,7 +657,7 @@ window.Written = (() => {
     qa.addEventListener("input", load);
     qb.addEventListener("input", load);
     qa.addEventListener("keydown", e => { if (e.key === "Enter") qb.focus(); });
-    qb.addEventListener("keydown", e => { if (e.key === "Enter") { const f = sh.first(); if (f) f.focus(); } });
+    qb.addEventListener("keydown", e => { if (e.key === "Enter") { const n = cfg.advance && pending(), f = n ? n.el : sh.first(); if (f) f.focus(); } });
     $("newq").addEventListener("click", () => {
       const [a, b] = cfg.generate($("level").value, mode);
       qa.value = a; qb.value = b; prob = null;
@@ -798,7 +812,7 @@ window.Written = (() => {
         const lastCol = p === L.N - 1;
         items.push(want(ans[p], d, need(p) ? "req" : "opt", !terms.length ? empty
           : say(math, co ? (lastCol ? `Write ${t}: the ${d} here, the ${co} next to it.` : `Write ${d}. Carry ${co}.`) : `Write ${t}.`)));
-        if (carry[p + 1]) items.push(want(carry[p + 1], co, "opt", say(math, co ? `Carry ${co}. Put it in the little box.` : "Nothing to carry. Leave it empty.")));
+        if (carry[p + 1]) items.push(Object.assign(want(carry[p + 1], co, "opt", say(math, co ? `Carry ${co}. Put it in the little box.` : "Nothing to carry. Leave it empty.")), { goal: co ? String(co) : null }));
         c = co;
       }
     } else {
@@ -809,7 +823,7 @@ window.Written = (() => {
       sh.watch(() => box.forEach((b, p) => b && tops[p] && tops[p].classList.toggle("struck", b.value !== "")));
       // Regroup in order (Shawn 2026-12-03): when a column needs to regroup, its answer box stays locked until its top
       // digit is regrouped, and that top digit stays locked until the bigger place beside it has been lowered.
-      const newTop = [], locks = [];
+      const newTop = [], locks = [], boxIt = [];
       let gave = 0;
       for (let p = 0; p < L.N; p++) {
         const a = dx(p), b = dy(p), cur = a - gave, takes = cur < b, now = takes ? cur + 10 : cur;
@@ -819,7 +833,10 @@ window.Written = (() => {
           : gave ? say(`${a} − 1 = ${now}`, `You borrowed 1 from here. Write ${now} up top.`)
           : say("", "Nothing changed here. Leave it empty.");
         // A box in a regrouping column must be filled now: its answer box opens only after it.
-        if (box[p]) items.push({ el: box[p], why, ok: v => (v === "" && !changed) || v === String(changed ? now : a) });
+        const lends = gave;
+        // Once this digit has been lowered (2 to 1) and still has to borrow (to 11), lower the next place first.
+        if (box[p]) items.push(boxIt[p] = { el: box[p], why, ok: v => (v === "" && !changed) || v === String(changed ? now : a), goal: changed ? String(now) : null,
+          lead: () => (takes && lends && box[p].value === String(a - 1) ? boxIt[p + 1] : null) });
         newTop[p] = now;
         if (takes && box[p]) {
           const q = p + 1, bx = box[p];
@@ -869,7 +886,7 @@ window.Written = (() => {
     $("qa").dispatchEvent(new Event("input"));
   }));
 
-  Written.page({ mode: "whole", parse, generate, build, done,
+  Written.page({ mode: "whole", parse, generate, build, done, advance: true,
     start: "Type the top number and the bottom number in the boxes above, or press <b>New question</b>." });
 })();
 </script>
