@@ -371,6 +371,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
         <button type="button" data-o="+" aria-pressed="true">Add</button>
         <button type="button" data-o="−" aria-pressed="false">Subtract</button>
       </div>
+      <!-- Shawn 2026-12-06: Level 1 without regrouping, Level 2 with regrouping; New question follows it. -->
+      <div class="tabs" id="regs" role="group" aria-label="Regrouping">
+        <button type="button" data-r="0" aria-pressed="false">No regrouping</button>
+        <button type="button" data-r="1" aria-pressed="true">Regrouping</button>
+      </div>
       <div class="tabs" id="tabs" role="group" aria-label="Kind of numbers">
         <button type="button" data-m="whole" aria-pressed="true">Whole numbers</button>
         <button type="button" data-m="dec" aria-pressed="false">Decimals</button>
@@ -686,7 +691,7 @@ window.Written = (() => {
   const { want, pointItem, num, withPoint, rnd, s, say } = Written;
   const m = x => `<span class="m">${x}</span>`;
   const $ = id => document.getElementById(id);
-  let op = "+";
+  let op = "+", regroup = true;
 
   // Place names, by place: 0 = ones; -1 = tenths.
   const PLACE = { 4: "ten thousands", 3: "thousands", 2: "hundreds", 1: "tens", 0: "ones", [-1]: "tenths", [-2]: "hundredths", [-3]: "thousandths" };
@@ -719,7 +724,7 @@ window.Written = (() => {
     const point = (x, dp) => dp ? x.slice(0, -dp) + "." + x.slice(-dp) : x;
     for (let t = 0; t < 500; t++) {
       let a = dig(k), b = dig(Math.random() < 0.6 ? k : Math.max(1, k - 1));
-      if (op === "−" && Math.random() < 0.25 && k >= 3) a = a[0] + "0".repeat(k - 2) + rnd(0, 4);      // regroup across zeros
+      if (regroup && op === "−" && Math.random() < 0.25 && k >= 3) a = a[0] + "0".repeat(k - 2) + rnd(0, 4);      // regroup across zeros
       let da = 0, db = 0;
       if (mode === "dec") {
         da = rnd(1, Math.min(2, k - 1)); db = rnd(1, Math.min(2, b.length > 1 ? b.length - 1 : 1));
@@ -737,8 +742,9 @@ window.Written = (() => {
         if (op === "+") { if (u + v + c >= 10) busy = true; c = u + v + c >= 10 ? 1 : 0; }
         else { if (u - c < v) busy = true; c = u - c < v ? 1 : 0; }
       }
-      if (busy) return [A.S, B.S];
+      if (busy === regroup) return [A.S, B.S];
     }
+    if (!regroup) return op === "+" ? ["423", "154"] : ["587", "243"];
     return op === "+" ? ["456", "278"] : ["503", "268"];
   }
 
@@ -845,6 +851,13 @@ window.Written = (() => {
     const ans = withPoint(P.op === "+" ? x + y : x - y, L.dp), short = String(+ans);
     return `${P.A.S} ${P.op} ${P.B.S} = ${ans}${L.dp && short !== ans ? ` <span class="lead">(= ${short})</span>` : ""}`;
   }
+
+  const regBtns = [...document.querySelectorAll("#regs button")];
+  regBtns.forEach(btn => btn.addEventListener("click", () => {
+    regroup = btn.dataset.r === "1";
+    regBtns.forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    $("newq").click();
+  }));
 
   // The Add / Subtract switch: changes the sign and rebuilds the question that is there.
   const opBtns = [...document.querySelectorAll("#ops button")];
@@ -1123,6 +1136,8 @@ window.I18N_COMMON = {
 <script>
 /* French for Stacked Addition and Subtraction (stackadd.html). */
 window.I18N_PAGE = {
+  "No regrouping": "Sans regroupement",
+  "Regrouping": "Avec regroupement",
  "Stacked Addition and Subtraction": "Addition et soustraction en colonnes",
  "Stacked Addition": "Addition en colonnes",
  "Stacked Subtraction": "Soustraction en colonnes",
