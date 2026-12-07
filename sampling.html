@@ -395,6 +395,12 @@ table.ft tr.hl td { background: color-mix(in srgb, var(--hc) 18%, #fff); }
 .work .x { min-width: 0; overflow-wrap: anywhere; }
 .work .n { font-family: var(--font-body); font-size: 0.62em; color: var(--muted); text-align: right; white-space: nowrap; padding-left: 0.6em; }
 .work > div { animation: pop 0.35s ease-out both; }
+.work.eqn { font-size: 1.1rem; row-gap: 0.15em; }
+.work.eqn .x { white-space: nowrap; overflow-wrap: normal; }
+#cwork { padding-block: 8px; }
+#cwork .label { margin-bottom: 2px; }
+.work.eqn .l { font-family: var(--font-num); font-size: 1em; }
+.work.eqn .l .frac > span:first-child { font-size: 0.85em; }
 .work .sm { font-size: 0.78em; }
 .frac { display: inline-flex; flex-direction: column; text-align: center; vertical-align: middle; line-height: 1.15; }
 .frac > span:first-child { border-bottom: 0.08em solid currentColor; padding: 0 0.15em 0.04em; }
@@ -1551,23 +1557,39 @@ const Workbench = (() => {
     const ok = Math.abs(a - q.miss) < 1e-9;
     $("#cans").classList.toggle("ok", ok); $("#cans").classList.toggle("bad", !ok);
     if (ok) { say(fb, true, "Yes! " + fmt(q.miss) + " makes it work."); if (q.t === "mean") drawMeanBars(true); fillQ(); }
-    else say(fb, false, q.t === "mean" ? "Not yet. What total do " + q.n + " marks need?" : q.t === "median" ? "Not yet. Look at the middle of the list." : "Not yet. Which value must show up the most?");
+    else say(fb, false, q.t === "mean" ? "Not yet. Set up the equation: all " + q.n + " scores over " + q.n + " = " + q.m + "." : q.t === "median" ? "Not yet. Set up the equation for the middle of the list." : "Not yet. Which value must show up the most?");
   }
   function fillQ() { const chip = $("#cview .nchip.q"); if (chip) { chip.textContent = fmt(C.q.miss); chip.classList.remove("q"); chip.classList.add("hl"); chip.style.setProperty("--hc", "var(--orange)"); } }
   function showChallenge() {
     const q = C.q;
     const row = (l, x, n, cls) => `<div class="l">${l}</div><div class="e">=</div><div class="x ${cls || ""}">${x}</div><div class="n">${n}</div>`;
     let h = "";
+    // Shawn 2026-12-07: set up an equation first, then solve it with opposite operations
+    // (clear the denominator by multiplying both sides, then subtract from both sides).
+    let eqn = false;
     if (q.t === "mean") {
-      h = row("Total", "mean × count", "Total needed") + row("", `${q.m} × ${q.n}`, "Substitute") + row("", q.m * q.n, "Multiply")
-        + row("?", `${q.m * q.n} − (${q.known.join(" + ")})`, "Take away the others", "sm") + row("", `${q.m * q.n} − ${sum(q.known)}`, "Add") + row("", q.miss, "Subtract");
+      eqn = true;
+      const ks = sum(q.known), tot = q.m * q.n, terms = q.v.map(x => x === null ? "?" : x).join(" + ");
+      h = row(fr("sum of values", "number of values"), "mean", "Formula", "")
+        + row(fr(terms, q.n), q.m, "Set up the equation")
+        + row(fr(`${ks} + ?`, q.n), q.m, "Add the known values")
+        + row(`${ks} + ?`, `${q.m} × ${q.n}`, `Multiply both sides by ${q.n}`)
+        + row(`${ks} + ?`, tot, "Multiply")
+        + row("?", `${tot} − ${ks}`, `Subtract ${ks} from both sides`)
+        + row("?", q.miss, "Subtract");
       drawMeanBars(true);
     } else if (q.t === "median") {
       const n = q.n;
-      if (n % 2) h = row("?", "median", "? is the middle value") + row("", q.miss, "");
+      eqn = true;
+      if (n % 2) h = row("?", fmt(q.med), "The middle value is the median");
       else {
-        const other = q.idx === n / 2 ? q.s[n / 2 - 1] : q.s[n / 2];
-        h = row("Middle sum", `2 × ${fmt(q.med)}`, "The 2 middle values") + row("", fmt(2 * q.med), "Multiply") + row("?", `${fmt(2 * q.med)} − ${other}`, "Take away the other") + row("", q.miss, "Subtract");
+        const upper = q.idx === n / 2, other = upper ? q.s[n / 2 - 1] : q.s[n / 2];
+        const pair = upper ? `${other} + ?` : `? + ${other}`;
+        h = row(fr(pair, 2), fmt(q.med), "Set up: mean of the 2 middle")
+          + row(pair, `${fmt(q.med)} × 2`, "Multiply both sides by 2")
+          + row(pair, fmt(2 * q.med), "Multiply")
+          + row("?", `${fmt(2 * q.med)} − ${other}`, `Subtract ${other} from both sides`)
+          + row("?", q.miss, "Subtract");
       }
       fillQ();
     } else if (q.t === "mode") {
@@ -1585,7 +1607,7 @@ const Workbench = (() => {
       say($("#cfb"), true, "Here is one set that works. Others work too!");
     }
     if (q.t !== "build") { $("#cans").value = fmt(q.miss); $("#cans").classList.remove("bad"); $("#cans").classList.add("ok"); }
-    $("#cwork").innerHTML = `<p class="label">Work</p><div class="work">${h}</div>`; $("#cwork").hidden = false;
+    $("#cwork").innerHTML = `<p class="label">Work</p><div class="work${eqn ? " eqn" : ""}">${h}</div>`; $("#cwork").hidden = false;
   }
   $("#cCheck").addEventListener("click", checkChallenge);
   $("#cShow").addEventListener("click", showChallenge);
