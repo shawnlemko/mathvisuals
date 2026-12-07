@@ -348,6 +348,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .forms { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .forms button { font: inherit; font-weight: 700; font-size: 1rem; min-height: 42px; padding: 4px 12px; border-radius: 10px; border: 2px solid #c9b48f; background: #fffaf0; color: #1b2733; cursor: pointer; }
 .forms button.on { background: #1b2733; border-color: #1b2733; color: #fffaf0; }
+/* Sort (Shawn 2026-12-07): a reminder that the values go in order first. List chips slide into order;
+   tables and graphs are already in order by value, so every value is written out in order in the strip below. */
+.forms .sortbtn { margin-left: auto; min-height: 46px; padding: 4px 18px; font-size: 1.1rem; border-color: #c2571a; color: #c2571a; background: #fff8ee; }
+.forms .sortbtn.done { background: #c2571a; color: #fff; }
+.nchip.slide { animation: none; transition: transform 0.7s cubic-bezier(.4,0,.2,1); }
+.strip.plain .sc { border-color: #c2571a; }
 .dtitle { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; }
 .dview { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
 .dview > svg { width: 100%; height: 100%; }
@@ -448,6 +454,7 @@ table.ft tr.hl td { background: color-mix(in srgb, var(--hc) 18%, #fff); }
       <div class="part" data-p="m" hidden>
         <div class="forms" id="forms" role="group" aria-label="Show the data as">
           <button type="button" data-f="list" class="on">List</button><button type="button" data-f="table">Table</button><button type="button" data-f="tally">Tally</button><button type="button" data-f="dot">Dot plot</button><button type="button" data-f="bar">Bar graph</button>
+          <button type="button" class="sortbtn" id="mSort">↕ Sort</button>
         </div>
         <p class="dtitle" id="dtitle"></p>
         <div class="dview dv" id="dview"></div>
@@ -1254,7 +1261,7 @@ const Workbench = (() => {
   function newData() {
     const ctx = pick(MCTX.filter(c => c !== (M.data && M.data.ctx)));
     M.data = { ctx, v: genSet(ctx, M.form) }; M.data.st = stats(M.data.v);
-    M.help = null; M.shown = {};
+    M.help = null; M.shown = {}; M.sorted = false; sortLabel();
     $("#dtitle").textContent = ctx.t;
     renderRows(); drawData(); clearStrip(); $("#mwork").innerHTML = `<p class="label">Work</p><p style="margin:0;font-size:1.05rem;color:#6b5a48">Stuck? Press Help beside a measure.</p>`;
   }
@@ -1275,7 +1282,8 @@ const Workbench = (() => {
     const { v, st, ctx } = M.data, view = $("#dview"), f = M.form;
     const vals = Object.keys(st.cnt).map(Number).sort((a, b) => a - b);
     if (f === "list") {
-      view.innerHTML = `<div class="nchips">${v.map((x, k) => `<span class="nchip" data-v="${x}" style="animation-delay:${k * 40}ms">${x}</span>`).join("")}</div>`;
+      const show = M.sorted ? v.slice().sort((a, b) => a - b) : v;
+      view.innerHTML = `<div class="nchips">${show.map((x, k) => `<span class="nchip" data-v="${x}" style="animation-delay:${k * 40}ms">${x}</span>`).join("")}</div>`;
     } else if (f === "table" || f === "tally") {
       const rows = vals.map(x => `<tr data-v="${x}"><td>${x}</td><td>${f === "table" ? st.cnt[x] : tallySvg(st.cnt[x])}</td></tr>`).join("");
       view.innerHTML = `<table class="ft"><thead><tr><th>Value</th><th>${f === "table" ? "Frequency" : "Tally"}</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -1312,6 +1320,33 @@ const Workbench = (() => {
     return `<span class="tally">${out}</span>`;
   }
 
+  // ---- Sort ----
+  function sortLabel() { const b = $("#mSort"); b.classList.toggle("done", !!M.sorted); b.textContent = M.sorted ? "✓ Sorted" : "↕ Sort"; }
+  function doSort() {
+    M.sorted = !M.sorted; sortLabel();
+    if (M.form === "list") {
+      // FLIP: note where each chip is, reorder, then slide each from its old spot
+      const box = $("#dview .nchips"), chips = Array.from(box.children);
+      const before = chips.map(c => c.getBoundingClientRect());
+      const idx = chips.map((c, k) => k);
+      const order = M.sorted ? idx.slice().sort((a, b) => +chips[a].dataset.v - +chips[b].dataset.v || a - b) : M.data.v.map((x, k) => k);
+      if (!M.sorted) { drawData(); return; }
+      order.forEach(k => box.appendChild(chips[k]));
+      chips.forEach((c, k) => { const a = before[k], b = c.getBoundingClientRect(); c.classList.add("slide"); c.style.transition = "none"; c.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px)`; });
+      void box.offsetWidth;
+      chips.forEach(c => { c.style.transition = ""; c.style.transform = ""; });
+      applyHelp();
+    } else if (!M.help) {
+      // tables and graphs: write every value out in order under the board
+      const strip = $("#strip"); strip.innerHTML = "";
+      if (!M.sorted) return;
+      strip.classList.add("plain"); strip.classList.toggle("many", M.data.v.length > 12); strip.style.setProperty("--hc", "#c2571a");
+      M.data.st.s.forEach((x, j) => { const d = document.createElement("span"); d.className = "sc"; d.textContent = x; d.style.animation = `pop .35s ${j * 0.05}s both`; strip.appendChild(d); });
+      const cap = document.createElement("div"); cap.className = "cap"; cap.textContent = "In order from least to greatest"; strip.appendChild(cap);
+    }
+  }
+  $("#mSort").addEventListener("click", doSort);
+
   // ---- Help: highlight one measure on the board and in the ordered strip ----
   function toggleHelp(k) { M.help = M.help === k ? null : k; applyHelp(); buildStrip(); $$("#mrows .help").forEach(b => b.classList.toggle("on", b.dataset.k === M.help)); }
   function applyHelp() {
@@ -1331,10 +1366,10 @@ const Workbench = (() => {
     const strip = $("#strip"); strip.innerHTML = "";
     if (!M.help) return;
     const { v, st } = M.data, c = MEAS.find(m => m[0] === M.help)[2];
-    strip.style.setProperty("--hc", c); strip.classList.toggle("many", v.length > 12);
+    strip.style.setProperty("--hc", c); strip.classList.toggle("many", v.length > 12); strip.classList.remove("plain");
     // chips in the data's own order, then they slide into order from least to greatest
     const order = v.map((x, k) => ({ x, k })).sort((a, b) => a.x - b.x || a.k - b.k);
-    const listOrder = M.form === "list";
+    const listOrder = M.form === "list" && !M.sorted;
     order.forEach((o, j) => { const d = document.createElement("span"); d.className = "sc"; d.textContent = o.x; d.dataset.j = j; d.dataset.k = listOrder ? o.k : j; strip.appendChild(d); });
     const cap = document.createElement("div"); cap.className = "cap"; strip.appendChild(cap);
     const chips = $$("#strip .sc");
@@ -1399,8 +1434,8 @@ const Workbench = (() => {
   $("#mCheck").addEventListener("click", checkMeasures);
   $("#mShow").addEventListener("click", () => { workMeasure(M.sel); const i = $("#in-" + M.sel); i.value = fmt(truth(M.sel)); i.classList.remove("bad"); i.classList.add("ok"); const mk = $("#mk-" + M.sel); mk.className = "mark ok"; mk.textContent = "✓"; if (M.help !== M.sel) toggleHelp(M.sel); });
   $("#mNew").addEventListener("click", newData);
-  $$("#forms button").forEach(b => b.addEventListener("click", () => {
-    M.form = b.dataset.f; $$("#forms button").forEach(x => x.classList.toggle("on", x === b));
+  $$("#forms button[data-f]").forEach(b => b.addEventListener("click", () => {
+    M.form = b.dataset.f; $$("#forms button[data-f]").forEach(x => x.classList.toggle("on", x === b));
     // a list stays short; graphs and tables get a new, longer set
     newData();
   }));
