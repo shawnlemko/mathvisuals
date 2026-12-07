@@ -1,0 +1,2050 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script data-goatcounter="https://shawnlemko.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<title>Sampling and Data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=Spline+Sans+Mono:wght@500;700&display=swap">
+<style>
+/* MathBoard: shared look for the concept visuals.
+   Layout: graph-paper board on the left, a readout panel on the right; stacks on phones.
+   Concept pages link this file and add only their own small <style> if needed. */
+:root {
+  --paper: #f5f8fb;
+  --sheet: #ffffff;
+  --grid: #dbe5ee;
+  --grid-major: #b9c9d8;
+  --ink: #1b2733;
+  --muted: #5b6b7a;
+  --line: #1b2733;
+  --green: #1f7a5a;
+  --orange: #c2571a;
+  --pt: #2f5fd0;
+  --pt-ring: #ffffff;
+  --chip: #eaf0f6;
+  --warn: #a3263c;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-num: "Spline Sans Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f161d; --sheet: #151f29; --grid: #1f2c38; --grid-major: #2e3f50;
+    --ink: #e6edf3; --muted: #9aabbb; --line: #e6edf3;
+    --green: #4cc49a; --orange: #f08a4b; --pt: #7aa2ff; --pt-ring: #151f29;
+    --chip: #1d2935; --warn: #ff7d93; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f161d; --sheet: #151f29; --grid: #1f2c38; --grid-major: #2e3f50;
+  --ink: #e6edf3; --muted: #9aabbb; --line: #e6edf3;
+  --green: #4cc49a; --orange: #f08a4b; --pt: #7aa2ff; --pt-ring: #151f29;
+  --chip: #1d2935; --warn: #ff7d93; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+/* Text grows a little on big screens (projectors, smartboards) so it reads from the back of the room. */
+html { font-size: clamp(16px, 0.55vw + 9px, 21px); }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 16px; padding-block: 16px 40px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 14px; }
+/* Return button and title share one row to leave the screen for the visual. */
+header > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+/* Every tool page has this at the top-left, linking to index.html (the main page). */
+a.main-btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; min-height: 48px;
+  background: var(--pt); color: var(--sheet); font-family: var(--font-display); font-weight: 800; font-size: 1.1rem;
+  text-decoration: none; border-radius: 10px; border: 2px solid var(--pt); flex: none; }
+a.main-btn span { font-size: 1.3rem; line-height: 1; }
+a.main-btn:hover { background: var(--sheet); color: var(--pt); }
+a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
+header p { margin: 0; color: var(--muted); max-width: 52ch; }
+.main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+/* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
+   The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
+@media (min-width: 861px) and (min-height: 520px) {
+  body .wrap { max-width: none; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-block: 12px; padding-inline: 20px; }
+  .wrap > * { flex: none; }
+  /* The work area under the header (.main, or a tool's own grid: .stage, .bp, .lc) takes the rest of the height. */
+  .wrap > :is(.main, .board, .stage, .bp, .lc) { flex: 1 1 auto; min-height: 0; }
+  .wrap > :is(.main, .stage, .bp, .lc), .wrap > section > .stage { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .board { display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .wrap .board > svg { flex: 1 1 auto; min-height: 0; height: 100%; max-height: none; }
+  :is(.main, .stage, .bp, .lc) > :not(.board) { overflow-y: auto; min-height: 0; }
+}
+.board { background: var(--sheet); border: 1px solid var(--grid-major); border-radius: 10px; padding: 8px; }
+.board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
+.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+.c-green { color: var(--green); font-weight: 700; }
+.c-orange { color: var(--orange); font-weight: 700; }
+.c-pt { color: var(--pt); font-weight: 700; }
+
+/* Math readout */
+.points { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--font-num); font-size: 1.35rem; margin-bottom: 12px; }
+.points b { color: var(--pt); }
+.eq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-family: var(--font-num); font-size: 1.45rem; }
+.eq + .eq { margin-top: 10px; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 4px 3px; }
+.frac > span:last-child { padding: 3px 4px 0; }
+.var { font-style: italic; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; }
+.answer { display: inline-flex; align-items: center; gap: 10px; background: var(--chip); border-radius: 8px; padding: 6px 14px; font-size: 2rem; font-weight: 700; }
+.answer.warn { color: var(--warn); font-size: 1.45rem; }
+.answer.hidden { color: var(--muted); font-style: italic; }
+.dec { color: var(--muted); font-size: 1.15rem; }
+.verdict { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--grid-major); }
+.pill { flex: none; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 4px 10px; border: 2px solid currentColor; }
+.verdict p { margin: 0; min-width: 0; }
+
+/* Controls */
+.slider { display: grid; grid-template-columns: 56px minmax(0, 1fr) 52px; align-items: center; gap: 10px; }
+.slider + .slider { margin-top: 10px; }
+.slider label { font-weight: 700; }
+.slider output { font-family: var(--font-num); font-weight: 700; text-align: right; font-size: 1.5rem; }
+input[type=range] { width: 100%; height: 28px; accent-color: var(--pt); }
+input[type=range].green { accent-color: var(--green); }
+input[type=range].orange { accent-color: var(--orange); }
+.hint { margin: 10px 0 0; color: var(--muted); font-size: 0.9rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-weight: 700; font-size: 0.95rem; color: var(--ink); background: var(--chip); border: 1px solid var(--grid-major); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+button:hover { border-color: var(--pt); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outline-offset: 2px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
+.toggles label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.toggles input { width: 18px; height: 18px; accent-color: var(--pt); }
+
+/* Board drawing (classes MathBoard.js applies) */
+.mb-minor { stroke: var(--grid); stroke-width: 1; }
+.mb-major { stroke: var(--grid-major); stroke-width: 1; }
+.mb-axis { stroke: var(--muted); stroke-width: 2; }
+/* Sized to read from the back of a classroom on a projector. */
+.mb-tick { fill: var(--ink); font-family: var(--font-num); font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
+.mb-line { stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+.mb-seg { stroke-width: 4; stroke-dasharray: 9 6; }
+.mb-seg.green { stroke: var(--green); } .mb-seg.orange { stroke: var(--orange); }
+.mb-fill { fill-opacity: 0.08; stroke: none; }
+.mb-fill.green { fill: var(--green); } .mb-fill.orange { fill: var(--orange); }
+.mb-lbl { font-family: var(--font-num); font-size: 22px; font-weight: 700; fill: var(--ink); }
+.mb-lbl.green { fill: var(--green); } .mb-lbl.orange { fill: var(--orange); }
+.mb-lbl-bg { fill: var(--sheet); fill-opacity: 0.92; }
+.mb-arrow.green { fill: var(--green); } .mb-arrow.orange { fill: var(--orange); }
+.mb-handle { cursor: grab; outline: none; }
+.mb-handle.drag { cursor: grabbing; }
+.mb-handle .hit { fill: transparent; }
+.mb-handle .dot { fill: var(--pt); stroke: var(--pt-ring); stroke-width: 3; }
+.mb-handle:focus-visible .dot, .mb-handle.drag .dot { stroke: var(--pt); stroke-width: 4; fill: var(--pt-ring); }
+.mb-handle .ring { fill: none; stroke: var(--pt); stroke-width: 2; opacity: 0.35; }
+.mb-coord { font-family: var(--font-num); font-size: 20px; font-weight: 700; fill: var(--pt); paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; }
+.mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
+</style>
+<style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
+/* Sampling and Data (Grade 7, Statistics; Shawn 2026-12-07). New Alberta 7-9 draft, Grade 7 "Students interpret sample data".
+   Three parts in the header:
+   1 Sampling: 7 situations in order. Each runs 5 steps: Question, Population, Census or sample (and why),
+     Method (simple random or systematic random, then it runs on the board), Bias (a friend's plan: representative or not?
+     Then the friend's sample, the whole population and "another random sample" are compared as bars).
+     Census situations stop after step 3. The board is a grid of figures (people, bulbs or fish); 1 figure can stand for many.
+   2 Measures: a data set (no outliers) shown as a list, table, tally, dot plot or bar graph. Students type the mean, median,
+     mode and range. Each Help button highlights that measure on the board and in an ordered strip; Show me writes the work.
+   3 Challenge: a missing value when the mean, median or mode is given, or build 5 numbers that match given measures.
+   Never the ÷ sign: the mean is a fraction, sum over count. Work is vertical, = aligned, step names on the right. */
+.wb .wb-board, .wb .wb-card, :root { --mean: #2f5fd0; --median: #c2571a; --mode: #1f7a5a; --range: #7a3fb0; --gold: #e0a400; }
+@media (min-width: 861px) { .main { grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr); } }
+.seg-btns { display: inline-flex; flex-wrap: wrap; border: 2px solid var(--grid-major); border-radius: 10px; overflow: hidden; }
+.seg-btns button { border: 0; border-radius: 0; background: var(--sheet); color: var(--ink); font: inherit; font-size: 1.15rem; min-height: 48px; padding: 6px 18px; cursor: pointer; }
+.seg-btns button + button { border-left: 2px solid var(--grid-major); }
+.seg-btns button.on { background: var(--pt); color: var(--sheet); font-weight: 700; }
+.main > * { min-width: 0; }
+.board.wb-board.paper { padding: 12px 14px; gap: 8px; justify-content: flex-start; color: #1b2733; overflow: hidden; }
+.part[hidden] { display: none !important; }
+.board .part { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.side .part { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-height: 0; }
+.card { padding: 12px 16px; }
+.banner { padding: 10px 16px; }
+.banner .tag { margin: 0; font-size: 0.85rem; letter-spacing: 0.1em; font-weight: 800; color: var(--orange); }
+.banner h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; line-height: 1.2; }
+.label { margin: 0 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btns button:not(.wb-btn), .chipbtn { font: inherit; font-size: 1.1rem; min-height: 52px; padding: 8px 14px; border-radius: 10px; border: 2px solid var(--grid-major); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.btns button:disabled { opacity: 0.45; cursor: default; }
+.pin { margin-top: auto; }
+.fb { margin: 6px 0 0; font-size: 1.12rem; font-weight: 700; min-height: 1.4em; line-height: 1.35; }
+.fb.ok { color: #1f7a5a; } .fb.no { color: #a3263c; }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 1 Sampling ---------- */
+.sit { display: flex; align-items: center; gap: 10px; }
+.sit b { font-family: var(--font-display); font-size: 1.05rem; flex: 1 1 auto; }
+.sit button { width: 48px; height: 44px; border-radius: 10px; border: 2px solid var(--grid-major); background: #fff; font-size: 1.3rem; cursor: pointer; color: #1b2733; }
+.sit button:disabled { opacity: 0.35; cursor: default; }
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 8px 0 6px; padding: 0; list-style: none; }
+.steps li { text-align: center; font-size: 0.78rem; line-height: 1.15; color: var(--muted); font-weight: 700; }
+.steps li i { display: flex; margin: 0 auto 3px; width: 30px; height: 30px; border-radius: 50%; align-items: center; justify-content: center; font-style: normal;
+  font-family: var(--font-num); font-size: 1rem; background: #efe3cc; color: #6b5a48; transition: background 0.3s, color 0.3s, transform 0.3s; }
+.steps li.now { color: #1b2733; } .steps li.now i { background: var(--pt); color: #fff; transform: scale(1.12); }
+.steps li.done i { background: #1f7a5a; color: #fff; }
+.steps li.skip { opacity: 0.4; } .steps li.skip i { background: transparent; border: 2px dashed #c9b48f; }
+.squest { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.25; }
+.prompt { margin: 0 0 8px; font-size: 1.15rem; font-weight: 700; }
+.plan { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: #fff; border-left: 6px solid var(--pt); font-size: 1.1rem; line-height: 1.35; }
+.plan.friend { border-left-color: var(--orange); }
+.plan b { display: block; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.choices { display: grid; gap: 8px; }
+.choices.two { grid-template-columns: 1fr 1fr; } .choices.three { grid-template-columns: 1fr 1fr 1fr; }
+.choices button { font: inherit; font-size: 1.1rem; font-weight: 700; min-height: 52px; padding: 6px 12px; border-radius: 12px; border: 3px solid #c9b48f; background: #fffaf0;
+  color: #1b2733; cursor: pointer; text-align: center; line-height: 1.2; transition: background 0.2s, border-color 0.2s, transform 0.1s; }
+.choices button:active { transform: translateY(2px); }
+.choices button.ok { background: #1f7a5a; border-color: #1f7a5a; color: #fff; }
+.choices button.no { border-color: #a3263c; color: #a3263c; background: #fdeef0; }
+.choices button:disabled:not(.ok) { opacity: 0.55; cursor: default; }
+.stepbody > * { animation: pop 0.35s ease-out both; }
+.boardtop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 40px; font-size: 1.1rem; }
+.poplbl { font-family: var(--font-display); font-weight: 800; color: var(--pt); opacity: 0; transition: opacity 0.5s; }
+.poplbl.on { opacity: 1; }
+.perlbl { margin-left: auto; color: #6b5a48; font-weight: 700; }
+.legend { display: inline-flex; gap: 14px; font-weight: 700; }
+.legend span::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); border: 2px solid var(--b, transparent); }
+.svgwrap { flex: 1 1 auto; min-height: 0; display: flex; }
+.svgwrap svg { width: 100%; height: 100%; display: block; }
+.tok .ic { fill: #cdbd9c; transition: fill 0.45s ease; }
+.tok .ic .eye { fill: #fffaf0; }
+.tok.rv.yes .ic { fill: #1f9a68; } .tok.rv.no .ic { fill: #8b95a5; } .tok.rv.num .ic { fill: #4d7ce6; }
+.tok .ring, .tok .gring, .tok .fring { fill: none; opacity: 0; transition: opacity 0.3s; }
+.tok .gring { stroke: var(--orange); stroke-width: 3; stroke-dasharray: 6 5; }
+.tok.grp .gring { opacity: 1; }
+.tok .ring { stroke: var(--gold); stroke-width: 6; }
+.tok.pk .ring { opacity: 1; }
+.tok .fring { stroke: var(--orange); stroke-width: 6; }
+.tok.pkf .fring { opacity: 1; }
+.tok .idx { font-family: var(--font-num); font-size: 19px; font-weight: 700; fill: #6b5a48; opacity: 0; transition: opacity 0.4s; }
+.showidx .tok .idx { opacity: 1; }
+.tok .badge { opacity: 0; transition: opacity 0.3s; }
+.tok.showv .badge { opacity: 1; }
+.tok .badge rect { fill: #fff; stroke: #1b2733; stroke-width: 1.5; }
+.tok .badge text { font-family: var(--font-num); font-weight: 700; font-size: 23px; fill: #1b2733; text-anchor: middle; }
+.tok .bump { transform-box: fill-box; transform-origin: center; }
+.tok.hit .bump { animation: bump 0.5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
+.fence { fill: rgba(47, 95, 208, 0.06); stroke: var(--pt); stroke-width: 4; opacity: 0; transition: opacity 0.6s; }
+.fence.on { opacity: 1; }
+.slip { transition: transform 0.55s cubic-bezier(.4,0,.2,1), opacity 0.3s; }
+.slip rect { fill: #fffaf0; stroke: #6b5a48; stroke-width: 1.5; }
+.slip text { font-family: var(--font-num); font-weight: 700; font-size: 22px; fill: #1b2733; text-anchor: middle; }
+.gut text { font-family: var(--font-num); font-weight: 700; fill: #1b2733; }
+.gut .gt { font-family: var(--font-display); font-size: 22px; fill: #6b5a48; text-anchor: middle; }
+.sgrid { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px; }
+.rescol { display: flex; flex-direction: column; gap: 8px; min-height: 0; background: rgba(255,255,255,0.55); border: 2px solid #e1d3b5; border-radius: 12px; padding: 8px 10px; }
+.perlbl { margin: 0; color: #6b5a48; font-weight: 700; font-size: 1.05rem; text-align: center; min-height: 1.4em; }
+.bars { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; gap: 6px; position: relative; }
+.bi { flex: 0 1 64px; min-width: 0; display: flex; flex-direction: column; align-items: stretch; animation: pop 0.4s ease-out both; }
+.bi .bv { height: 2.6em; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-family: var(--font-num); font-weight: 700; font-size: 1.15rem; line-height: 1.1; }
+.bi .bv small { font-size: 0.75em; color: #6b5a48; }
+.bi .bt { flex: 1 1 auto; position: relative; border-bottom: 3px solid #1b2733; }
+.bi .bt span { position: absolute; left: 8%; right: 8%; bottom: 0; height: 0; border-radius: 8px 8px 0 0; background: var(--c); transition: height 1s cubic-bezier(.3,.8,.3,1);
+  box-shadow: inset 4px 0 0 rgba(255,255,255,0.25), inset -4px 0 0 rgba(0,0,0,0.12); }
+.bi .bl { height: 3.5em; margin-top: 4px; text-align: center; font-weight: 700; font-size: 0.85rem; line-height: 1.15; }
+.popline { position: absolute; left: 0; right: 0; height: 0; border-top: 3px dashed #1b2733; opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+.popline.on { opacity: 0.75; }
+.again { font: inherit; font-weight: 700; font-size: 1rem; min-height: 46px; padding: 4px 10px; border-radius: 10px; border: 2px solid var(--gold); background: #fff8e0; color: #1b2733; cursor: pointer; }
+.again:disabled { opacity: 0.45; cursor: default; }
+.big-out { margin: auto 0; text-align: center; font-family: var(--font-num); font-weight: 700; font-size: 1.5rem; line-height: 1.3; animation: pop 0.4s ease-out both; }
+.big-out b { display: block; font-family: var(--font-display); font-size: 1.1rem; color: #6b5a48; }
+.big-out span { display: block; font-size: 3.2rem; color: #1f9a68; }
+
+/* ---------- 2 Measures ---------- */
+.forms { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.forms button { font: inherit; font-weight: 700; font-size: 1rem; min-height: 42px; padding: 4px 12px; border-radius: 10px; border: 2px solid #c9b48f; background: #fffaf0; color: #1b2733; cursor: pointer; }
+.forms button.on { background: #1b2733; border-color: #1b2733; color: #fffaf0; }
+.dtitle { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; }
+.dview { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+.dview > svg { width: 100%; height: 100%; }
+.nchips { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; max-width: 92%; }
+.nchip { min-width: 72px; height: 72px; padding: 0 10px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-num); font-weight: 700; font-size: 2.1rem;
+  background: linear-gradient(180deg, #fff, #f1e6cf); border: 3px solid #c9b48f; box-shadow: 0 4px 0 #b39d74, 0 6px 10px rgba(40,20,5,0.15); color: #1b2733; transition: background 0.3s, border-color 0.3s, transform 0.3s; animation: pop 0.35s ease-out both; }
+.nchip.q { border-style: dashed; border-color: var(--orange); color: var(--orange); background: #fff8ee; }
+table.ft { border-collapse: separate; border-spacing: 0; font-size: 1.5rem; background: #fff; border: 3px solid #c9b48f; border-radius: 12px; overflow: hidden; min-width: 50%; }
+table.ft th { font-family: var(--font-display); font-weight: 800; background: #efe3cc; padding: 6px 22px; font-size: 1.2rem; }
+table.ft td { font-family: var(--font-num); font-weight: 700; padding: 3px 22px; text-align: center; border-top: 2px solid #efe3cc; transition: background 0.3s; }
+.tally { display: inline-flex; gap: 14px; height: 30px; vertical-align: middle; }
+.tally svg { height: 30px; width: auto; background: none !important; border-radius: 0 !important; display: inline-block !important; }
+.hl { --hc: var(--mean); }
+.nchip.hl { border-color: var(--hc); background: color-mix(in srgb, var(--hc) 16%, #fff); transform: translateY(-3px); }
+table.ft tr.hl td { background: color-mix(in srgb, var(--hc) 18%, #fff); }
+.dv .hl .bod { stroke: var(--hc); stroke-width: 5; }
+.dv .hl .lab { fill: var(--hc); }
+.dv .bod { transition: stroke 0.3s; }
+.strip { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px; min-height: 64px; padding: 6px 4px 2px; position: relative; }
+.strip .sc { position: relative; width: 52px; height: 52px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: var(--font-num); font-weight: 700; font-size: 1.5rem;
+  background: #fff; border: 2px solid #c9b48f; color: #1b2733; transition: transform 0.7s cubic-bezier(.4,0,.2,1), background 0.4s, border-color 0.4s, opacity 0.4s; }
+.strip.many .sc { width: 44px; height: 44px; font-size: 1.2rem; }
+.strip .sc.on { background: color-mix(in srgb, var(--hc) 20%, #fff); border: 3px solid var(--hc); }
+.strip .sc.dim { opacity: 0.45; }
+.strip .sc small { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-size: 0.7rem; color: var(--hc); font-family: var(--font-body); font-weight: 700; }
+.strip .cap { width: 100%; text-align: center; font-weight: 700; font-size: 1.1rem; color: var(--hc); min-height: 1.4em; }
+.mrows { display: grid; grid-template-columns: max-content minmax(0, 1fr) 34px max-content; gap: 8px 10px; align-items: center; }
+.mtag { font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; color: #fff; background: var(--c); border-radius: 10px; padding: 8px 12px; border: 0; cursor: pointer; min-height: 48px; text-align: left; }
+.mtag.sel { outline: 3px solid #f2b705; outline-offset: 2px; }
+.min { font-family: var(--font-num); font-weight: 700; font-size: 1.6rem; height: 52px; width: 100%; min-width: 0; padding: 0 10px; text-align: right; border: 2px solid #c9b48f; border-radius: 10px; background: #fff; color: #1b2733; }
+.min.ok { border-color: #1f7a5a; color: #1f7a5a; border-width: 3px; } .min.bad { border-color: #a3263c; border-width: 3px; }
+.mark { font-size: 1.6rem; font-weight: 800; text-align: center; }
+.mark.ok { color: #1f7a5a; } .mark.no { color: #a3263c; }
+.help { font: inherit; font-weight: 700; font-size: 1rem; min-height: 48px; padding: 4px 12px; border-radius: 10px; border: 2px solid var(--c); background: #fff; color: var(--c); cursor: pointer; }
+.help.on { background: var(--c); color: #fff; }
+.work { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr) max-content; column-gap: 0.35em; row-gap: 0.35em; align-items: center; font-family: var(--font-num); font-weight: 700; font-size: 1.3rem; min-height: 2em; }
+.work .l { text-align: right; font-family: var(--font-body); font-size: 0.8em; white-space: nowrap; }
+.work .e { color: var(--muted); }
+.work .x { min-width: 0; overflow-wrap: anywhere; }
+.work .n { font-family: var(--font-body); font-size: 0.62em; color: var(--muted); text-align: right; white-space: nowrap; padding-left: 0.6em; }
+.work > div { animation: pop 0.35s ease-out both; }
+.work .sm { font-size: 0.78em; }
+.frac { display: inline-flex; flex-direction: column; text-align: center; vertical-align: middle; line-height: 1.15; }
+.frac > span:first-child { border-bottom: 0.08em solid currentColor; padding: 0 0.15em 0.04em; }
+.frac > span:last-child { padding: 0.04em 0.15em 0; }
+.worktitle { margin: 0 0 6px; font-weight: 800; color: var(--c); font-family: var(--font-display); font-size: 1.15rem; }
+
+/* ---------- 3 Challenge ---------- */
+.cq { margin: 0; font-size: 1.25rem; line-height: 1.4; }
+.cq b { font-family: var(--font-num); }
+.arow { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.arow .u { font-family: var(--font-num); font-weight: 700; font-size: 1.7rem; color: var(--orange); }
+.big-in { font-family: var(--font-num); font-weight: 700; font-size: 1.8rem; height: 58px; width: 140px; padding: 0 10px; text-align: right; border: 2px solid #c9b48f; border-radius: 10px; background: #fff; color: #1b2733; }
+.big-in.ok { border-color: #1f7a5a; color: #1f7a5a; border-width: 3px; } .big-in.bad { border-color: #a3263c; border-width: 3px; }
+.cons { display: grid; gap: 6px; }
+.cons div { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; padding: 6px 10px; border-radius: 10px; background: #fff; border-left: 6px solid var(--c); transition: background 0.3s; }
+.cons div b { font-family: var(--font-num); }
+.cons div .now { margin-left: auto; font-family: var(--font-num); color: #6b5a48; }
+.cons div.met { background: #e4f4ec; }
+.cons div.met .now { color: #1f7a5a; }
+.steppers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 0 4%; }
+.stp { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.stp button { width: 64px; height: 46px; border-radius: 12px; border: 2px solid #c9b48f; background: #fff; font-size: 1.5rem; font-weight: 800; color: var(--pt); cursor: pointer; touch-action: manipulation; }
+.stp button:active { background: #efe3cc; }
+.stp output { font-family: var(--font-num); font-weight: 700; font-size: 2.2rem; width: 72px; height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 14px;
+  background: linear-gradient(180deg, #fff, #f1e6cf); border: 3px solid #c9b48f; box-shadow: 0 4px 0 #b39d74; transition: transform 0.15s; }
+.stp output.bump { transform: scale(1.12); }
+
+@media (max-height: 820px) {
+  .squest { font-size: 1.2rem; } .choices button { min-height: 46px; font-size: 1rem; } .banner h2 { font-size: 1.2rem; } .banner { padding: 6px 14px; }
+  .nchip { min-width: 60px; height: 60px; font-size: 1.8rem; } .work { font-size: 1.15rem; } .min { height: 46px; font-size: 1.4rem; } .mtag, .help { min-height: 44px; }
+  .strip .sc { width: 46px; height: 46px; font-size: 1.3rem; } .steps li { font-size: 0.7rem; } .steps li i { width: 26px; height: 26px; }
+  .btns button:not(.wb-btn) { min-height: 48px; } .wb .wb-btn { padding: 10px 14px; font-size: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap wb">
+  <header>
+    <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
+    <h1>Sampling and Data</h1></div>
+    <div class="seg-btns" role="group" aria-label="Part" id="parts">
+      <button type="button" data-p="s" class="on">Sampling</button><button type="button" data-p="m">Measures</button><button type="button" data-p="c">Challenge</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="board wb-board paper">
+      <!-- 1 Sampling board -->
+      <div class="part" data-p="s">
+        <div class="boardtop"><span class="poplbl" id="popLbl"></span><span class="legend" id="legend"></span></div>
+        <div class="sgrid">
+          <div class="svgwrap"><svg id="crowd" role="img" aria-label="The population"></svg></div>
+          <div class="rescol"><p class="perlbl" id="perLbl"></p><div class="bars" id="res"></div><button type="button" class="again" id="again" hidden>Draw another random sample</button></div>
+        </div>
+      </div>
+      <!-- 2 Measures board -->
+      <div class="part" data-p="m" hidden>
+        <div class="forms" id="forms" role="group" aria-label="Show the data as">
+          <button type="button" data-f="list" class="on">List</button><button type="button" data-f="table">Table</button><button type="button" data-f="tally">Tally</button><button type="button" data-f="dot">Dot plot</button><button type="button" data-f="bar">Bar graph</button>
+        </div>
+        <p class="dtitle" id="dtitle"></p>
+        <div class="dview dv" id="dview"></div>
+        <div class="strip" id="strip"></div>
+      </div>
+      <!-- 3 Challenge board -->
+      <div class="part" data-p="c" hidden>
+        <div class="forms" id="ctypes" role="group" aria-label="Challenge type">
+          <button type="button" data-t="mean" class="on">Mean is given</button><button type="button" data-t="median">Median is given</button><button type="button" data-t="mode">Mode is given</button><button type="button" data-t="build">Build a data set</button>
+        </div>
+        <p class="dtitle" id="ctitle"></p>
+        <div class="dview dv" id="cview"></div>
+        <div class="steppers" id="steppers" hidden></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <!-- 1 Sampling side -->
+      <div class="part" data-p="s">
+        <section class="card wb-card banner"><p class="tag">1 SAMPLING</p><h2>Plan how to collect the data</h2></section>
+        <section class="card wb-card">
+          <div class="sit"><button type="button" id="sPrev" aria-label="Previous situation">◀</button><b id="sitLbl"></b><button type="button" id="sNext" aria-label="Next situation">▶</button></div>
+          <ol class="steps" id="steps"><li><i>1</i>Question</li><li><i>2</i>Population</li><li><i>3</i>Census or sample</li><li><i>4</i>Method</li><li><i>5</i>Bias</li></ol>
+          <p class="squest" id="squest"></p>
+        </section>
+        <section class="card wb-card stepbody" id="sbody" aria-live="polite"></section>
+        <div class="btns pin">
+          <button type="button" id="sShow">Show me</button>
+          <button type="button" class="wb-btn go" id="sStep">Next step</button>
+        </div>
+      </div>
+      <!-- 2 Measures side -->
+      <div class="part" data-p="m" hidden>
+        <section class="card wb-card banner"><p class="tag">2 MEASURES</p><h2>Find the mean, median, mode and range</h2></section>
+        <section class="card wb-card"><div class="mrows" id="mrows"></div></section>
+        <section class="card wb-card" id="mwork" aria-live="polite"></section>
+        <div class="btns pin">
+          <button type="button" class="wb-btn go" id="mCheck">Check</button>
+          <button type="button" id="mShow">Show me</button>
+          <button type="button" id="mNew">New data</button>
+        </div>
+      </div>
+      <!-- 3 Challenge side -->
+      <div class="part" data-p="c" hidden>
+        <section class="card wb-card banner"><p class="tag">3 CHALLENGE</p><h2 id="cgoal">Work backwards from a measure</h2></section>
+        <section class="card wb-card">
+          <p class="cq" id="cq"></p>
+          <div class="arow" id="carow"><span class="u">? =</span><input class="big-in" id="cans" type="text" inputmode="decimal" autocomplete="off" aria-label="Missing value" data-pad="dec"></div>
+          <div class="cons" id="cons" hidden></div>
+          <p class="fb" id="cfb" aria-live="polite"></p>
+        </section>
+        <section class="card wb-card" id="cwork" aria-live="polite"></section>
+        <div class="btns pin">
+          <button type="button" class="wb-btn go" id="cCheck">Check</button>
+          <button type="button" id="cShow">Show me</button>
+          <button type="button" id="cNew">New question</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.CURLINK = {
+  label: "Grade 7",
+  strand: "Statistics",
+  course: "Mathematics (7–9)",
+  note: "Alberta draft curriculum, June 2026 · Statistics",
+  grades: [
+    { grade: "Grade 7", outcome: "Students interpret sample data.",
+      k: ["A population is a complete set of elements, such as people, animals, objects, or events, that are the focus of a statistical question.",
+          "A population is defined by one or more shared characteristics, such as age, location, time, or type.",
+          "A census is the collection of data from an entire population.",
+          "A sample is a subset of a population.",
+          "A sample can be used in place of a population when a census would be too costly, too time-consuming, or too difficult.",
+          "A representative sample has the same defining characteristics as the population.",
+          "A representative sample can be obtained by using random sampling methods, including simple random sampling and systematic random sampling.",
+          "Numbers used to describe a sample are called statistics, including mean, median, mode, and range.",
+          "The mean describes the centre of a data set by using the sum of the data values divided by the number of data values.",
+          "The median is the middle value, or the mean of the two middle values, in a set of data ordered numerically.",
+          "The range is the difference between the maximum and minimum values of a data set."],
+      u: ["Samples can represent populations.",
+          "Data collected from a sample can be summarized by using statistics."],
+      s: ["Identify the population for a statistical question.",
+          "Justify the use of data from a sample or a census in various situations.",
+          "Describe a representative sample for a population in relation to a statistical question.",
+          "Explain the process for obtaining a representative sample by using a chosen random sampling method.",
+          "Determine mean, median, mode, and range for a set of quantitative data collected from a representative sample.",
+          "Compare statistics from two different samples of the same population.",
+          "Draw conclusions about a population, using statistics from a representative sample."] }
+  ]
+};
+</script>
+<script>
+/* Curricular Link (Shawn 2026-12-01): every tool that aligns to Alberta's Career Education and Financial
+   Literacy (7-9) course shows its grade beside the title and a "Curricular Link" button at the top right.
+   The button opens a bubble with the course's KUSP language for that tool, quoted from the June 2026 draft:
+   Knowledge, Understanding, Skills & Procedures, one block per grade.
+
+   Usage: set window.CURLINK before this script, then add a script tag for curlink.js
+   (build.py inlines it).
+     window.CURLINK = {
+       label: "Grade 7",                         shown as a pill beside the h1
+       strand: "Statistics",                     optional word(s) in the pill, default "Financial Literacy"
+       note: "Alberta draft curriculum ...",     optional line under the course name
+       course: "Career Education and Financial Literacy (7–9)",   optional, this is the default
+       grades: [{ grade: "Grade 7", outcome: "Students ...", k: ["..."], u: ["..."], s: ["..."] }]
+     };
+   The bubble closes with its × button, Escape, or a click outside it. */
+(function () {
+  const C = window.CURLINK;
+  if (!C) return;
+  const css = `
+  .cl-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #1f7a5a; color: #fff;
+    font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+  .cl-pill span { opacity: 0.85; font-weight: 600; }
+  .cl-wrap { position: fixed; top: 5px; right: 20px; z-index: 20; }
+  .cl-btn { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; min-height: 40px; padding: 2px 14px; border-radius: 10px;
+    border: 2px solid #1f7a5a; background: var(--sheet); color: #1f7a5a; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .cl-btn:hover, .cl-btn[aria-expanded="true"] { background: #1f7a5a; color: #fff; }
+  .cl-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+  .cl-pop { position: fixed; z-index: 50; top: 58px; right: 20px; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow: auto;
+    background: #fffaf0; color: #1b2733; border: 3px solid #1f7a5a; border-radius: 16px; padding: 16px 20px 18px;
+    box-shadow: 0 16px 40px rgba(20, 30, 20, 0.3); font-size: 1rem; line-height: 1.4; }
+  .cl-pop[hidden] { display: none; }
+  .cl-pop::before { content: ""; position: absolute; top: -12px; right: 70px; width: 20px; height: 20px; background: #fffaf0;
+    border-left: 3px solid #1f7a5a; border-top: 3px solid #1f7a5a; transform: rotate(45deg); }
+  .cl-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .cl-head > div { flex: 1 1 auto; }
+  .cl-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; flex: 1 1 auto; }
+  .cl-head p { margin: 2px 0 0; color: #6b5a48; font-size: 0.95rem; }
+  .cl-x { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 2px solid #c9b48f; background: #fff; color: #1b2733; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  .cl-g + .cl-g { margin-top: 14px; padding-top: 12px; border-top: 2px dashed #c9b48f; }
+  .cl-g h3 { margin: 0 0 2px; font-family: var(--font-display); font-size: 1.15rem; color: #1f7a5a; }
+  .cl-out { margin: 0 0 10px; font-weight: 700; }
+  .cl-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cl-col { background: #fff; border-radius: 10px; padding: 8px 12px; border-top: 5px solid var(--clc); }
+  .cl-col h4 { margin: 0 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--clc); }
+  .cl-col ul { margin: 0; padding-left: 1.1em; } .cl-col li + li { margin-top: 6px; }
+  .cl-k { --clc: #2f5fd0; } .cl-u { --clc: #7a3fb0; } .cl-s { --clc: #c2571a; }
+  @media (max-width: 700px) { .cl-wrap { position: static; margin-left: auto; } .cl-cols { grid-template-columns: 1fr; } .cl-pop { top: 12px; } .cl-pop::before { display: none; } }`;
+  const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  const header = document.querySelector("header");
+  if (!header) return;
+  const h1 = header.querySelector("h1");
+  if (C.label && h1) {
+    const pill = document.createElement("span");
+    pill.className = "cl-pill";
+    pill.innerHTML = `${esc(C.label)} <span>${esc(C.strand || "Financial Literacy")}</span>`;
+    h1.after(pill);
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "cl-wrap";
+  wrap.innerHTML = `<button type="button" class="cl-btn" aria-expanded="false" aria-controls="clPop">📘 Curricular Link</button>`;
+  (header.closest('.wrap') || document.body).prepend(wrap);
+
+  const pop = document.createElement("div");
+  pop.className = "cl-pop"; pop.id = "clPop"; pop.hidden = true;
+  pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Curricular link");
+  const list = a => (a && a.length) ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<ul><li>—</li></ul>";
+  pop.innerHTML = `<div class="cl-head"><div><h2>${esc(C.course || "Career Education and Financial Literacy (7–9)")}</h2>
+      <p>${esc(C.note || "Alberta draft curriculum, June 2026 · Financial Literacy")}</p></div>
+      <button type="button" class="cl-x" aria-label="Close">×</button></div>` +
+    C.grades.map(g => `<div class="cl-g"><h3>${esc(g.grade)}</h3><p class="cl-out">${esc(g.outcome)}</p>
+      <div class="cl-cols"><div class="cl-col cl-k"><h4>Knowledge</h4>${list(g.k)}</div>
+      <div class="cl-col cl-u"><h4>Understanding</h4>${list(g.u)}</div>
+      <div class="cl-col cl-s"><h4>Skills &amp; Procedures</h4>${list(g.s)}</div></div></div>`).join("");
+  document.body.appendChild(pop);
+
+  const btn = wrap.querySelector(".cl-btn");
+  const show = on => { pop.hidden = !on; btn.setAttribute("aria-expanded", on); if (on) pop.querySelector(".cl-x").focus(); };
+  btn.addEventListener("click", e => { e.stopPropagation(); show(pop.hidden); });
+  pop.querySelector(".cl-x").addEventListener("click", () => { show(false); btn.focus(); });
+  document.addEventListener("click", e => { if (!pop.hidden && !pop.contains(e.target)) show(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) { show(false); btn.focus(); } });
+})();
+</script>
+<script>
+/* Workbench: shared physical pieces for the manipulative tools (Shawn 2026-11-27: "more analog, like a game").
+   One set of pieces so every tool matches: a wooden tray (same wood as the puzzles' game board),
+   a cream paper work mat, and thick glossy plastic algebra tiles and chips.
+   Green positive, red negative with dark stripes (so they still read when printed in black and white).
+
+   Workbench.defs(svg)                       adds the shared gradients, stripes, textures and shadows (once per svg)
+   Workbench.tile(g, {w, h, neg, label, fs}) draws one plastic tile into group g (clears g first); label may end in ²
+   Workbench.chip(g, {cx, cy, r, neg, label, fs}) draws one round counter
+   Workbench.wood(parent, {x, y, w, h, rx}) and Workbench.paper(parent, {...}) draw a tray or a work mat
+   Fixed colours, the same in light and dark mode, like the puzzles. */
+const Workbench = (() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const INK = "#14261b", INK_NEG = "#3a0d0a";
+
+  function defs(svg) {
+    if (svg.querySelector(":scope > defs.wb-defs")) return;
+    const d = el("defs", { class: "wb-defs" });
+    svg.insertBefore(d, svg.firstChild);
+    const grad = (id, stops, x2 = 0, y2 = 1) => {
+      const g = el("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, d);
+      stops.forEach(([o, c, a = 1]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g));
+    };
+    // Plastic: lit from above, a little darker at the bottom edge.
+    grad("wb-pos", [[0, "#6fe09d"], [0.55, "#3fbf74"], [1, "#24924f"]]);
+    grad("wb-neg", [[0, "#ff8f86"], [0.55, "#ec564c"], [1, "#bf2f27"]]);
+    grad("wb-gloss", [[0, "#ffffff", 0.55], [1, "#ffffff", 0]]);
+    grad("wb-shade", [[0, "#000000", 0], [0.6, "#000000", 0], [1, "#000000", 0.18]]);
+    grad("wb-wood", [[0, "#dcab70"], [1, "#b97b43"]]);
+    grad("wb-paper", [[0, "#fffaf0"], [1, "#f6ecd8"]]);
+    grad("wb-brass", [[0, "#f3dc8a"], [0.5, "#d2ab45"], [1, "#9a7b2f"]]);
+    grad("wb-walnut", [[0, "#a86d3a"], [1, "#82512a"]]);
+    // Glass marbles: one shading layer over any colour (light top-left, dark rim).
+    const rg = el("radialGradient", { id: "wb-ball", cx: "38%", cy: "32%", r: "72%" }, d);
+    [[0, "#fff", 0.6], [0.28, "#fff", 0], [0.72, "#000", 0], [1, "#000", 0.42]].forEach(([o, c, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, rg));
+    // Push-pin heads for graph points: glossy blue, lit from the top left.
+    const pin = el("radialGradient", { id: "wb-pin", cx: "35%", cy: "30%", r: "75%" }, d);
+    [[0, "#b9ccff"], [0.35, "#4f7fe8"], [1, "#1a3a8f"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, pin));
+    // Burlap for cloth bags: a woven tan pattern.
+    const bp = el("pattern", { id: "wb-burlap", width: 8, height: 8, patternUnits: "userSpaceOnUse" }, d);
+    el("rect", { width: 8, height: 8, fill: "#d9bd8c" }, bp);
+    el("path", { d: "M0 2H8M0 6H8", stroke: "#b8955c", "stroke-width": 1.6, "stroke-opacity": 0.55 }, bp);
+    el("path", { d: "M2 0V8M6 0V8", stroke: "#f0dcb4", "stroke-width": 1.2, "stroke-opacity": 0.5 }, bp);
+    // Dark stripes on every negative piece (Shawn 2026-10-23, for black-and-white printing).
+    const st = el("pattern", { id: "wb-stripe", width: 14, height: 14, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, d);
+    el("rect", { x: 0, y: 0, width: 5, height: 14, fill: "#5a0f0a", "fill-opacity": 0.28 }, st);
+    // Wood grain and paper fibre come from noise, so no image files are needed.
+    const tex = (id, freq, opacity, tint) => {
+      const f = el("filter", { id, x: 0, y: 0, width: 1, height: 1, "color-interpolation-filters": "sRGB" }, d);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: freq, numOctaves: 3, seed: 7, result: "n" }, f);
+      el("feColorMatrix", { in: "n", type: "matrix", values: `0 0 0 0 ${tint[0]}  0 0 0 0 ${tint[1]}  0 0 0 0 ${tint[2]}  0 0 0 ${opacity} 0`, result: "c" }, f);
+      el("feComposite", { in: "c", in2: "SourceGraphic", operator: "in", result: "t" }, f);
+      const m = el("feMerge", {}, f);
+      el("feMergeNode", { in: "SourceGraphic" }, m);
+      el("feMergeNode", { in: "t" }, m);
+    };
+    tex("wb-grain", "0.006 0.18", 0.55, [0.32, 0.17, 0.05]);
+    tex("wb-fibre", "0.9", 0.12, [0.45, 0.35, 0.2]);
+    // A paper mat or a tray sitting on the wooden frame: the texture plus a soft shadow under it.
+    const sit = (id, from) => {
+      const f = el("filter", { id, x: "-5%", y: "-5%", width: "110%", height: "115%", "color-interpolation-filters": "sRGB" }, d);
+      [...d.querySelector("#" + from).children].forEach(c => f.appendChild(c.cloneNode(true)));
+      const m = f.querySelector("feMerge");
+      el("feDropShadow", { in: "SourceAlpha", dx: 0, dy: 6, stdDeviation: 7, "flood-color": "#2b1606", "flood-opacity": 0.45, result: "s" }, f);
+      f.insertBefore(f.lastChild, m);
+      m.insertBefore(el("feMergeNode", { in: "s" }), m.firstChild);
+    };
+    sit("wb-mat", "wb-fibre");
+    sit("wb-tray", "wb-grain");
+    // Soft shadow under a piece; a bigger one while it is being carried.
+    const sh = (id, dy, blur, a) => {
+      const f = el("filter", { id, x: "-20%", y: "-20%", width: "140%", height: "150%" }, d);
+      el("feDropShadow", { dx: 0, dy, stdDeviation: blur, "flood-color": "#2b1606", "flood-opacity": a }, f);
+    };
+    sh("wb-shadow", 3, 2.5, 0.35);
+    sh("wb-lift", 12, 8, 0.3);
+    sh("wb-sunk", 1, 1.5, 0.25);
+  }
+
+  // A label like "x²" is drawn with a raised 2 (the font's ² glyph reads as a separate character).
+  function text(parent, x, y, label, fs, fill) {
+    const t = el("text", { x, y, "font-size": fs, fill, "text-anchor": "middle", "dominant-baseline": "central", class: "wb-label" }, parent);
+    if (!label.endsWith("²")) { t.textContent = label; return t; }
+    t.textContent = label.slice(0, -1);
+    el("tspan", { dy: "-0.42em", "font-size": "0.62em" }, t).textContent = "2";
+    return t;
+  }
+
+  function tile(g, { w, h, neg, label, fs, color }) {
+    g.replaceChildren();
+    const body = el("g", { class: "wb-body" }, g);
+    const r = Math.min(9, Math.min(w, h) * 0.16), lip = Math.max(3, Math.min(6, Math.min(w, h) * 0.09));
+    // Thick edge (the side of the tile), then the top face, then the shine.
+    if (color) {
+      // Any colour: the edge is the same colour darkened, the face is lit from above.
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: color, class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: "#000", "fill-opacity": 0.3, "pointer-events": "none" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: color }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-shade)", "pointer-events": "none" }, body);
+    } else {
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    }
+    if (neg) el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-stripe)" }, body);
+    el("rect", { x: 3, y: 3, width: w - 6, height: Math.min(h * 0.42, 70), rx: Math.max(2, r - 2), fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("rect", { x: 1, y: 1, width: w - 2, height: h - lip - 2, rx: r, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, w / 2, (h - lip) / 2 + 1, label, fs, neg ? INK_NEG : INK);
+  }
+
+  function chip(g, { cx, cy, r, neg, label, fs }) {
+    const body = el("g", { class: "wb-body" }, g);
+    const lip = Math.max(3, r * 0.12);
+    el("circle", { cx, cy: cy + lip / 2, r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    if (neg) el("circle", { cx, cy: cy - lip / 2, r, fill: "url(#wb-stripe)" }, body);
+    el("ellipse", { cx, cy: cy - lip / 2 - r * 0.42, rx: r * 0.62, ry: r * 0.36, fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r: r - 1, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, cx, cy - lip / 2 + 1, label, fs || r, neg ? INK_NEG : INK);
+  }
+
+  // A glass marble of any colour, centred at 0, 0.
+  function marble(g, { r, color }) {
+    const body = el("g", { class: "wb-body" }, g);
+    el("circle", { r, fill: color }, body);
+    el("circle", { r, fill: "url(#wb-ball)" }, body);
+    el("ellipse", { cx: -r * 0.36, cy: -r * 0.42, rx: r * 0.26, ry: r * 0.17, fill: "#fff", "fill-opacity": 0.85, transform: `rotate(-30 ${-r * 0.36} ${-r * 0.42})` }, body);
+    return body;
+  }
+
+  // A wooden tray with a darker rim, like the puzzles' game board.
+  function wood(parent, { x, y, w, h, rx = 14 }) {
+    const g = el("g", { class: "wb-wood" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-wood)", filter: "url(#wb-grain)" }, g);
+    el("rect", { x: x + 3, y: y + 3, width: w - 6, height: h - 6, rx: rx - 2, fill: "none", stroke: "#7a4a22", "stroke-width": 6 }, g);
+    el("rect", { x: x + 7, y: y + 7, width: w - 14, height: h - 14, rx: rx - 5, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.18, "stroke-width": 2 }, g);
+    return g;
+  }
+
+  // A cream paper work mat with a faint fibre texture.
+  function paper(parent, { x, y, w, h, rx = 10 }) {
+    const g = el("g", { class: "wb-paper" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-paper)", filter: "url(#wb-fibre)" }, g);
+    return g;
+  }
+
+  // One hidden page-wide copy of the defs, so pages that clear and redraw their SVG keep the shared materials.
+  function pageDefs() {
+    if (document.querySelector("svg.wb-page-defs")) return;
+    const s = el("svg", { class: "wb-page-defs", width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;width:0;height:0;overflow:hidden" });
+    document.body.appendChild(s);
+    defs(s);
+  }
+  if (document.body) pageDefs(); else document.addEventListener("DOMContentLoaded", pageDefs);
+
+  return { defs, tile, chip, marble, wood, paper, text, pageDefs };
+})();
+</script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const NS = "http://www.w3.org/2000/svg";
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const sum = a => a.reduce((s, v) => s + v, 0);
+  const fmt = v => { const r = Math.round(v * 100) / 100; const s = Number.isInteger(r) ? String(r) : String(r); const [i, f] = s.split("."); return (i.replace("-", "").length >= 5 ? i.replace(/\B(?=(\d{3})+$)/g, " ") : i) + (f ? "." + f : ""); };
+  const fr = (n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = ms => sleep(reduced ? 0 : ms);
+  const mulberry = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  if (window.Workbench && Workbench.pageDefs) Workbench.pageDefs();
+
+  /* ---------- part switch ---------- */
+  let part = "s";
+  function setPart(p) {
+    part = p;
+    $$("#parts button").forEach(b => b.classList.toggle("on", b.dataset.p === p));
+    $$(".part").forEach(el => el.hidden = el.dataset.p !== p);
+    if (p === "m" && !M.data) newData();
+    if (p === "c" && !C.q) newChallenge();
+  }
+  $$("#parts button").forEach(b => b.addEventListener("click", () => setPart(b.dataset.p)));
+
+  /* =====================================================================
+     1 SAMPLING
+     ===================================================================== */
+  // Each situation: question, population choices [text, right?, why], census or sample, the reason, the method plan,
+  // and a friend's plan to judge. Values for the figures come from gen (num: mean, spread, step) or pYes (yes / no).
+  const SIT = [
+    { icon: "person", n: 24, kind: "yes", yes: "walk", no: "don't walk", pYes: 0.38, unit: "students",
+      q: "How many students in our class walk to school?",
+      pop: [["The 24 students in our class", 1, "Yes. The question is only about our class."],
+            ["All students at our school", 0, "Too big. The question is only about our class."],
+            ["Students who walk to school", 0, "That leaves out students who don't walk. We need the whole class."]],
+      census: true, cwhy: "Only 24 students. Asking everyone is quick and easy." },
+    { icon: "person", n: 100, per: "1 figure = 4 students", kind: "num", unit: "min", gen: [35, 9, 5, 10, 60], scale: 80,
+      q: "How many minutes of homework do students at our school do on a school night?",
+      pop: [["Students at our school", 1, "Yes. Every student at our school, all grades."],
+            ["Grade 7 students at our school", 0, "Too small. The question is about every grade at our school."],
+            ["Students in Canada", 0, "Wrong place. The question is about our school."]],
+      census: false, reason: ["time"], swhy: "400 students is a lot of people to ask. A census would take too long.",
+      method: "srs", plan: "Every student gets a number. A computer picks 10 numbers at random.",
+      friend: { plan: "Ask 10 students who are working in the library after school.", who: "in the library", place: "cluster", gen: [65, 6, 5, 50, 80], rep: false,
+        why: "Students in the library after school likely do more homework than most students." } },
+    { icon: "bulb", n: 100, per: "1 figure = 50 bulbs", kind: "num", unit: "h", gen: [1200, 60, 10, 1050, 1350], scale: 1400,
+      q: "How many hours do the lightbulbs made at our factory today last?",
+      pop: [["Bulbs made at our factory today", 1, "Yes. The type, the place and the time all match."],
+            ["Every bulb our factory has ever made", 0, "Wrong time. The question is about bulbs made today."],
+            ["Bulbs for sale in every store", 0, "Wrong place. The question is about our factory."]],
+      census: false, reason: ["cost"], swhy: "To test a bulb, it burns until it stops working. Testing every bulb leaves nothing to sell.",
+      method: "sys", plan: "A machine pulls every 10th bulb off the line, starting at a random bulb from 1 to 10.",
+      friend: { plan: "Test the first 10 bulbs made this morning, while the machine was still warming up.", who: "first 10 made", place: "first", gen: [930, 50, 10, 820, 1050], rep: false,
+        why: "Bulbs made while the machine warms up are not like the rest of the day's bulbs." } },
+    { icon: "person", n: 12, kind: "yes", yes: "handed in", no: "not yet", pYes: 0.75, unit: "players",
+      q: "Has every player on our basketball team handed in a permission form?",
+      pop: [["The 12 players on our team", 1, "Yes. The question is only about our team."],
+            ["Every basketball player in our league", 0, "Too big. The question is only about our team."],
+            ["Players who handed in a form", 0, "That leaves out the players we need to check."]],
+      census: true, cwhy: "We need an answer for every player, and there are only 12." },
+    { icon: "person", n: 100, per: "1 figure = 550 students", kind: "num", unit: "h", gen: [9, 0.6, 0.5, 7.5, 10.5], scale: 12,
+      q: "How many hours of sleep do Alberta Grade 7 students get on a school night?",
+      pop: [["Grade 7 students in Alberta", 1, "Yes. Age (Grade 7) and place (Alberta) both match."],
+            ["Grade 7 students at our school", 0, "Too small. The question is about all of Alberta."],
+            ["All Alberta students, Grade 1 to 12", 0, "Wrong ages. The question is only about Grade 7."]],
+      census: false, reason: ["time", "cost"], swhy: "About 55 000 students. Asking all of them would take too long and cost too much.",
+      method: "sys", plan: "Use the list of all Alberta Grade 7 students. Start at a random name from 1 to 10, then take every 10th name.",
+      friend: { plan: "Ask the volleyball team at their 6:30 a.m. practice.", who: "volleyball team", place: "scatter", gen: [7.5, 0.4, 0.5, 6.5, 8.5], rep: false,
+        why: "Players at an early practice get up early. They likely sleep less than most Grade 7s." } },
+    { icon: "fish", n: 100, per: "1 figure = 30 trout", kind: "num", unit: "cm", gen: [38, 4, 1, 28, 48], scale: 50,
+      q: "How long are the trout in Maple Lake this summer?",
+      pop: [["Trout in Maple Lake this summer", 1, "Yes. Type, place and time all match."],
+            ["All the fish in Maple Lake", 0, "Wrong type. The question is only about trout."],
+            ["Trout in Maple Lake ten years ago", 0, "Wrong time. The question is about this summer."]],
+      census: false, reason: ["hard"], swhy: "You can't catch every trout in a lake. A census would be too difficult.",
+      method: "srs", plan: "The trout have numbered tags. A computer picks 10 tag numbers at random.",
+      friend: { plan: "Catch trout at 10 spots picked at random all around the lake.", who: "", place: "random", rep: true,
+        why: "Spots picked at random all around the lake give trout like the whole lake." } },
+    { icon: "person", n: 100, per: "1 figure = 10 000 voters", kind: "yes", yes: "yes", no: "no", pYes: 0.42, unit: "voters",
+      q: "Do Calgary voters want the city to pay for a new arena?",
+      pop: [["Adults who can vote in Calgary", 1, "Yes. Age (adults) and place (Calgary) both match."],
+            ["Everyone who lives in Calgary", 0, "Wrong ages. Children can't vote."],
+            ["Voters in all of Alberta", 0, "Too big. The question is about Calgary."]],
+      census: false, reason: ["cost", "time"], swhy: "About a million voters. Asking all of them would cost too much and take too long.",
+      method: "sys", plan: "Take the list of voters. Start at a random voter from 1 to 10, then phone every 10th voter.",
+      friend: { plan: "Ask 10 fans outside a hockey game.", who: "hockey fans", place: "scatter", pYes: 0.92, rep: false,
+        why: "Hockey fans are more likely to want an arena than most voters." } }
+  ];
+  const REASONS = [["cost", "Too costly"], ["time", "Too time-consuming"], ["hard", "Too difficult"]];
+  const STEPN = ["Question", "Population", "Census or sample", "Method", "Bias"];
+
+  const S = { i: 0, step: 0, run: 0 };
+  const crowd = $("#crowd");
+
+  function gaussish(rng) { return (rng() + rng() + rng() + rng() - 2) * 1.7; }
+  function makeVals(sit, seed) {
+    const rng = mulberry(seed);
+    const N = sit.n, F = sit.friend;
+    // the friend's group: the first 10 in order, a cluster, or scattered members
+    let grp = [];
+    if (F && F.place === "first") grp = [...Array(10).keys()];
+    else if (F && F.place === "cluster") { const c0 = 6, r0 = 6; for (let r = r0; r < r0 + 3; r++) for (let c = c0; c < c0 + 4; c++) grp.push(r * 10 + c); }
+    else if (F && F.place === "scatter") { const all = [...Array(N).keys()]; for (let k = 0; k < 14; k++) { const j = Math.floor(rng() * all.length); grp.push(all.splice(j, 1)[0]); } }
+    const g = new Set(grp);
+    const val = (gen, p) => {
+      if (sit.kind === "yes") return rng() < p ? 1 : 0;
+      const [m, sd, st, lo, hi] = gen; let v = Math.round((m + gaussish(rng) * sd) / st) * st; v = Math.min(hi, Math.max(lo, v)); return +v.toFixed(2);
+    };
+    const vals = [];
+    for (let k = 0; k < N; k++) vals.push(g.has(k) && F && !F.rep ? val(F.gen, F.pYes) : val(sit.gen, sit.pYes));
+    if (sit.kind === "yes" && sit.census) { // a believable class: exactly round(p*N) yes
+      const y = Math.round(sit.pYes * N); const idx = [...Array(N).keys()].sort(() => rng() - 0.5);
+      idx.forEach((k, j) => vals[k] = j < y ? 1 : 0);
+    }
+    return { vals, grp };
+  }
+
+  function iconSvg(kind) {
+    if (kind === "bulb") return `<path d="M0 -30 C14 -30 22 -20 22 -9 C22 1 14 6 11 13 L-11 13 C-14 6 -22 1 -22 -9 C-22 -20 -14 -30 0 -30 Z"/><rect x="-9" y="15" width="18" height="11" rx="3"/>`;
+    if (kind === "fish") return `<path d="M-26 0 C-15 -15 10 -16 20 0 C10 16 -15 15 -26 0 Z"/><path d="M16 0 L31 -12 L28 0 L31 12 Z"/><circle class="eye" cx="-15" cy="-3" r="3.2"/>`;
+    return `<circle cx="0" cy="-15" r="11.5"/><path d="M-20 26 C-20 3 -11 -1 0 -1 C11 -1 20 3 20 26 Z"/>`;
+  }
+
+  let G = null; // the drawn grid: {cols, rows, cell, pos(k), toks[]}
+  function drawCrowd() {
+    const sit = SIT[S.i];
+    const N = sit.n, cols = N === 24 ? 6 : N === 12 ? 4 : 10, rows = Math.ceil(N / cols), cell = N > 30 ? 76 : 96;
+    const gw = cols * cell, gh = rows * cell, gut = sit.census ? 0 : 96;
+    const W = gw + 20, H = gh + 20 + gut;
+    const oy = gut + 10;
+    crowd.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    crowd.classList.remove("showidx");
+    let h = `<rect class="fence" id="fence" x="4" y="${oy - 6}" width="${gw + 12}" height="${gh + 12}" rx="22"/>`;
+    for (let k = 0; k < N; k++) {
+      const x = 10 + (k % cols) * cell + cell / 2, y = oy + Math.floor(k / cols) * cell + cell / 2;
+      h += `<g class="tok" id="t${k}" transform="translate(${x} ${y})"><circle class="gring" r="35"/><circle class="ring" r="35"/><circle class="fring" r="35"/>
+        <g class="bump"><g class="ic wb-body">${iconSvg(sit.icon)}</g></g>
+        <text class="idx" x="-37" y="-22">${k + 1}</text>
+        <g class="badge"><rect x="-33" y="8" width="66" height="30" rx="8"/><text y="31"></text></g></g>`;
+    }
+    h += `<g class="gut" id="gut"></g><g id="slips"></g>`;
+    crowd.innerHTML = h;
+    G = { cols, cell, oy, gw, gut, W, H, pos: k => [10 + (k % cols) * cell + cell / 2, oy + Math.floor(k / cols) * cell + cell / 2] };
+  }
+
+  const tok = k => document.getElementById("t" + k);
+  function reveal(k, showv) {
+    const sit = SIT[S.i], t = tok(k), v = S.d.vals[k];
+    t.classList.add("rv", sit.kind === "yes" ? (v ? "yes" : "no") : "num");
+    if (showv && sit.kind === "num") { t.querySelector(".badge text").textContent = fmt(v); t.classList.add("showv"); }
+  }
+  function hit(k) { const t = tok(k); t.classList.remove("hit"); void t.getBBox(); t.classList.add("hit"); }
+
+  function statOf(idxs) {
+    const sit = SIT[S.i], v = idxs.map(k => S.d.vals[k]);
+    if (sit.kind === "yes") { const y = sum(v); return { y, n: v.length, pct: Math.round(100 * y / v.length), w: y / v.length }; }
+    const m = Math.round(sum(v) / v.length * 10) / 10; return { m, w: m / sit.scale };
+  }
+  function statText(st) {
+    const sit = SIT[S.i];
+    if (sit.kind === "yes") return `${st.pct}%<small>${sit.yes}</small>`;
+    return `${fmt(sit.scale >= 100 ? Math.round(st.m) : st.m)}<small>${sit.unit}</small>`;
+  }
+  function addRes(label, color, idxs, before) {
+    const st = statOf(idxs), res = $("#res");
+    const d = document.createElement("div"); d.className = "bi"; d.style.setProperty("--c", color);
+    d.innerHTML = `<div class="bv">${statText(st)}</div><div class="bt"><span></span></div><div class="bl">${label}</div>`;
+    res.insertBefore(d, before || null);
+    requestAnimationFrame(() => requestAnimationFrame(() => d.querySelector(".bt span").style.height = Math.max(1, Math.min(100, st.w * 100)) + "%"));
+    return { st, el: d };
+  }
+  function popLine(w) {
+    const res = $("#res"), bt = res.querySelector(".bt");
+    const ln = document.createElement("div"); ln.className = "popline";
+    ln.style.top = (bt.offsetTop + bt.offsetHeight * (1 - w)) + "px";
+    res.appendChild(ln); setTimeout(() => ln.classList.add("on"), 900);
+  }
+
+  function loadSit(i) {
+    S.i = i; S.step = 0; S.run++; S.ans = {}; S.d = makeVals(SIT[i], 1000 + i * 77 + Math.floor(Math.random() * 1e6));
+    S.random = []; S.friend = []; S.more = 0;
+    const sit = SIT[i];
+    $("#sitLbl").textContent = `Situation ${i + 1} of ${SIT.length}`;
+    $("#sPrev").disabled = i === 0; $("#sNext").disabled = i === SIT.length - 1;
+    $("#squest").textContent = sit.q;
+    $("#popLbl").textContent = ""; $("#popLbl").classList.remove("on");
+    $("#perLbl").textContent = sit.per || "";
+    $("#legend").innerHTML = "";
+    $("#res").innerHTML = ""; $("#again").hidden = true; $("#again").disabled = false;
+    drawCrowd();
+    renderStep();
+  }
+
+  function setLegend(extra) {
+    const sit = SIT[S.i];
+    let h = sit.kind === "yes" ? `<span style="--c:#1f9a68">${sit.yes}</span><span style="--c:#8b95a5">${sit.no}</span>` : "";
+    if (extra) h += extra;
+    $("#legend").innerHTML = h;
+  }
+
+  function renderSteps() {
+    const sit = SIT[S.i];
+    $$("#steps li").forEach((li, k) => {
+      li.className = k < S.step ? "done" : k === S.step ? "now" : "";
+      if (sit.census && k >= 3) li.className = "skip";
+    });
+  }
+
+  function choiceBtns(opts, cls, onPick) {
+    const wrap = document.createElement("div"); wrap.className = "choices " + (cls || "");
+    opts.forEach(([key, text]) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.dataset.k = key;
+      b.addEventListener("click", () => onPick(key, b, wrap));
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+  function lockRight(wrap, key) { wrap.querySelectorAll("button").forEach(b => { b.disabled = true; if (b.dataset.k === key) { b.classList.remove("no"); b.classList.add("ok"); } }); }
+  function fbEl() { const p = document.createElement("p"); p.className = "fb"; return p; }
+  function say(fb, ok, text) { fb.className = "fb " + (ok ? "ok" : "no"); fb.textContent = text; }
+
+  let showMe = null; // what Show me does on this step
+  function setNext(on, label) { $("#sStep").disabled = !on; $("#sStep").textContent = label || "Next step"; }
+
+  function renderStep() {
+    const sit = SIT[S.i], body = $("#sbody"), run = S.run;
+    renderSteps(); body.innerHTML = ""; showMe = null; $("#sShow").disabled = false;
+    const last = S.i === SIT.length - 1;
+    if (S.step === 0) {
+      body.innerHTML = `<p class="prompt">Read the question. Who or what is it about?</p><p style="margin:0;font-size:1.1rem">Each figure on the board is part of the group the question is about.</p>`;
+      $("#sShow").disabled = true; setNext(true);
+      return;
+    }
+    if (S.step === 1) {
+      body.innerHTML = `<p class="prompt">Pick the population: the whole group the question is about.</p>`;
+      const fb = fbEl();
+      const opts = shuffle(sit.pop.map((p, k) => [String(k), p[0]]));
+      const right = String(sit.pop.findIndex(p => p[1]));
+      const w = choiceBtns(opts, "", (key, b, wrap) => {
+        const p = sit.pop[+key];
+        if (p[1]) { lockRight(wrap, key); say(fb, true, p[2]); popOn(); setNext(true); }
+        else { b.classList.add("no"); say(fb, false, p[2]); }
+      });
+      body.append(w, fb); setNext(false);
+      showMe = () => w.querySelector(`[data-k="${right}"]`).click();
+      return;
+    }
+    if (S.step === 2) {
+      body.innerHTML = `<p class="prompt">Census or sample?</p>`;
+      const fb = fbEl();
+      const right = sit.census ? "c" : "s";
+      const w = choiceBtns([["c", "Census: ask every one"], ["s", "Sample: ask some"]], "two", (key, b, wrap) => {
+        if (key === right) {
+          lockRight(wrap, key);
+          if (sit.census) { say(fb, true, sit.cwhy); censusReveal(run); }
+          else { say(fb, true, "Yes, a sample. Why not a census?"); askReason(); }
+        } else { b.classList.add("no"); say(fb, false, sit.census ? sit.cwhy.replace(/^/, "Not this time. ") : sit.swhy); }
+      });
+      body.append(w, fb); setNext(false);
+      let w2 = null, fb2 = null;
+      function askReason() {
+        w2 = choiceBtns(REASONS, "three", (key, b, wrap) => {
+          if (sit.reason.includes(key)) {
+            wrap.querySelectorAll("button").forEach(x => { x.disabled = true; if (sit.reason.includes(x.dataset.k)) { x.classList.remove("no"); x.classList.add("ok"); } });
+            say(fb2, true, sit.swhy); setNext(true);
+          } else { b.classList.add("no"); say(fb2, false, "Think again. " + sit.swhy.split(".")[0] + "."); }
+        });
+        fb2 = fbEl(); body.append(w2, fb2);
+      }
+      showMe = () => {
+        const a = w.querySelector(`[data-k="${right}"]`); if (!a.disabled) a.click();
+        if (w2) { const r = w2.querySelector(`[data-k="${sit.reason[0]}"]`); if (!r.disabled) r.click(); }
+      };
+      return;
+    }
+    if (S.step === 3) {
+      body.innerHTML = `<div class="plan"><b>The plan</b>${sit.plan}</div><p class="prompt">What kind of random sample is this?</p>`;
+      const fb = fbEl();
+      const right = sit.method;
+      const w = choiceBtns([["srs", "Simple random"], ["sys", "Systematic random"]], "two", (key, b, wrap) => {
+        if (key === right) {
+          lockRight(wrap, key);
+          say(fb, true, right === "srs" ? "Simple random: every one has the same chance, like names drawn from a hat." : "Systematic random: a random start, then every 10th one.");
+          setNext(false); $("#sShow").disabled = true;
+          runMethod(right, run).then(() => { if (run === S.run) setNext(true); });
+        } else { b.classList.add("no"); say(fb, false, right === "srs" ? "Look again. There is no every-10th pattern. Numbers are picked at random." : "Look again. After a random start, it takes every 10th one."); }
+      });
+      body.append(w, fb); setNext(false);
+      showMe = () => w.querySelector(`[data-k="${right}"]`).click();
+      return;
+    }
+    if (S.step === 4) {
+      const F = sit.friend;
+      body.innerHTML = `<div class="plan friend"><b>A friend's plan</b>${F.plan}</div><p class="prompt">Is this sample representative of the population?</p>`;
+      const fb = fbEl();
+      const right = F.rep ? "y" : "n";
+      const w = choiceBtns([["y", "Yes, it is fair"], ["n", "No, it is biased"]], "two", (key, b, wrap) => {
+        if (key === right) {
+          lockRight(wrap, key);
+          say(fb, true, (F.rep ? "Yes. " : "No. ") + F.why);
+          setNext(false); $("#sShow").disabled = true;
+          runFriend(run).then(() => { if (run === S.run) setNext(!last, last ? "Last situation" : "Next situation"); });
+        } else { b.classList.add("no"); say(fb, false, F.rep ? "Look again. The spots are random and spread over the whole lake." : "Look again. Is this group like the whole population?"); }
+      });
+      body.append(w, fb); setNext(false);
+      showMe = () => w.querySelector(`[data-k="${right}"]`).click();
+    }
+  }
+
+  function popOn() {
+    const sit = SIT[S.i];
+    $("#fence").classList.add("on");
+    const p = sit.pop.find(x => x[1])[0];
+    $("#popLbl").textContent = "Population: " + p; $("#popLbl").classList.add("on");
+  }
+
+  async function censusReveal(run) {
+    const sit = SIT[S.i]; setNext(false); $("#sShow").disabled = true;
+    setLegend();
+    for (let k = 0; k < sit.n; k++) { if (run !== S.run) return; reveal(k); hit(k); await wait(70); }
+    const y = sum(S.d.vals);
+    $("#res").innerHTML = `<div class="big-out"><b>Census result</b><span>${y}</span>of ${sit.n} ${sit.unit}<br>${sit.yes}</div>`;
+    const last = S.i === SIT.length - 1;
+    setNext(!last, last ? "Last situation" : "Next situation");
+  }
+
+  async function runMethod(m, run) {
+    const sit = SIT[S.i], N = sit.n, gut = $("#gut");
+    setLegend(`<span style="--c:transparent;--b:var(--gold)">random sample</span>`);
+    let picks;
+    if (m === "sys") {
+      crowd.classList.add("showidx");
+      const st = ri(1, 10);
+      picks = []; for (let k = st - 1; k < N; k += 10) picks.push(k);
+      gut.innerHTML = `<rect x="10" y="12" width="150" height="70" rx="14" fill="#fff" stroke="#c9b48f" stroke-width="3"/><text class="gt" x="85" y="40">start</text><text x="85" y="74" text-anchor="middle" font-size="34" id="gst"></text><text class="gt" x="176" y="56" style="text-anchor:start">then +10:</text><g id="glist"></g>`;
+      await wait(500);
+      // the start number rolls, then lands
+      for (let r = 0; r < 8; r++) { if (run !== S.run) return; $("#gst").textContent = ri(1, 10); await wait(70); }
+      $("#gst").textContent = st;
+      await wait(350);
+      for (let j = 0; j < picks.length; j++) {
+        if (run !== S.run) return;
+        const k = picks[j]; tok(k).classList.add("pk"); reveal(k, true); hit(k);
+        const gl = $("#glist"); const t = document.createElementNS(NS, "text");
+        t.setAttribute("x", 300 + j * 50); t.setAttribute("y", 58); t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "26"); t.textContent = k + 1; gl.appendChild(t);
+        await wait(380);
+      }
+    } else {
+      picks = shuffle([...Array(N).keys()]).slice(0, 10);
+      const hx = G.gw - 60, hy = 50;
+      gut.innerHTML = `<g transform="translate(${hx} ${hy}) scale(0.62)"><ellipse cx="0" cy="34" rx="56" ry="13" fill="#2a2f38"/><path d="M-36 34 L-30 -34 L30 -34 L36 34 Z" fill="#3a4050"/><rect x="-33" y="10" width="66" height="10" fill="#a3263c"/><ellipse cx="0" cy="-34" rx="30" ry="8" fill="#1b1f26"/></g><text class="gt" x="${hx - 50}" y="${hy + 8}" style="text-anchor:end">numbers drawn from a hat</text>`;
+      await wait(400);
+      for (const k of picks) {
+        if (run !== S.run) return;
+        const [x, y] = G.pos(k);
+        const s = document.createElementNS(NS, "g"); s.setAttribute("class", "slip");
+        s.innerHTML = `<rect x="-24" y="-14" width="48" height="28" rx="4"/><text y="7">${k + 1}</text>`;
+        s.style.transform = `translate(${hx}px, ${hy - 20}px)`;
+        $("#slips").appendChild(s);
+        await wait(40);
+        s.style.transform = `translate(${x}px, ${y - 30}px)`;
+        await wait(560);
+        s.style.opacity = "0";
+        tok(k).classList.add("pk"); reveal(k, true); hit(k);
+        setTimeout(() => s.remove(), 400);
+        await wait(140);
+      }
+    }
+    S.random = picks;
+    addRes("Random sample", "var(--gold)", picks);
+  }
+
+  async function runFriend(run) {
+    const sit = SIT[S.i], F = sit.friend, N = sit.n;
+    let picks;
+    if (F.rep) picks = shuffle([...Array(N).keys()].filter(k => !S.random.includes(k))).slice(0, 10);
+    else {
+      S.d.grp.forEach(k => tok(k).classList.add("grp"));
+      setLegend(`<span style="--c:transparent;--b:var(--gold)">random sample</span><span style="--c:transparent;--b:var(--orange)">${F.who}</span>`);
+      await wait(700);
+      picks = F.place === "first" ? S.d.grp.slice(0, 10) : shuffle(S.d.grp).slice(0, 10);
+    }
+    if (F.rep) setLegend(`<span style="--c:transparent;--b:var(--gold)">random sample</span><span style="--c:transparent;--b:var(--orange)">friend's sample</span>`);
+    for (const k of picks) { if (run !== S.run) return; tok(k).classList.add("pkf"); reveal(k, true); hit(k); await wait(220); }
+    S.friend = picks;
+    addRes("Friend's sample", "var(--orange)", picks);
+    await wait(700);
+    // the whole population: every figure turns over, the true answer appears
+    const all = [...Array(N).keys()];
+    for (let r = 0; r < 10; r++) { if (run !== S.run) return; all.slice(r * 10, r * 10 + 10).forEach(k => reveal(k)); await wait(60); }
+    const whole = addRes("Whole population", "#1b2733", all);
+    popLine(whole.st.w);
+    S.newEl = null;
+    $("#again").hidden = false;
+  }
+  $("#again").addEventListener("click", () => {
+    if (S.more >= 5 || !S.d) return;
+    S.more++;
+    const all = [...Array(SIT[S.i].n).keys()], p2 = shuffle(all).slice(0, 10);
+    $$(".tok.pk").forEach(t => t.classList.remove("pk"));
+    p2.forEach(k => { tok(k).classList.add("pk"); hit(k); });
+    if (S.newEl) S.newEl.remove();
+    const whole = $("#res .bi:nth-child(3)");
+    S.newEl = addRes("New random sample", "var(--gold)", p2, whole).el;
+    if (S.more >= 5) $("#again").disabled = true;
+  });
+
+  $("#sStep").addEventListener("click", () => {
+    const sit = SIT[S.i];
+    const doneSit = (sit.census && S.step === 2) || S.step === 4;
+    if (doneSit) { if (S.i < SIT.length - 1) loadSit(S.i + 1); return; }
+    S.step++; renderStep();
+  });
+  $("#sShow").addEventListener("click", () => { if (showMe) showMe(); });
+  $("#sPrev").addEventListener("click", () => S.i > 0 && loadSit(S.i - 1));
+  $("#sNext").addEventListener("click", () => S.i < SIT.length - 1 && loadSit(S.i + 1));
+
+  /* =====================================================================
+     2 MEASURES
+     ===================================================================== */
+  const MCTX = [
+    { t: "Goals scored in each game", lo: 0, hi: 7 }, { t: "Pets at home for each student", lo: 0, hi: 5 },
+    { t: "Books each student read this month", lo: 1, hi: 9 }, { t: "Quiz marks out of 10", lo: 3, hi: 10 },
+    { t: "Hours of sleep last night", lo: 6, hi: 11 }, { t: "Minutes to walk to school", lo: 6, hi: 18 },
+    { t: "Siblings each student has", lo: 0, hi: 5 }, { t: "Baskets made out of 10 shots", lo: 2, hi: 10 }
+  ];
+  const MEAS = [["mean", "Mean", "var(--mean)"], ["median", "Median", "var(--median)"], ["mode", "Mode", "var(--mode)"], ["range", "Range", "var(--range)"]];
+  const M = { form: "list", data: null, sel: "mean", help: null };
+
+  function stats(v) {
+    const s = v.slice().sort((a, b) => a - b), n = v.length, t = sum(v);
+    const med = n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+    const cnt = {}; v.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+    const top = Math.max(...Object.values(cnt)); const modes = Object.keys(cnt).filter(k => cnt[k] === top).map(Number);
+    return { s, n, t, mean: t / n, median: med, modes, top, cnt, min: s[0], max: s[n - 1], range: s[n - 1] - s[0] };
+  }
+  function hasOutlier(s) {
+    const n = s.length, h = Math.floor(n / 2);
+    const mid = a => a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
+    const q1 = mid(s.slice(0, h)), q3 = mid(s.slice(n % 2 ? h + 1 : h)), iqr = q3 - q1;
+    return s[0] < q1 - 1.5 * iqr || s[n - 1] > q3 + 1.5 * iqr;
+  }
+  function genSet(ctx, form) {
+    for (let tries = 0; tries < 4000; tries++) {
+      const n = form === "list" ? ri(7, 11) : ri(9, 15);
+      const span = ctx.hi - ctx.lo, c = ctx.lo + span * (0.3 + Math.random() * 0.4);
+      const v = [];
+      for (let k = 0; k < n; k++) { let x = Math.round(c + (Math.random() + Math.random() + Math.random() - 1.5) * span * 0.55); x = Math.max(ctx.lo, Math.min(ctx.hi, x)); v.push(x); }
+      const st = stats(v);
+      if (st.modes.length !== 1 || st.top < 2) continue;
+      if ((st.t * 10) % n !== 0) continue;
+      if (st.range < 3 || hasOutlier(st.s)) continue;
+      return v;
+    }
+    return [3, 4, 4, 5, 6, 6, 6, 7, 8, 9];
+  }
+
+  function newData() {
+    const ctx = pick(MCTX.filter(c => c !== (M.data && M.data.ctx)));
+    M.data = { ctx, v: genSet(ctx, M.form) }; M.data.st = stats(M.data.v);
+    M.help = null; M.shown = {};
+    $("#dtitle").textContent = ctx.t;
+    renderRows(); drawData(); clearStrip(); $("#mwork").innerHTML = `<p class="label">Work</p><p style="margin:0;font-size:1.05rem;color:#6b5a48">Stuck? Press Help beside a measure.</p>`;
+  }
+
+  function renderRows() {
+    $("#mrows").innerHTML = MEAS.map(([k, name, c]) => `<button type="button" class="mtag${M.sel === k ? " sel" : ""}" data-k="${k}" style="--c:${c}">${name}</button>
+      <input class="min" id="in-${k}" type="text" inputmode="decimal" autocomplete="off" aria-label="${name}" data-pad="dec">
+      <span class="mark" id="mk-${k}"></span>
+      <button type="button" class="help" data-k="${k}" style="--c:${c}">Help</button>`).join("");
+    $$("#mrows .mtag").forEach(b => b.addEventListener("click", () => { selMeasure(b.dataset.k); $("#in-" + b.dataset.k).focus(); }));
+    $$("#mrows .help").forEach(b => b.addEventListener("click", () => { selMeasure(b.dataset.k); toggleHelp(b.dataset.k); }));
+    MEAS.forEach(([k]) => { const i = $("#in-" + k); i.addEventListener("focus", () => selMeasure(k)); i.addEventListener("keydown", e => { if (e.key === "Enter") checkMeasures(); }); i.addEventListener("input", () => { i.classList.remove("ok", "bad"); $("#mk-" + k).textContent = ""; }); });
+  }
+  function selMeasure(k) { M.sel = k; $$("#mrows .mtag").forEach(b => b.classList.toggle("sel", b.dataset.k === k)); }
+
+  // ---- drawing the data in its form ----
+  function drawData() {
+    const { v, st, ctx } = M.data, view = $("#dview"), f = M.form;
+    const vals = Object.keys(st.cnt).map(Number).sort((a, b) => a - b);
+    if (f === "list") {
+      view.innerHTML = `<div class="nchips">${v.map((x, k) => `<span class="nchip" data-v="${x}" style="animation-delay:${k * 40}ms">${x}</span>`).join("")}</div>`;
+    } else if (f === "table" || f === "tally") {
+      const rows = vals.map(x => `<tr data-v="${x}"><td>${x}</td><td>${f === "table" ? st.cnt[x] : tallySvg(st.cnt[x])}</td></tr>`).join("");
+      view.innerHTML = `<table class="ft"><thead><tr><th>Value</th><th>${f === "table" ? "Frequency" : "Tally"}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    } else {
+      const lo = ctx.lo, hi = ctx.hi, nv = hi - lo + 1, top = Math.max(st.top, 4);
+      const W = 900, H = 470, L = 70, R = 30, T = 24, B = 70, cw = (W - L - R) / nv, ch = (H - T - B) / (f === "bar" ? top : Math.max(top, 6));
+      let h = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${f === "bar" ? "Bar graph" : "Dot plot"}">`;
+      if (f === "bar") {
+        for (let y = 0; y <= top; y++) { const yy = H - B - y * ch; h += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#e1d3b5" stroke-width="2"/><text x="${L - 14}" y="${yy + 7}" text-anchor="end" font-family="var(--font-num)" font-weight="700" font-size="20" fill="#6b5a48">${y}</text>`; }
+        h += `<text transform="translate(18 ${(H - B + T) / 2}) rotate(-90)" text-anchor="middle" font-size="19" font-weight="700" fill="#6b5a48">Frequency</text>`;
+      }
+      h += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#1b2733" stroke-width="3"/>`;
+      for (let x = lo; x <= hi; x++) {
+        const cx = L + (x - lo + 0.5) * cw, c = st.cnt[x] || 0;
+        h += `<g data-v="${x}">`;
+        if (f === "bar" && c) h += `<rect class="bod" x="${cx - cw * 0.34}" y="${H - B - c * ch}" width="${cw * 0.68}" height="${c * ch}" rx="4" fill="url(#mgrad)" stroke="#1d3f94" stroke-width="2" style="transform-origin:${cx}px ${H - B}px;animation:grow .6s ${x * 0.04}s cubic-bezier(.3,.8,.3,1) both"/>`;
+        if (f === "dot") { const r = Math.min(cw * 0.36, ch * 0.42, 20); for (let k = 0; k < c; k++) h += `<circle class="bod" cx="${cx}" cy="${H - B - r - 6 - k * (2 * r + 6)}" r="${r}" fill="url(#mgrad)" stroke="#1d3f94" stroke-width="2" style="animation:pop .35s ${(x - lo) * 0.05 + k * 0.04}s both"/>`; }
+        h += `<line x1="${cx}" x2="${cx}" y1="${H - B}" y2="${H - B + 10}" stroke="#1b2733" stroke-width="3"/><text class="lab" x="${cx}" y="${H - B + 38}" text-anchor="middle" font-family="var(--font-num)" font-weight="700" font-size="26" fill="#1b2733">${x}</text></g>`;
+      }
+      h += `<defs><linearGradient id="mgrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6f95ee"/><stop offset="1" stop-color="#2f5fd0"/></linearGradient></defs></svg>`;
+      view.innerHTML = h;
+    }
+    applyHelp();
+  }
+  function tallySvg(c) {
+    let out = "", left = c;
+    while (left > 0) {
+      const k = Math.min(5, left); left -= k;
+      let g = `<svg viewBox="0 0 ${k === 5 ? 46 : k * 9 + 4} 30" style="width:${k === 5 ? 46 : k * 9 + 4}px">`;
+      for (let j = 0; j < Math.min(k, 4); j++) g += `<line x1="${5 + j * 9}" x2="${5 + j * 9}" y1="3" y2="27" stroke="#1b2733" stroke-width="3" stroke-linecap="round"/>`;
+      if (k === 5) g += `<line x1="1" x2="40" y1="24" y2="6" stroke="#1b2733" stroke-width="3" stroke-linecap="round"/>`;
+      out += g + "</svg>";
+    }
+    return `<span class="tally">${out}</span>`;
+  }
+
+  // ---- Help: highlight one measure on the board and in the ordered strip ----
+  function toggleHelp(k) { M.help = M.help === k ? null : k; applyHelp(); buildStrip(); $$("#mrows .help").forEach(b => b.classList.toggle("on", b.dataset.k === M.help)); }
+  function applyHelp() {
+    const view = $("#dview"); $$("#dview [data-v]").forEach(el => el.classList.remove("hl"));
+    if (!M.help || !M.data) return;
+    const st = M.data.st, c = MEAS.find(m => m[0] === M.help)[2];
+    view.style.setProperty("--hc", c);
+    let on = [];
+    if (M.help === "mean") on = Object.keys(st.cnt).map(Number);
+    if (M.help === "mode") on = st.modes;
+    if (M.help === "range") on = [st.min, st.max];
+    if (M.help === "median") on = st.n % 2 ? [st.median] : [st.s[st.n / 2 - 1], st.s[st.n / 2]];
+    $$("#dview [data-v]").forEach(el => { if (on.includes(+el.dataset.v)) el.classList.add("hl"); });
+  }
+  function clearStrip() { $("#strip").innerHTML = ""; }
+  function buildStrip() {
+    const strip = $("#strip"); strip.innerHTML = "";
+    if (!M.help) return;
+    const { v, st } = M.data, c = MEAS.find(m => m[0] === M.help)[2];
+    strip.style.setProperty("--hc", c); strip.classList.toggle("many", v.length > 12);
+    // chips in the data's own order, then they slide into order from least to greatest
+    const order = v.map((x, k) => ({ x, k })).sort((a, b) => a.x - b.x || a.k - b.k);
+    const listOrder = M.form === "list";
+    order.forEach((o, j) => { const d = document.createElement("span"); d.className = "sc"; d.textContent = o.x; d.dataset.j = j; d.dataset.k = listOrder ? o.k : j; strip.appendChild(d); });
+    const cap = document.createElement("div"); cap.className = "cap"; strip.appendChild(cap);
+    const chips = $$("#strip .sc");
+    if (listOrder && chips.length > 1) {
+      const step = chips[1].offsetLeft - chips[0].offsetLeft, row0 = chips[0].offsetTop;
+      const same = chips.every(ch => ch.offsetTop === row0);
+      if (same) { chips.forEach(ch => { ch.style.transition = "none"; ch.style.transform = `translateX(${(+ch.dataset.k - +ch.dataset.j) * step}px)`; }); void strip.offsetWidth; chips.forEach(ch => { ch.style.transition = ""; ch.style.transform = ""; }); }
+    }
+    const n = st.n;
+    setTimeout(() => {
+      if (M.help === "mean") { chips.forEach(ch => ch.classList.add("on")); cap.textContent = `Add all ${n} values: ${fmt(st.t)}. Then share it over ${n}.`; }
+      if (M.help === "median") {
+        const mids = n % 2 ? [(n - 1) / 2] : [n / 2 - 1, n / 2];
+        chips.forEach((ch, j) => ch.classList.add(mids.includes(j) ? "on" : "dim"));
+        cap.textContent = n % 2 ? `In order. ${n} values: the middle one is number ${(n + 1) / 2}.` : `In order. ${n} values: two in the middle. Find their mean.`;
+      }
+      if (M.help === "mode") { chips.forEach(ch => ch.classList.add(st.modes.includes(+ch.textContent) ? "on" : "dim")); cap.textContent = "Which value shows up the most?"; }
+      if (M.help === "range") {
+        chips.forEach((ch, j) => { ch.classList.add(j === 0 || j === n - 1 ? "on" : "dim"); });
+        chips[0].innerHTML += "<small>min</small>"; chips[n - 1].innerHTML += "<small>max</small>";
+        cap.textContent = "Biggest take away smallest.";
+      }
+    }, listOrder ? 750 : 150);
+  }
+
+  // ---- Check and Show me ----
+  const num = s => { const t = String(s).trim().replace(/\s/g, ""); if (!/^-?\d*\.?\d+$/.test(t)) return NaN; return parseFloat(t); };
+  function truth(k) { const st = M.data.st; return k === "mean" ? st.mean : k === "median" ? st.median : k === "mode" ? st.modes[0] : st.range; }
+  function checkMeasures() {
+    let any = false;
+    MEAS.forEach(([k, name]) => {
+      const i = $("#in-" + k), mk = $("#mk-" + k), a = num(i.value);
+      if (i.value.trim() === "") { mk.textContent = ""; i.classList.remove("ok", "bad"); return; }
+      any = true;
+      const ok = Math.abs(a - truth(k)) < 0.051;
+      i.classList.toggle("ok", ok); i.classList.toggle("bad", !ok); mk.className = "mark " + (ok ? "ok" : "no"); mk.textContent = ok ? "✓" : "✗";
+    });
+    if (!any) $("#in-" + M.sel).focus();
+  }
+  function workMeasure(k) {
+    const { v, st } = M.data, f = M.form, name = MEAS.find(m => m[0] === k)[1], c = MEAS.find(m => m[0] === k)[2];
+    const row = (l, x, n, cls) => `<div class="l">${l}</div><div class="e">${l === "" && !x ? "" : "="}</div><div class="x ${cls || ""}">${x}</div><div class="n">${n}</div>`;
+    let h = "";
+    if (k === "mean") {
+      const vals = Object.keys(st.cnt).map(Number).sort((a, b) => a - b);
+      const top = f === "list" ? v.join(" + ") : vals.map(x => st.cnt[x] > 1 ? `${x} × ${st.cnt[x]}` : x).join(" + ");
+      h = row("Mean", fr("sum of values", "number of values"), "Formula", "sm") + row("", fr(top, st.n), "Substitute", "sm") + row("", fr(fmt(st.t), st.n), "Add") + row("", fmt(st.mean), "Divide");
+    }
+    if (k === "median") {
+      const n = st.n;
+      h = row("Order", st.s.join(", "), "Least to greatest", "sm");
+      if (n % 2) h += row("Median", st.median, `Middle (number ${(n + 1) / 2})`);
+      else { const a = st.s[n / 2 - 1], b = st.s[n / 2]; h += row("Median", fr(`${a} + ${b}`, 2), "Mean of the 2 middle") + row("", fr(a + b, 2), "Add") + row("", fmt(st.median), "Divide"); }
+    }
+    if (k === "mode") {
+      const vals = Object.keys(st.cnt).map(Number).sort((a, b) => a - b);
+      h = row("Count", vals.map(x => `${x}:${st.cnt[x]}`).join("  "), "How many of each", "sm") + row("Mode", st.modes[0], `Most often (${st.top} times)`);
+    }
+    if (k === "range") h = row("Range", "max − min", "Formula") + row("", `${st.max} − ${st.min}`, "Substitute") + row("", st.range, "Subtract");
+    $("#mwork").innerHTML = `<p class="worktitle" style="--c:${c}">${name}</p><div class="work">${h}</div>`;
+  }
+  $("#mCheck").addEventListener("click", checkMeasures);
+  $("#mShow").addEventListener("click", () => { workMeasure(M.sel); const i = $("#in-" + M.sel); i.value = fmt(truth(M.sel)); i.classList.remove("bad"); i.classList.add("ok"); const mk = $("#mk-" + M.sel); mk.className = "mark ok"; mk.textContent = "✓"; if (M.help !== M.sel) toggleHelp(M.sel); });
+  $("#mNew").addEventListener("click", newData);
+  $$("#forms button").forEach(b => b.addEventListener("click", () => {
+    M.form = b.dataset.f; $$("#forms button").forEach(x => x.classList.toggle("on", x === b));
+    // a list stays short; graphs and tables get a new, longer set
+    newData();
+  }));
+
+  /* =====================================================================
+     3 CHALLENGE
+     ===================================================================== */
+  const C = { type: "mean", q: null };
+  const CNAMES = { mean: "Missing value: the mean is given", median: "Missing value: the median is given", mode: "Missing value: the mode is given", build: "Build a data set that fits" };
+  function newChallenge() {
+    const t = C.type; C.q = null; C.shown = false;
+    $("#cans").value = ""; $("#cans").classList.remove("ok", "bad"); $("#cfb").textContent = ""; $("#cfb").className = "fb";
+    $("#cwork").innerHTML = `<p class="label">Work</p>`;
+    $("#cgoal").textContent = t === "build" ? "Build a data set that fits" : "Find the missing value";
+    $("#carow").hidden = t === "build"; $("#cons").hidden = t !== "build"; $("#steppers").hidden = t !== "build";
+    $("#cwork").hidden = true;
+    if (t === "mean") {
+      let n, m, known, miss;
+      do { n = ri(4, 6); m = ri(4, 12); known = []; for (let k = 0; k < n - 1; k++) known.push(Math.max(1, m + ri(-4, 4))); miss = m * n - sum(known); } while (miss < 1 || miss > 18 || Math.abs(miss - m) > 6);
+      const pos = ri(0, n - 1); const v = known.slice(); v.splice(pos, 0, null);
+      C.q = { t, v, m, n, miss, known };
+      $("#ctitle").textContent = `Points scored in ${n} games`;
+      $("#cq").innerHTML = `The mean of these <b>${n}</b> scores is <b>${m}</b>. What is the missing score?`;
+      drawMeanBars(false);
+    } else if (t === "median") {
+      let s, n, idx, miss, med;
+      do {
+        n = pick([5, 6, 6, 8, 8, 7]); s = []; let x = ri(1, 6); for (let k = 0; k < n; k++) { x += ri(0, 3); s.push(x); }
+        const mids = n % 2 ? [(n - 1) / 2] : [n / 2 - 1, n / 2]; idx = pick(mids); miss = s[idx];
+        med = n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+      } while (n % 2 === 0 && s[n / 2 - 1] === s[n / 2]);
+      C.q = { t, s, n, idx, miss, med };
+      $("#ctitle").textContent = "In order from least to greatest";
+      $("#cq").innerHTML = `These <b>${n}</b> values are in order. The median is <b>${fmt(med)}</b>. What is the missing value?`;
+      $("#cview").innerHTML = `<div class="nchips">${s.map((x, k) => `<span class="nchip${k === idx ? " q" : ""}" style="animation-delay:${k * 50}ms">${k === idx ? "?" : x}</span>`).join("")}</div>`;
+    } else if (t === "mode") {
+      let a, b, rest, n;
+      do { a = ri(2, 12); b = ri(2, 12); n = pick([6, 7, 8]); rest = []; while (rest.length < n - 5) { const r = ri(1, 14); if (r !== a && r !== b && !rest.includes(r)) rest.push(r); } } while (a === b);
+      const v = shuffle([a, a, b, b, ...rest]); v.splice(ri(0, v.length), 0, null);
+      C.q = { t, v, a, b, miss: a };
+      $("#ctitle").textContent = "Goals scored in each game";
+      $("#cq").innerHTML = `The mode of these <b>${v.length}</b> values is <b>${a}</b>. What is the missing value?`;
+      $("#cview").innerHTML = `<div class="nchips">${v.map((x, k) => `<span class="nchip${x === null ? " q" : ""}" data-v="${x}" style="animation-delay:${k * 50}ms">${x === null ? "?" : x}</span>`).join("")}</div>`;
+    } else {
+      // a hidden answer, then 2 or 3 of its measures as the targets
+      let h, st, keys;
+      const sets = [["mean"], ["median", "range"], ["mean", "mode"], ["mean", "median"], ["mean", "median", "mode"], ["median", "mode", "range"], ["mean", "median", "mode", "range"]];
+      do { h = []; for (let k = 0; k < 5; k++) h.push(ri(1, 10)); st = stats(h); keys = pick(sets); } while ((keys.includes("mode") && (st.modes.length !== 1 || st.top < 2)) || !Number.isInteger(st.mean));
+      C.q = { t, hidden: h.slice().sort((x, y) => x - y), keys, target: { mean: st.mean, median: st.median, mode: st.modes[0], range: st.range } };
+      C.vals = [5, 5, 5, 5, 5].map(() => ri(2, 9));
+      $("#ctitle").textContent = "Your 5 numbers (0 to 10)";
+      $("#cq").innerHTML = `Make <b>5</b> numbers from 0 to 10 that fit every rule.`;
+      $("#cons").innerHTML = keys.map(k => { const m = MEAS.find(x => x[0] === k); return `<div data-k="${k}" style="--c:${m[2]}"><span>${m[1]} = <b>${fmt(C.q.target[k])}</b></span><span class="now"></span></div>`; }).join("");
+      buildSteppers(); drawBuild(); updateBuild();
+    }
+  }
+
+  function drawMeanBars(done) {
+    const q = C.q, W = 900, H = 440, L = 60, B = 60, T = 30, max = 20, bw = (W - L - 170) / q.n;
+    const y = v => H - B - v * (H - B - T) / max;
+    let h = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bars for each mark and the mean line"><defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6f95ee"/><stop offset="1" stop-color="#2f5fd0"/></linearGradient><linearGradient id="cgo" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ef9a5a"/><stop offset="1" stop-color="#c2571a"/></linearGradient></defs>`;
+    for (let g = 0; g <= max; g += 2) h += `<line x1="${L}" x2="${W - 20}" y1="${y(g)}" y2="${y(g)}" stroke="#e7dcc6" stroke-width="2"/><text x="${L - 12}" y="${y(g) + 7}" text-anchor="end" font-family="var(--font-num)" font-weight="700" font-size="18" fill="#6b5a48">${g}</text>`;
+    q.v.forEach((x, k) => {
+      const cx = L + 150 + (k + 0.5) * bw, w = bw * 0.6;
+      if (x === null) {
+        const val = done ? q.miss : 0;
+        h += `<rect x="${cx - w / 2}" y="${y(max * 0.92)}" width="${w}" height="${y(0) - y(max * 0.92)}" rx="6" fill="none" stroke="#c2571a" stroke-width="3" stroke-dasharray="10 8"/>`;
+        if (done) h += `<rect x="${cx - w / 2}" y="${y(val)}" width="${w}" height="${y(0) - y(val)}" rx="6" fill="url(#cgo)" style="transform-origin:${cx}px ${y(0)}px;animation:grow .9s cubic-bezier(.3,.8,.3,1) both"/><text x="${cx}" y="${y(val) - 10}" text-anchor="middle" font-family="var(--font-num)" font-weight="700" font-size="30" fill="#c2571a">${val}</text>`;
+        else h += `<text x="${cx}" y="${y(max * 0.5)}" text-anchor="middle" font-family="var(--font-num)" font-weight="700" font-size="54" fill="#c2571a">?</text>`;
+      } else h += `<rect x="${cx - w / 2}" y="${y(x)}" width="${w}" height="${y(0) - y(x)}" rx="6" fill="url(#cg)" style="transform-origin:${cx}px ${y(0)}px;animation:grow .6s ${k * 0.06}s cubic-bezier(.3,.8,.3,1) both"/><text x="${cx}" y="${y(x) - 10}" text-anchor="middle" font-family="var(--font-num)" font-weight="700" font-size="30" fill="#1b2733">${x}</text>`;
+    });
+    h += `<line x1="${L}" x2="${W - 20}" y1="${y(q.m)}" y2="${y(q.m)}" stroke="#1f7a5a" stroke-width="4" stroke-dasharray="14 8"/><rect x="${L + 4}" y="${y(q.m) - 17}" width="130" height="34" rx="17" fill="#1f7a5a"/><text x="${L + 69}" y="${y(q.m) + 7}" text-anchor="middle" font-weight="800" font-size="21" fill="#fff">mean ${q.m}</text>`;
+    h += `<line x1="${L}" x2="${W - 20}" y1="${y(0)}" y2="${y(0)}" stroke="#1b2733" stroke-width="3"/></svg>`;
+    $("#cview").innerHTML = h;
+  }
+
+  function buildSteppers() {
+    const box = $("#steppers");
+    box.innerHTML = C.vals.map((x, k) => `<div class="stp"><button type="button" data-k="${k}" data-d="1" aria-label="Up">▲</button><output id="sv${k}">${x}</output><button type="button" data-k="${k}" data-d="-1" aria-label="Down">▼</button></div>`).join("");
+    box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      const k = +b.dataset.k; C.vals[k] = Math.max(0, Math.min(10, C.vals[k] + +b.dataset.d));
+      const o = $("#sv" + k); o.textContent = C.vals[k]; o.classList.add("bump"); setTimeout(() => o.classList.remove("bump"), 150);
+      drawBuild(); updateBuild();
+    }));
+  }
+  function drawBuild() {
+    const W = 900, H = 300, L = 40, R = 40, B = 70, cw = (W - L - R) / 11, r = 22;
+    const cnt = {}; let h = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dot plot of your numbers"><defs><linearGradient id="bg1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6f95ee"/><stop offset="1" stop-color="#2f5fd0"/></linearGradient></defs>`;
+    h += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#1b2733" stroke-width="3"/>`;
+    for (let x = 0; x <= 10; x++) { const cx = L + (x + 0.5) * cw; h += `<line x1="${cx}" x2="${cx}" y1="${H - B}" y2="${H - B + 10}" stroke="#1b2733" stroke-width="3"/><text x="${cx}" y="${H - B + 38}" text-anchor="middle" font-family="var(--font-num)" font-weight="700" font-size="26" fill="#1b2733">${x}</text>`; }
+    C.vals.forEach(x => { cnt[x] = (cnt[x] || 0) + 1; const cx = L + (x + 0.5) * cw, cy = H - B - r - 6 - (cnt[x] - 1) * (2 * r + 6); h += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#bg1)" stroke="#1d3f94" stroke-width="2" style="transition:cy .3s"/>`; });
+    const st = stats(C.vals); const mx = L + (st.mean + 0.5) * cw;
+    if (C.q.keys.includes("mean")) h += `<path d="M${mx - 14} ${H - B + 52} L${mx + 14} ${H - B + 52} L${mx} ${H - B + 30} Z" fill="#2f5fd0" opacity="0.85"/>`;
+    $("#cview").innerHTML = h + "</svg>";
+  }
+  function updateBuild() {
+    const st = stats(C.vals); let all = true;
+    const cur = { mean: st.mean, median: st.median, mode: st.modes.length === 1 && st.top > 1 ? st.modes[0] : null, range: st.range };
+    $$("#cons > div").forEach(d => {
+      const k = d.dataset.k, now = cur[k], met = now !== null && Math.abs(now - C.q.target[k]) < 1e-9;
+      d.classList.toggle("met", met); if (!met) all = false;
+      d.querySelector(".now").textContent = now === null ? (st.top > 1 ? "two modes" : "no mode") : (met ? "✓ " : "now ") + fmt(Math.round(now * 100) / 100);
+    });
+    C.done = all;
+    return all;
+  }
+
+  function checkChallenge() {
+    const q = C.q, fb = $("#cfb");
+    if (q.t === "build") { const ok = updateBuild(); say(fb, ok, ok ? "Every rule fits. Nice work!" : "Not yet. Change a number and watch the rules."); return; }
+    const a = num($("#cans").value);
+    if (isNaN(a)) { say(fb, false, "Type a number first."); return; }
+    const ok = Math.abs(a - q.miss) < 1e-9;
+    $("#cans").classList.toggle("ok", ok); $("#cans").classList.toggle("bad", !ok);
+    if (ok) { say(fb, true, "Yes! " + fmt(q.miss) + " makes it work."); if (q.t === "mean") drawMeanBars(true); fillQ(); }
+    else say(fb, false, q.t === "mean" ? "Not yet. What total do " + q.n + " marks need?" : q.t === "median" ? "Not yet. Look at the middle of the list." : "Not yet. Which value must show up the most?");
+  }
+  function fillQ() { const chip = $("#cview .nchip.q"); if (chip) { chip.textContent = fmt(C.q.miss); chip.classList.remove("q"); chip.classList.add("hl"); chip.style.setProperty("--hc", "var(--orange)"); } }
+  function showChallenge() {
+    const q = C.q;
+    const row = (l, x, n, cls) => `<div class="l">${l}</div><div class="e">=</div><div class="x ${cls || ""}">${x}</div><div class="n">${n}</div>`;
+    let h = "";
+    if (q.t === "mean") {
+      h = row("Total", "mean × count", "Total needed") + row("", `${q.m} × ${q.n}`, "Substitute") + row("", q.m * q.n, "Multiply")
+        + row("?", `${q.m * q.n} − (${q.known.join(" + ")})`, "Take away the others", "sm") + row("", `${q.m * q.n} − ${sum(q.known)}`, "Add") + row("", q.miss, "Subtract");
+      drawMeanBars(true);
+    } else if (q.t === "median") {
+      const n = q.n;
+      if (n % 2) h = row("?", "median", "? is the middle value") + row("", q.miss, "");
+      else {
+        const other = q.idx === n / 2 ? q.s[n / 2 - 1] : q.s[n / 2];
+        h = row("Middle sum", `2 × ${fmt(q.med)}`, "The 2 middle values") + row("", fmt(2 * q.med), "Multiply") + row("?", `${fmt(2 * q.med)} − ${other}`, "Take away the other") + row("", q.miss, "Subtract");
+      }
+      fillQ();
+    } else if (q.t === "mode") {
+      h = row("Now", `${q.a} and ${q.b} show up 2 times each`, "Count", "sm") + row("?", q.a, `So ${q.a} shows up the most`);
+      fillQ();
+    } else {
+      C.vals = q.hidden.slice(); buildSteppers(); drawBuild(); updateBuild();
+      const st = stats(C.vals);
+      h = row("Set", C.vals.join(", "), "One answer") + q.keys.map(k => {
+        if (k === "mean") return row("Mean", fr(C.vals.join(" + "), 5) + " = " + fr(st.t, 5) + " = " + fmt(st.mean), "", "sm");
+        if (k === "median") return row("Median", st.median, "Middle of 5");
+        if (k === "mode") return row("Mode", st.modes[0], "Most often");
+        return row("Range", `${st.max} − ${st.min} = ${st.range}`, "max − min");
+      }).join("");
+      say($("#cfb"), true, "Here is one set that works. Others work too!");
+    }
+    if (q.t !== "build") { $("#cans").value = fmt(q.miss); $("#cans").classList.remove("bad"); $("#cans").classList.add("ok"); }
+    $("#cwork").innerHTML = `<p class="label">Work</p><div class="work">${h}</div>`; $("#cwork").hidden = false;
+  }
+  $("#cCheck").addEventListener("click", checkChallenge);
+  $("#cShow").addEventListener("click", showChallenge);
+  $("#cNew").addEventListener("click", newChallenge);
+  $("#cans").addEventListener("keydown", e => { if (e.key === "Enter") checkChallenge(); });
+  $("#cans").addEventListener("input", () => { $("#cans").classList.remove("ok", "bad"); $("#cfb").textContent = ""; });
+  $$("#ctypes button").forEach(b => b.addEventListener("click", () => { C.type = b.dataset.t; $$("#ctypes button").forEach(x => x.classList.toggle("on", x === b)); newChallenge(); }));
+
+  const st2 = document.createElement("style"); st2.textContent = "@keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }"; document.head.appendChild(st2);
+
+  loadSit(0);
+})();
+</script>
+<script>
+/* Keypad: a big on-screen number pad for tablets, shared by the K-6 tools.
+   Opt in per box: <input data-pad>            digits only
+                   <input data-pad="dec">      digits and a decimal point
+                   <input data-pad="neg">      digits and a minus sign
+                   <input data-pad="dec neg">  both
+   When a box is tapped with a finger or pen, the iPad keyboard stays away and this pad opens beside the box.
+   A mouse click still uses the normal keyboard. Each key is sent to the box as a real key press (keydown, then
+   input), so the tool's own typing rules still apply; ✓ sends Enter. Boxes made later are picked up too.
+   Steppers: <input data-step min="1" max="20"> gets big − and + buttons on its sides (data-step="below": under it).
+   They count by 1 inside min and max and send input and change, like typing would. */
+(function () {
+  const css = `
+.kpad { position: fixed; z-index: 1000; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px;
+  width: 260px; background: var(--sheet, #fff); border: 3px solid var(--grid-major, #b9c9d8); border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.kpad[hidden] { display: none; }
+.kpad button { font-family: var(--font-num, inherit); font-size: 2rem; font-weight: 700; height: 62px; padding: 0; margin: 0;
+  border-radius: 12px; border: 2px solid var(--grid-major, #b9c9d8); background: var(--paper, #f5f8fb); color: var(--ink, #1b2733);
+  touch-action: manipulation; }
+.kpad button:active { background: var(--chip, #eaf0f6); border-color: var(--pt, #2f5fd0); }
+.kpad .kp-ok { background: var(--green, #1f7a5a); border-color: var(--green, #1f7a5a); color: var(--sheet, #fff); }
+.kpad .kp-x { grid-column: 3; font-size: 1.3rem; height: 40px; }
+.kpad .kp-wide { grid-column: span 2; }
+.kstep { display: inline-flex; align-items: center; gap: 8px; }
+.kstep.below { display: inline-grid; grid-template-columns: 1fr 1fr; }
+.kstep.below > input { grid-column: 1 / -1; order: -1; width: auto !important; }
+.kstep > button { font-family: var(--font-num, inherit); font-size: 2rem; font-weight: 700; line-height: 1; min-width: 52px; height: 52px; padding: 0;
+  border-radius: 12px; border: 2px solid var(--grid-major, #b9c9d8); background: var(--paper, #f5f8fb); color: var(--pt, #2f5fd0); touch-action: manipulation; }
+.kstep > button:active { background: var(--chip, #eaf0f6); border-color: var(--pt, #2f5fd0); }`;
+  const st = document.createElement("style");
+  st.textContent = css;
+  document.head.appendChild(st);
+
+  const pad = document.createElement("div");
+  pad.className = "kpad"; pad.hidden = true;
+  pad.setAttribute("role", "group"); pad.setAttribute("aria-label", "Number keys");
+  let box = null, touch = false;
+
+  function key(label, k, cls) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.dataset.k = k;
+    if (cls) b.className = cls;
+    if (k === "Backspace") b.setAttribute("aria-label", "Delete");
+    if (k === "Enter") b.setAttribute("aria-label", "Done");
+    if (k === "Close") b.setAttribute("aria-label", "Close keypad");
+    return b;
+  }
+  function draw(kind) {
+    const dec = /dec/.test(kind), neg = /neg/.test(kind);
+    pad.textContent = "";
+    pad.append(key("✕", "Close", "kp-x"));
+    for (const n of [7, 8, 9, 4, 5, 6, 1, 2, 3]) pad.append(key(String(n), String(n)));
+    // Bottom rows: 0 with the extra keys (. or −) beside it, then delete and ✓.
+    const extra = [];
+    if (neg) extra.push(key("−", "-"));
+    if (dec) extra.push(key(".", "."));
+    pad.append(key("0", "0", extra.length ? "" : "kp-wide"));
+    if (extra.length === 2) { pad.append(...extra); pad.append(key("⌫", "Backspace")); pad.append(key("✓", "Enter", "kp-ok kp-wide")); }
+    else { if (extra.length) pad.append(extra[0]); pad.append(key("⌫", "Backspace")); pad.append(key("✓", "Enter", "kp-ok kp-wide")); pad.lastChild.style.gridColumn = "1 / -1"; }
+  }
+
+  // The boxes that go together (hour and minute, top and bottom of a fraction), so the pad covers none of them.
+  function area() {
+    let p = box.parentElement;
+    for (let i = 0; i < 3 && p && p.parentElement; i++) {
+      if (p.querySelectorAll("input[data-pad]").length > 1) break;
+      p = p.parentElement;
+    }
+    const els = [...(p ? p.querySelectorAll("input[data-pad]") : [box])].filter(e => e.offsetParent).map(e => e.closest(".kstep") || e);
+    const rs = (els.length ? els : [box]).map(e => e.getBoundingClientRect());
+    const left = Math.min(...rs.map(r => r.left)), right = Math.max(...rs.map(r => r.right)), top = Math.min(...rs.map(r => r.top)), bottom = Math.max(...rs.map(r => r.bottom));
+    return { left, right, top, bottom, width: right - left, height: bottom - top };
+  }
+  // Put the pad beside the box: right, then left, then below, then above; always kept on screen.
+  function place() {
+    if (!box || pad.hidden) return;
+    const r = area(), w = pad.offsetWidth, h = pad.offsetHeight, W = innerWidth, H = innerHeight, g = 12;
+    let x, y;
+    if (r.right + g + w <= W) { x = r.right + g; y = r.top + r.height / 2 - h / 2; }
+    else if (r.left - g - w >= 0) { x = r.left - g - w; y = r.top + r.height / 2 - h / 2; }
+    else { x = r.left + r.width / 2 - w / 2; y = r.bottom + g + h <= H ? r.bottom + g : r.top - g - h; }
+    pad.style.left = Math.max(4, Math.min(W - w - 4, x)) + "px";
+    pad.style.top = Math.max(4, Math.min(H - h - 4, y)) + "px";
+  }
+  function open(el) {
+    if (box !== el || pad.hidden) { box = el; draw(el.dataset.pad || ""); }
+    if (!pad.isConnected) document.body.appendChild(pad);
+    pad.hidden = false; place();
+  }
+  function close() { pad.hidden = true; box = null; }
+
+  // A finger or pen tap on a pad box: no iPad keyboard, and the pad opens once the box has focus.
+  document.addEventListener("pointerdown", e => {
+    if (pad.contains(e.target)) return;
+    const el = e.target.closest && e.target.closest("input[data-pad]");
+    touch = e.pointerType !== "mouse";
+    // Every pad box at once, so a box the tool moves focus to next (like the next digit) also skips the keyboard.
+    document.querySelectorAll("input[data-pad]").forEach(b => b.setAttribute("inputmode", touch ? "none" : b.dataset.pad.includes("dec") ? "decimal" : "numeric"));
+    if (!el && !pad.hidden) close();
+  }, true);
+  document.addEventListener("focusin", e => {
+    const el = e.target;
+    if (el.matches && el.matches("input[data-pad]") && touch && !el.readOnly && !el.disabled) { el.setAttribute("inputmode", "none"); open(el); }
+    else if (!pad.contains(el)) close();
+  });
+  addEventListener("resize", place);
+  addEventListener("scroll", place, true);
+
+  // Keys never take focus from the box.
+  pad.addEventListener("pointerdown", e => e.preventDefault());
+  pad.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || !box) return;
+    const k = b.dataset.k;
+    if (k === "Close") { close(); return; }
+    const el = box;
+    const ev = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true });
+    if (el.dispatchEvent(ev)) {
+      if (k === "Enter") {
+        el.dispatchEvent(new KeyboardEvent("keyup", { key: k, bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        if (el.form && el.form.requestSubmit) el.form.requestSubmit();
+      } else {
+        const v = el.value;
+        let s = v.length, t = v.length;
+        // Keys go at the end, unless the tool has selected the box's text (then they replace it).
+        try { if (el.selectionStart != null && el.selectionStart !== el.selectionEnd) { s = el.selectionStart; t = el.selectionEnd; } } catch (_) {}
+        let nv, at;
+        if (k === "Backspace") { if (s === t) s = Math.max(0, s - 1); nv = v.slice(0, s) + v.slice(t); at = s; }
+        else {
+          const max = el.maxLength > 0 ? el.maxLength : Infinity;
+          if (v.length - (t - s) >= max) return;
+          nv = v.slice(0, s) + k + v.slice(t); at = s + 1;
+        }
+        el.value = nv;
+        try { el.setSelectionRange(at, at); } catch (_) {}
+        el.dispatchEvent(new InputEvent("input", { bubbles: true, data: k === "Backspace" ? null : k, inputType: k === "Backspace" ? "deleteContentBackward" : "insertText" }));
+      }
+    }
+    // The tool may have moved focus to another box (or away); follow it.
+    requestAnimationFrame(() => {
+      const a = document.activeElement;
+      if (a && a.matches && a.matches("input[data-pad]")) open(a);
+      else if (a !== el) close();
+      else place();
+    });
+  });
+
+  // − and + buttons around a number box.
+  function stepper(el) {
+    const wrap = document.createElement("span");
+    wrap.className = "kstep" + (el.dataset.step === "below" ? " below" : "");
+    el.replaceWith(wrap);
+    const btn = (label, d, name) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label; b.setAttribute("aria-label", name);
+      b.addEventListener("click", () => {
+        const lo = el.hasAttribute("min") ? +el.getAttribute("min") : -Infinity, hi = el.hasAttribute("max") ? +el.getAttribute("max") : Infinity;
+        const v = parseFloat(el.value.replace("−", "-"));
+        const nv = isNaN(v) ? Math.max(lo, Math.min(hi, 0)) : Math.max(lo, Math.min(hi, Math.round(v) + d));
+        el.value = String(nv);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      return b;
+    };
+    wrap.append(btn("−", -1, "One less"), el, btn("+", 1, "One more"));
+  }
+  document.querySelectorAll("input[data-step]").forEach(stepper);
+})();
+</script>
+
+<script>
+/* French for words that appear on many pages. Page-only words go in i18n/<page>.js. Canadian French math terms. */
+window.I18N_COMMON = {
+  "Return to Main Page": "Retour à la page principale",
+  "{0} Return to Main Page": "{0} Retour à la page principale",
+  "Check": "Vérifier",
+  "Check answer": "Vérifier la réponse",
+  "Show answer": "Afficher la réponse",
+  "Hide answer": "Masquer la réponse",
+  "Show": "Afficher",
+  "Hide": "Masquer",
+  "Clear": "Effacer",
+  "Reset": "Réinitialiser",
+  "Start": "Commencer",
+  "Start over": "Recommencer",
+  "Stop": "Arrêter",
+  "Pause": "Pause",
+  "Play": "Lecture",
+  "Next": "Suivant",
+  "Back": "Retour",
+  "Previous": "Précédent",
+  "Go": "Go",
+  "Undo": "Annuler",
+  "New question": "Nouvelle question",
+  "New problem": "Nouveau problème",
+  "New puzzle": "Nouveau casse-tête",
+  "Hint": "Indice",
+  "Next step": "Étape suivante",
+  "Step": "Étape",
+  "Step {n}": "Étape {n}",
+  "Answer": "Réponse",
+  "Correct!": "Bonne réponse!",
+  "Correct.": "Bonne réponse.",
+  "Correct": "Bonne réponse",
+  "Not quite.": "Pas tout à fait.",
+  "Not quite": "Pas tout à fait",
+  "Try again.": "Essaie encore.",
+  "Try again": "Essaie encore",
+  "Nice work!": "Beau travail!",
+  "Great job!": "Excellent travail!",
+  "Well done!": "Bravo!",
+  "Score": "Pointage",
+  "Easy": "Facile",
+  "Medium": "Moyen",
+  "Hard": "Difficile",
+  "Practice": "Pratique",
+  "Challenge": "Défi",
+  "Explore": "Explorer",
+  "Settings": "Paramètres",
+  "Options": "Options",
+  "Grid": "Quadrillage",
+  "Show grid": "Afficher le quadrillage",
+  "Show labels": "Afficher les étiquettes",
+  "Show coordinates": "Afficher les coordonnées",
+  "Random": "Aléatoire",
+  "Random example": "Exemple aléatoire",
+  "Example": "Exemple",
+  "Examples": "Exemples",
+  "Hide slope": "Masquer la pente",
+  "Show slope": "Afficher la pente",
+  "Slope": "Pente",
+  "slope": "pente",
+  "Mean": "Moyenne",
+  "mean": "moyenne",
+  "Median": "Médiane",
+  "median": "médiane",
+  "Mode": "Mode",
+  "Range": "Étendue",
+  "Domain": "Domaine",
+  "Numerator": "Numérateur",
+  "Denominator": "Dénominateur",
+  "numerator": "numérateur",
+  "denominator": "dénominateur",
+  "Area": "Aire",
+  "Perimeter": "Périmètre",
+  "Volume": "Volume",
+  "Surface area": "Aire totale",
+  "Grades": "Années",
+  "All": "Toutes",
+  "Yes": "Oui",
+  "No": "Non",
+  "and": "et",
+  "or": "ou",
+  "Language / Langue": "Langue / Language",
+  "Coordinate plane": "Plan cartésien"
+};
+</script>
+<script>
+/* English / French switch shared by every page (build.py adds it to each built page).
+   The pages are written in English. In French, every visible string that appears in the dictionaries
+   (i18n/common.js for all pages, i18n/<page>.js for one page) is swapped, and switched back for English.
+   The choice is remembered across pages in localStorage ("mv-lang").
+
+   Dictionary entries:
+     "Exact text": "Texte exact"
+     "Slope = {n}": "Pente = {n}"          {n} stands for any number in the live text
+     "{0} over {1} Lab": "Labo {0} sur {1}" an element mixing text and child elements: {0}, {1} are its child
+                                            elements in order; French may reorder them (the elements themselves move)
+     "~Score: (.+)": "Pointage : $1"        a leading ~ makes the key a regular expression
+   Text the page changes later is translated as it appears (a MutationObserver), so readouts stay French. */
+(function () {
+  const KEY = "mv-lang";
+  const dict = Object.assign({}, window.I18N_COMMON || {}, window.I18N_PAGE || {});
+  const res = [];
+  for (const k in dict) if (k[0] === "~") res.push([new RegExp("^" + k.slice(1) + "$"), dict[k]]);
+  const NUM = /(?<![{\w])[−-]?\d+(?:[.,]\d+)?(?![}])/g; // numbers, but not the {0} placeholders
+  const norm = s => s.replace(/\s+/g, " ").trim();
+
+  function tr(s) {
+    const k = norm(s);
+    if (!k || !/[A-Za-z]/.test(k)) return null;
+    if (Object.prototype.hasOwnProperty.call(dict, k)) return dict[k];
+    const nums = k.match(NUM);
+    if (nums) {
+      const t = dict[k.replace(NUM, "{n}")];
+      if (t != null) { let i = 0; return t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
+    }
+    for (const [re, out] of res) {
+      const m = k.match(re);
+      if (m) return out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; });
+    }
+    // Feedback built from several sentences: translate each one.
+    const parts = k.split(/(?<=[.!?])\s+(?=\S)/);
+    if (parts.length > 1) {
+      const t = parts.map(p => tr(p));
+      if (t.every(x => x != null)) return t.join(" ");
+    }
+    return null;
+  }
+  // Keep the spaces around a text node so words do not run together.
+  const wrapSpace = (orig, t) => orig.match(/^\s*/)[0] + t + orig.match(/\s*$/)[0];
+
+  let lang = "en";
+  try { lang = localStorage.getItem(KEY) === "fr" ? "fr" : "en"; } catch (e) {}
+
+  const ATTRS = ["title", "aria-label", "placeholder", "alt"];
+  const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE"]);
+
+  function doText(n) {
+    if (n.__fr !== undefined && n.nodeValue === n.__fr) return; // already ours
+    n.__en = n.nodeValue;
+    const t = tr(n.__en);
+    if (t == null) { n.__fr = undefined; return; }
+    n.__fr = wrapSpace(n.__en, t);
+    n.nodeValue = n.__fr;
+  }
+  function undoText(n) {
+    if (n.__fr !== undefined && n.nodeValue === n.__fr) n.nodeValue = n.__en;
+    n.__fr = undefined;
+  }
+
+  // An element mixing words and child elements ("<b>A</b> is on the line") is matched as one template.
+  function templateOf(el) {
+    let hasText = false, hasEl = false, i = 0, s = "";
+    for (const c of el.childNodes) {
+      if (c.nodeType === 3) { s += c.nodeValue; if (/[A-Za-z]/.test(c.nodeValue)) hasText = true; }
+      else if (c.nodeType === 1) { s += "{" + i++ + "}"; hasEl = true; }
+    }
+    return hasText && hasEl ? norm(s) : null;
+  }
+  function doTemplate(el) {
+    if (el.__frNodes && el.__frNodes.length === el.childNodes.length && el.__frNodes.every((c, i) => c === el.childNodes[i])) return true;
+    el.__frNodes = null;
+    const key = templateOf(el);
+    if (!key) return false;
+    let fr = dict[key];
+    if (fr == null) {
+      const nums = key.match(NUM), t = nums && dict[key.replace(NUM, "{n}")];
+      if (t != null) { let i = 0; fr = t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
+      else {
+        for (const [re, out] of res) { const m = key.match(re); if (m) { fr = out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; }); break; } }
+        if (fr == null) return false;
+      }
+    }
+    const orig = [...el.childNodes];
+    const kids = orig.filter(c => c.nodeType === 1);
+    const out = [];
+    fr.split(/(\{\d+\})/).forEach(part => {
+      const m = part.match(/^\{(\d+)\}$/);
+      if (m) { if (kids[+m[1]]) out.push(kids[+m[1]]); }
+      else if (part) out.push(document.createTextNode(part));
+    });
+    const first = orig.find(c => c.nodeType === 3), last = [...orig].reverse().find(c => c.nodeType === 3);
+    if (out[0] && out[0].nodeType === 3 && first) out[0].nodeValue = first.nodeValue.match(/^\s*/)[0] + out[0].nodeValue.replace(/^\s+/, "");
+    const e = out[out.length - 1];
+    if (e && e.nodeType === 3 && last) e.nodeValue = e.nodeValue.replace(/\s+$/, "") + last.nodeValue.match(/\s*$/)[0];
+    el.__enNodes = orig;
+    el.replaceChildren(...out);
+    el.__frNodes = [...el.childNodes];
+    kids.forEach(walk);
+    return true;
+  }
+  function undoTemplate(el) {
+    if (!el.__enNodes) return;
+    if (el.__frNodes && el.__frNodes.length === el.childNodes.length && el.__frNodes.every((c, i) => c === el.childNodes[i])) el.replaceChildren(...el.__enNodes);
+    el.__enNodes = el.__frNodes = null;
+  }
+
+  function doAttrs(el) {
+    for (const a of ATTRS) {
+      if (!el.hasAttribute(a)) continue;
+      const v = el.getAttribute(a);
+      const mine = el.__frAttr && el.__frAttr[a];
+      if (mine !== undefined && v === mine) continue;
+      const t = tr(v);
+      if (t == null) continue;
+      (el.__enAttr ||= {})[a] = v;
+      (el.__frAttr ||= {})[a] = t;
+      el.setAttribute(a, t);
+    }
+    if (el.tagName === "INPUT" && (el.type === "button" || el.type === "submit") && el.value) {
+      const t = tr(el.value);
+      if (t != null && el.value !== t) { el.__enVal = el.value; el.value = t; }
+    }
+  }
+  function undoAttrs(el) {
+    if (el.__frAttr) for (const a in el.__frAttr) if (el.getAttribute(a) === el.__frAttr[a]) el.setAttribute(a, el.__enAttr[a]);
+    el.__frAttr = el.__enAttr = null;
+    if (el.__enVal !== undefined) { el.value = el.__enVal; el.__enVal = undefined; }
+  }
+
+  function walk(node) {
+    if (node.nodeType === 3) { doText(node); return; }
+    if (node.nodeType !== 1 || node.id === "lang-switch") return;
+    if (SKIP.has(node.tagName)) { if (node.tagName === "TEXTAREA") doAttrs(node); return; } // a text box's label, never what is typed
+    doAttrs(node);
+    if (doTemplate(node)) return;
+    for (const c of [...node.childNodes]) walk(c);
+  }
+  function unwalk(node) {
+    if (node.nodeType === 3) { undoText(node); return; }
+    if (node.nodeType !== 1) return;
+    undoAttrs(node);
+    if (SKIP.has(node.tagName)) return;
+    undoTemplate(node);
+    for (const c of [...node.childNodes]) unwalk(c);
+  }
+
+  // Watch for text the page writes later (readouts, feedback, new rows) while French is on.
+  let busy = false;
+  const mo = new MutationObserver(recs => {
+    if (busy || lang !== "fr") return;
+    busy = true;
+    const seen = new Set();
+    for (const r of recs) {
+      const t = r.type === "characterData" ? r.target : r.type === "attributes" ? r.target : r.target;
+      if (r.type === "childList") { seen.add(r.target); r.addedNodes.forEach(n => seen.add(n)); }
+      else seen.add(t.nodeType === 3 && t.parentNode && t.parentNode.__enNodes ? t.parentNode : t);
+    }
+    seen.forEach(n => { if (n.isConnected) walk(n); });
+    mo.takeRecords();
+    busy = false;
+  });
+  const watch = () => mo.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+
+  // Canvas drawings: translate words passed to fillText / strokeText.
+  const C2D = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (C2D) ["fillText", "strokeText", "measureText"].forEach(fn => {
+    const orig = C2D[fn];
+    C2D[fn] = function (s, ...rest) { if (lang === "fr" && typeof s === "string") { const t = tr(s); if (t != null) s = t; } return orig.call(this, s, ...rest); };
+  });
+
+  let titleEn = document.title;
+  function apply() {
+    busy = true;
+    document.documentElement.lang = lang;
+    if (lang === "fr") { titleEn = document.title; const t = tr(titleEn); if (t != null) document.title = t; walk(document.body); }
+    else { unwalk(document.body); document.title = titleEn; }
+    mo.takeRecords();
+    busy = false;
+    sw.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    window.dispatchEvent(new CustomEvent("langchange", { detail: lang }));
+  }
+
+  // The switch: a small pill at the top centre of the page, in its own strip above the content.
+  const st = document.createElement("style");
+  st.textContent =
+    // Room is kept above each page so the switch never sits on a title; fit-the-window pages shrink by the same amount.
+    "body{padding-top:40px}@media (min-width:861px) and (min-height:520px){html body .wrap{height:calc(100vh - 40px);height:calc(100dvh - 40px)}}" +
+    "#lang-switch{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;gap:2px;padding:3px;" +
+    "background:var(--sheet,#fff);border:2px solid var(--grid-major,#b9c9d8);border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.12)}" +
+    "#lang-switch button{font:700 .85rem var(--font-body,system-ui,sans-serif);letter-spacing:.04em;border:0;border-radius:999px;" +
+    "padding:3px 12px;min-height:26px;background:transparent;color:var(--muted,#5b6b7a);cursor:pointer}" +
+    "#lang-switch button[aria-pressed=true]{background:var(--pt,#2f5fd0);color:var(--sheet,#fff)}" +
+    "#lang-switch button:focus-visible{outline:3px solid var(--pt,#2f5fd0);outline-offset:2px}" +
+    "@media print{#lang-switch{display:none}}";
+  document.head.appendChild(st);
+  const sw = document.createElement("div");
+  sw.id = "lang-switch";
+  sw.setAttribute("role", "group");
+  sw.setAttribute("aria-label", "Language / Langue");
+  sw.innerHTML = '<button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="fr" lang="fr" title="Français">FR</button>';
+  sw.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.lang === lang) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem(KEY, lang); } catch (err) {}
+    apply();
+  });
+  document.body.appendChild(sw);
+
+  window.I18N = { tr: s => (lang === "fr" ? tr(s) ?? s : s), get lang() { return lang; } };
+  watch();
+  if (lang === "fr") apply();
+  else sw.querySelector('[data-lang="en"]').setAttribute("aria-pressed", "true"), sw.querySelector('[data-lang="fr"]').setAttribute("aria-pressed", "false");
+  // Another tab switched language: follow it.
+  window.addEventListener("storage", e => { if (e.key === KEY && (e.newValue === "fr" ? "fr" : "en") !== lang) { lang = e.newValue === "fr" ? "fr" : "en"; apply(); } });
+})();
+</script>
+</body>
+</html>
