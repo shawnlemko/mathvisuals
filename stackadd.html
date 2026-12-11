@@ -427,7 +427,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
   font-size: clamp(1rem, 1.6vw, 1.35rem); line-height: 1.3; text-align: center; box-shadow: 0 4px 10px rgba(40, 20, 5, 0.18); }
 .rg-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 14px; height: 14px; background: #fff3c4;
   border-right: 2px solid #e0b43a; border-bottom: 2px solid #e0b43a; transform: translateX(-50%) rotate(45deg); }
+.rg-bubble.low { top: 50%; left: auto; right: 16px; transform: translateY(-50%); max-width: 26%; }
+.rg-bubble.low::after { left: -9px; bottom: auto; top: 50%; transform: translateY(-50%) rotate(135deg); }
 .rg-bubble[hidden] { display: none; }
+.wr .dg.spent { opacity: 1; color: #8a8f96; border-style: solid; border-color: #c9ced4; background: transparent;
+  text-decoration: line-through; text-decoration-color: #a3263c; text-decoration-thickness: 3px; cursor: default; }
 .wr .dg.locked { opacity: 0.35; border-style: dashed; cursor: not-allowed; }
 </style>
 
@@ -786,8 +790,13 @@ window.Written = (() => {
     const col = p => N - p;                        // grid column of place p from the right; column 0 holds the sign
     const LAB = N + 2;
     const place = p => PLACE[p - dp] || "";
-    const R = { top: 1, bot: 2, ans: 4, small: 0 };
-    sh.reset([1, ...Array(N).fill(1), 0.2, 2], [add ? 0.62 : 0.66, 1, 1, 0.16, 1]);
+    // Double regroup across a 0 (Shawn 2026-12-11): the 0 first becomes 10, then a second box above it takes the 9.
+    const xx = val(A, dp), yy = val(B, dp), zeroCols = [];
+    if (!add) for (let p = 0, g = 0; p < L.N; p++) { const c = (Math.floor(xx / 10 ** p) % 10) - g; if (c < 0) zeroCols.push(p); g = c < Math.floor(yy / 10 ** p) % 10 ? 1 : 0; }
+    const up = zeroCols.length ? 1 : 0;
+    bubble.classList.toggle("low", !!up);   // the extra box row needs the top, so the bubble sits beside the problem
+    const R = { top: 1 + up, bot: 2 + up, ans: 4 + up, small: up, small2: 0 };
+    sh.reset([1, ...Array(N).fill(1), 0.2, 2], [...(up ? [0.66] : []), add ? 0.62 : 0.66, 1, 1, 0.16, 1]);
 
     // The two numbers, lined up on the point; grey zeros fill empty decimal places.
     const tops = [];
@@ -837,6 +846,9 @@ window.Written = (() => {
       const box = [];
       for (let p = 0; p < L.N; p++) if (inA(p)) box[p] = sh.cell(R.small, col(p), "sm w2 c1", `Regroup box over the ${place(p)}`, 2);
       sh.watch(() => box.forEach((b, p) => b && tops[p] && tops[p].classList.toggle("struck", b.value !== "")));
+      const box2 = [];
+      zeroCols.forEach(p => { if (box[p]) box2[p] = sh.cell(R.small2, col(p), "sm w2 c1", `Second regroup box over the ${place(p)}`, 2); });
+      const topVal = q => (box2[q] ? box2[q].value : box[q].value);
       // Regroup in order (Shawn 2026-12-03): when a column needs to regroup, its answer box stays locked until its top
       // digit is regrouped, and that top digit stays locked until the bigger place beside it has been lowered.
       const newTop = [], locks = [], boxIt = [], short = [];
@@ -844,14 +856,19 @@ window.Written = (() => {
       for (let p = 0; p < L.N; p++) {
         const a = dx(p), b = dy(p), cur = a - gave, takes = cur < b, now = takes ? cur + 10 : cur;
         const changed = gave || takes;
-        const why = cur < 0 ? say("10 − 1 = 9", "This 0 borrows 10, then gives 1 away. Write 9 up top.")
+        const why = cur < 0 ? say("0 + 10 = 10", "This 0 is empty. Regroup 10 into it. Write 10.")
           : takes ? say(`${cur} + 10 = ${now}`, `${cur} is too small to take away ${b}. Borrow 10. Write ${now} up top.`)
           : gave ? say(`${a} − 1 = ${now}`, `You borrowed 1 from here. Write ${now} up top.`)
           : say("", "Nothing changed here. Leave it empty.");
         // A box in a regrouping column must be filled now: its answer box opens only after it.
         const lends = gave;
         // Once this digit has been lowered (2 to 1) and still has to borrow (to 11), lower the next place first.
-        if (box[p]) items.push(boxIt[p] = { el: box[p], why, ok: v => (v === "" && !changed) || v === String(changed ? now : a), goal: changed ? String(now) : null,
+        if (box[p] && box2[p]) {
+          items.push(boxIt[p] = { el: box[p], why, ok: v => v === "10", goal: "10" });
+          items.push({ el: box2[p], why: say("10 − 1 = 9", "Now give 1 ten to the right. Write 9 above the 10."), ok: v => v === "9", goal: "9" });
+          const b1 = box[p];
+          locks.push({ el: box2[p], open: () => b1.value === "10", tip: "First write 10" });
+        } else if (box[p]) items.push(boxIt[p] = { el: box[p], why, ok: v => (v === "" && !changed) || v === String(changed ? now : a), goal: changed ? String(now) : null,
           lead: () => (takes && lends && box[p].value === String(a - 1) ? boxIt[p + 1] : null) });
         newTop[p] = now;
         if (takes && cur >= 0) { let q = p + 1; while (q < L.N && dx(q) === 0) q++; short.push({ p, q, zero: q > p + 1 }); }
@@ -859,9 +876,9 @@ window.Written = (() => {
           const q = p + 1, bx = box[p];
           // A digit that is lending and also borrowing (2 in 1205 − 789) may first be lowered (2 to 1), so its box stays open;
           // the box to its right opens once it shows the lowered or the final value (1 or 11).
-          const lowered = () => box[q].value !== "" && (+box[q].value === newTop[q] || +box[q].value === dx(q) - 1);
+          const lowered = () => topVal(q) !== "" && (+topVal(q) === newTop[q] || +topVal(q) === dx(q) - 1);
           if (box[q] && !(gave && cur >= 0)) locks.push({ el: bx, open: lowered, tip: `First lower the ${place(q)} digit` });
-          locks.push({ el: ans[p], open: () => bx.value === String(now), tip: "First regroup the top digit" });
+          locks.push({ el: ans[p], open: () => topVal(p) === String(now), tip: "First regroup the top digit" });
         } else if (gave && box[p]) {
           const bx = box[p];
           locks.push({ el: ans[p], open: () => bx.value === String(now), tip: "First lower the top digit" });
@@ -887,6 +904,8 @@ window.Written = (() => {
         k.el.disabled = shut; k.el.classList.toggle("locked", shut);
         if (shut) k.el.title = k.tip; else k.el.removeAttribute("title");
       }));
+      // A 10 that is done turns grey and is crossed out, so the 9 above it is the number to use.
+      sh.watch(() => box2.forEach((b2, p) => { if (!b2) return; const done = box[p].value === "10"; box[p].disabled = done || box[p].disabled; box[p].classList.toggle("spent", done); }));
     }
     if (slots) items.push(pointItem(slots, dp, say("", "Put the dot right under the other dots.")));
     return items;
