@@ -1,0 +1,1745 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script data-goatcounter="https://shawnlemko.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<title>Place Value Counter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=Spline+Sans+Mono:wght@500;700&display=swap">
+<style>
+/* MathBoard: shared look for the concept visuals.
+   Layout: graph-paper board on the left, a readout panel on the right; stacks on phones.
+   Concept pages link this file and add only their own small <style> if needed. */
+:root {
+  --paper: #f5f8fb;
+  --sheet: #ffffff;
+  --grid: #dbe5ee;
+  --grid-major: #b9c9d8;
+  --ink: #1b2733;
+  --muted: #5b6b7a;
+  --line: #1b2733;
+  --green: #1f7a5a;
+  --orange: #c2571a;
+  --pt: #2f5fd0;
+  --pt-ring: #ffffff;
+  --chip: #eaf0f6;
+  --warn: #a3263c;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-num: "Spline Sans Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f161d; --sheet: #151f29; --grid: #1f2c38; --grid-major: #2e3f50;
+    --ink: #e6edf3; --muted: #9aabbb; --line: #e6edf3;
+    --green: #4cc49a; --orange: #f08a4b; --pt: #7aa2ff; --pt-ring: #151f29;
+    --chip: #1d2935; --warn: #ff7d93; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f161d; --sheet: #151f29; --grid: #1f2c38; --grid-major: #2e3f50;
+  --ink: #e6edf3; --muted: #9aabbb; --line: #e6edf3;
+  --green: #4cc49a; --orange: #f08a4b; --pt: #7aa2ff; --pt-ring: #151f29;
+  --chip: #1d2935; --warn: #ff7d93; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+/* Text grows a little on big screens (projectors, smartboards) so it reads from the back of the room. */
+html { font-size: clamp(16px, 0.55vw + 9px, 21px); }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 16px; padding-block: 16px 40px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 14px; }
+/* Return button and title share one row to leave the screen for the visual. */
+header > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+/* Every tool page has this at the top-left, linking to index.html (the main page). */
+a.main-btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; min-height: 48px;
+  background: var(--pt); color: var(--sheet); font-family: var(--font-display); font-weight: 800; font-size: 1.1rem;
+  text-decoration: none; border-radius: 10px; border: 2px solid var(--pt); flex: none; }
+a.main-btn span { font-size: 1.3rem; line-height: 1; }
+a.main-btn:hover { background: var(--sheet); color: var(--pt); }
+a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
+header p { margin: 0; color: var(--muted); max-width: 52ch; }
+.main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+/* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
+   The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
+@media (min-width: 861px) and (min-height: 520px) {
+  body .wrap { max-width: none; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-block: 12px; padding-inline: 20px; }
+  .wrap > * { flex: none; }
+  /* The work area under the header (.main, or a tool's own grid: .stage, .bp, .lc) takes the rest of the height. */
+  .wrap > :is(.main, .board, .stage, .bp, .lc) { flex: 1 1 auto; min-height: 0; }
+  .wrap > :is(.main, .stage, .bp, .lc), .wrap > section > .stage { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .board { display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .wrap .board > svg { flex: 1 1 auto; min-height: 0; height: 100%; max-height: none; }
+  :is(.main, .stage, .bp, .lc) > :not(.board) { overflow-y: auto; min-height: 0; }
+}
+.board { background: var(--sheet); border: 1px solid var(--grid-major); border-radius: 10px; padding: 8px; }
+.board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
+.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+.c-green { color: var(--green); font-weight: 700; }
+.c-orange { color: var(--orange); font-weight: 700; }
+.c-pt { color: var(--pt); font-weight: 700; }
+
+/* Math readout */
+.points { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--font-num); font-size: 1.35rem; margin-bottom: 12px; }
+.points b { color: var(--pt); }
+.eq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-family: var(--font-num); font-size: 1.45rem; }
+.eq + .eq { margin-top: 10px; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 4px 3px; }
+.frac > span:last-child { padding: 3px 4px 0; }
+.var { font-style: italic; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; }
+.answer { display: inline-flex; align-items: center; gap: 10px; background: var(--chip); border-radius: 8px; padding: 6px 14px; font-size: 2rem; font-weight: 700; }
+.answer.warn { color: var(--warn); font-size: 1.45rem; }
+.answer.hidden { color: var(--muted); font-style: italic; }
+.dec { color: var(--muted); font-size: 1.15rem; }
+.verdict { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--grid-major); }
+.pill { flex: none; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 4px 10px; border: 2px solid currentColor; }
+.verdict p { margin: 0; min-width: 0; }
+
+/* Controls */
+.slider { display: grid; grid-template-columns: 56px minmax(0, 1fr) 52px; align-items: center; gap: 10px; }
+.slider + .slider { margin-top: 10px; }
+.slider label { font-weight: 700; }
+.slider output { font-family: var(--font-num); font-weight: 700; text-align: right; font-size: 1.5rem; }
+input[type=range] { width: 100%; height: 28px; accent-color: var(--pt); }
+input[type=range].green { accent-color: var(--green); }
+input[type=range].orange { accent-color: var(--orange); }
+.hint { margin: 10px 0 0; color: var(--muted); font-size: 0.9rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-weight: 700; font-size: 0.95rem; color: var(--ink); background: var(--chip); border: 1px solid var(--grid-major); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+button:hover { border-color: var(--pt); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outline-offset: 2px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
+.toggles label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.toggles input { width: 18px; height: 18px; accent-color: var(--pt); }
+
+/* Board drawing (classes MathBoard.js applies) */
+.mb-minor { stroke: var(--grid); stroke-width: 1; }
+.mb-major { stroke: var(--grid-major); stroke-width: 1; }
+.mb-axis { stroke: var(--muted); stroke-width: 2; }
+/* Sized to read from the back of a classroom on a projector. */
+.mb-tick { fill: var(--ink); font-family: var(--font-num); font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
+.mb-line { stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+.mb-seg { stroke-width: 4; stroke-dasharray: 9 6; }
+.mb-seg.green { stroke: var(--green); } .mb-seg.orange { stroke: var(--orange); }
+.mb-fill { fill-opacity: 0.08; stroke: none; }
+.mb-fill.green { fill: var(--green); } .mb-fill.orange { fill: var(--orange); }
+.mb-lbl { font-family: var(--font-num); font-size: 22px; font-weight: 700; fill: var(--ink); }
+.mb-lbl.green { fill: var(--green); } .mb-lbl.orange { fill: var(--orange); }
+.mb-lbl-bg { fill: var(--sheet); fill-opacity: 0.92; }
+.mb-arrow.green { fill: var(--green); } .mb-arrow.orange { fill: var(--orange); }
+.mb-handle { cursor: grab; outline: none; }
+.mb-handle.drag { cursor: grabbing; }
+.mb-handle .hit { fill: transparent; }
+.mb-handle .dot { fill: var(--pt); stroke: var(--pt-ring); stroke-width: 3; }
+.mb-handle:focus-visible .dot, .mb-handle.drag .dot { stroke: var(--pt); stroke-width: 4; fill: var(--pt-ring); }
+.mb-handle .ring { fill: none; stroke: var(--pt); stroke-width: 2; opacity: 0.35; }
+.mb-coord { font-family: var(--font-num); font-size: 20px; font-weight: 700; fill: var(--pt); paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; }
+.mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
+</style>
+<style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
+/* Place Value Counter (K-6, Number; Shawn 2026-12-12, from his photo of a hand tally counter).
+   Small Numbers: a tally counter with four digit wheels over a place value mat of base ten blocks (same drawings and
+   colours as Base Ten Blocks). + and - buttons sit beside the counter, in place order. Ten of a kind slide together,
+   become the next block and fly to the next column, and that wheel rolls over to 0. Taking away from an empty column
+   breaks the next block into ten. Practice: predict what the counter will show after one press.
+   Large Numbers: four boxes of three blanks (Billions, Millions, Thousands, Ones). Reading is two parts: read the
+   three digits, then say the box name. Next step reveals it one part at a time. Practice: write it (fill the blanks
+   from words) or read it (pick the right words). */
+.seg { display: inline-flex; border: 2px solid var(--grid-major); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: var(--sheet); font-size: 1.05rem; min-height: 48px; padding: 6px 14px; }
+.seg button + button { border-left: 2px solid var(--grid-major); }
+.seg button[aria-pressed="true"] { background: var(--pt); color: var(--sheet); }
+.opts { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+
+/* ---------- Small numbers ---------- */
+#small { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+.band { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; }
+.band > :first-child { justify-self: end; }
+.band > :last-child { justify-self: start; }
+.pm { display: flex; gap: 10px; }
+.pm[hidden] { display: none; }
+.pv { --c: #f6c945; font-family: var(--font-num); font-weight: 700; font-size: 1.55rem; min-width: 84px; min-height: 64px; padding: 6px 10px;
+  border-radius: 14px; border: 0; cursor: pointer; color: #1b2733;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 55%, #000), 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out; }
+.pv:active { transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 55%, #000); }
+.pv:disabled { opacity: 0.35; cursor: default; transform: none; }
+.pv:hover:not(:disabled) { filter: brightness(1.05); }
+
+/* The tally counter: chrome body, black window, white digit wheels, a reset knob on the right. */
+.counter { --wh: clamp(62px, 10.5vh, 118px); --ww: calc(var(--wh) * 0.78); position: relative; display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px 8px 18px; border-radius: 26px;
+  background: linear-gradient(180deg, #fbfcfd 0%, #c9cfd5 30%, #eef1f3 52%, #a7afb7 78%, #d7dce1 100%);
+  box-shadow: 0 10px 22px rgba(20, 20, 30, 0.35), inset 0 2px 0 #fff, inset 0 -3px 6px rgba(0, 0, 0, 0.25); }
+.counter::before { content: ""; position: absolute; left: 50%; top: -14px; width: 46px; height: 18px; transform: translateX(-50%); border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(180deg, #e9edf0, #9aa3ad); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); }
+.win { display: flex; gap: 6px; padding: 8px 10px; border-radius: 12px; background: #141414; border: 5px solid #2b2b2b;
+  box-shadow: inset 0 4px 10px #000, 0 1px 0 rgba(255, 255, 255, 0.7); }
+.wcol { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.wheel { position: relative; width: var(--ww); height: var(--wh); overflow: hidden; border-radius: 5px; background: #101010; }
+.wheel .strip { position: absolute; left: 0; right: 0; top: 0; transition: transform 0.5s cubic-bezier(.34, 1.32, .5, 1); will-change: transform; }
+.wheel .strip.nt { transition: none; }
+.wheel .strip div { height: var(--wh); display: flex; align-items: center; justify-content: center; color: #f4f4f0;
+  font-family: var(--font-num); font-weight: 700; font-size: calc(var(--wh) * 0.72); line-height: 1; }
+.wheel::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 26%, rgba(255, 255, 255, 0.06) 50%, rgba(0, 0, 0, 0) 74%, rgba(0, 0, 0, 0.85) 100%); }
+.wheel.hot { box-shadow: 0 0 0 3px #f2b705; }
+.wlab { font-family: var(--font-display); font-weight: 800; font-size: clamp(0.72rem, 1.3vh, 0.95rem); color: #f4f4f0; border-bottom: 4px solid var(--c); padding: 0 2px; line-height: 1.2; white-space: nowrap; }
+.knob { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none; padding: 0; cursor: pointer; color: #2b3238;
+  font-family: var(--font-display); font-weight: 800; font-size: 0.95rem; }
+.knob i { display: block; width: 34px; height: calc(var(--wh) * 0.62); border-radius: 8px;
+  background: repeating-linear-gradient(180deg, #3a3f44 0 3px, #15181b 3px 6px); box-shadow: inset 4px 0 6px rgba(255, 255, 255, 0.18), inset -4px 0 6px rgba(0, 0, 0, 0.6), 0 3px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.4s ease-out; }
+.knob:hover i { filter: brightness(1.25); }
+.knob.spin i { transform: rotateX(360deg); }
+
+/* Practice cards beside the counter. */
+.qcard { padding: 10px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 250px; max-width: 360px; }
+.tag { margin: 0; font-size: 0.85rem; letter-spacing: 0.1em; font-weight: 800; color: var(--orange); }
+.qcard h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; line-height: 1.2; }
+.press { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; }
+.press .pv { pointer-events: none; }
+.ans { display: flex; gap: 10px; align-items: center; }
+.ans input { font-family: var(--font-num); font-weight: 700; font-size: 2rem; width: 6.2ch; padding: 4px 10px; border: 3px solid var(--grid-major); border-radius: 10px; text-align: center; }
+.ans input.ok { border-color: var(--green); } .ans input.no { border-color: var(--warn); }
+.qbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.qbtns button:not(.wb-btn) { min-height: 46px; font-size: 1.05rem; }
+.qbtns .wb-btn { font-size: 1.15rem; padding: 10px 14px; }
+.fb { margin: 0; min-height: 1.6em; font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; line-height: 1.2; }
+.fb.ok { color: var(--green); } .fb.no { color: var(--warn); }
+.score { margin: 0; font-family: var(--font-num); font-weight: 700; color: #c89400; font-size: 1.1rem; }
+
+.mat { position: relative; display: flex; flex-direction: column; }
+.mat svg { flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; }
+.col-name { font-family: var(--font-display); font-weight: 800; fill: #1b2733; text-anchor: middle; dominant-baseline: central; }
+.col-sep { stroke: #c9b48f; stroke-width: 2; }
+.badge rect { fill: #c0392b; } .badge text { fill: #fff; font-family: var(--font-num); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.badge { opacity: 0; transition: opacity 0.2s; } .badge.on { opacity: 1; }
+.edge { stroke: #1b2733; stroke-width: 1.3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.gl { stroke: #1b2733; stroke-opacity: 0.35; stroke-width: 1; vector-effect: non-scaling-stroke; fill: none; }
+.pc { transform-origin: 0 0; }
+.wb .pieces { filter: url(#wb-shadow); }
+.toast { position: absolute; left: 50%; top: 14%; transform: translate(-50%, 8px); background: #1b2733; color: #fff; font-family: var(--font-display); font-weight: 800;
+  font-size: clamp(1.3rem, 2.6vh, 2rem); padding: 10px 22px; border-radius: 14px; pointer-events: none; opacity: 0; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; }
+.toast.show { opacity: 0.95; transform: translate(-50%, 0); }
+
+/* ---------- Large numbers ---------- */
+#large { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; }
+.ltop { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; justify-content: space-between; }
+.ltop .banner { padding: 8px 18px; flex: 1 1 360px; }
+.banner h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; line-height: 1.2; }
+.banner h2 .n1 { color: #2f5fd0; } .banner h2 .n2 { color: #c2571a; }
+.lctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.lctl input { font-family: var(--font-num); font-weight: 700; font-size: 1.2rem; width: 15ch; min-height: 48px; padding: 4px 10px; border: 2px solid var(--grid-major); border-radius: 10px; }
+.lctl button:not(.seg button) { min-height: 48px; font-size: 1.05rem; }
+.lboard { display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; gap: 10px; padding: 10px 18px; overflow: hidden; container-type: inline-size; }
+.periods { display: flex; gap: 2.2cqi; justify-content: center; width: 100%; }
+.pbox { --pc: #2f5fd0; display: flex; flex-direction: column; align-items: center; flex: 0 1 23%; transition: opacity 0.3s; }
+.pbox .cells { display: flex; gap: 0.9cqi; padding: 1.2cqi 1.4cqi 1cqi; border: 4px solid var(--pc); border-radius: 16px; background: #fff;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--pc) 35%, transparent); transition: box-shadow 0.25s, transform 0.25s; }
+.pbox .cell { display: flex; flex-direction: column; align-items: center; }
+.pbox .pl { font-size: clamp(0.66rem, 1.05cqi, 1rem); color: #6b5a48; text-align: center; line-height: 1.1; height: 2.3em; display: flex; align-items: flex-end; width: 5.5cqi; justify-content: center; }
+.pbox .d, .pbox input.d { width: 5cqi; height: 6.8cqi; font-family: var(--font-num); font-weight: 700; font-size: 5.2cqi; line-height: 1; text-align: center;
+  display: flex; align-items: center; justify-content: center; color: #1b2733; border: 0; border-bottom: 4px solid #1b2733; border-radius: 0; background: transparent; padding: 0; }
+.pbox input.d { border-bottom-color: var(--pc); background: color-mix(in srgb, var(--pc) 6%, #fff); }
+.pbox input.d:focus { outline: none; background: #fff4c7; }
+.pbox input.d.no { background: #fde2df; }
+.pbox .pname { margin-top: 8px; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.1rem, 2.6cqi, 2.2rem); color: var(--pc); letter-spacing: 0.02em; position: relative; transition: transform 0.25s; }
+.pbox .pname.silent { text-decoration: line-through 4px; opacity: 0.55; }
+.pbox.empty { opacity: 0.38; }
+.pbox.on .cells { box-shadow: 0 0 0 6px #f2b705, 0 4px 0 color-mix(in srgb, var(--pc) 35%, transparent); transform: translateY(-3px); }
+.pbox.on1 .cells { box-shadow: 0 0 0 6px #f2b705; transform: translateY(-3px); }
+.pbox.on2 .pname { transform: scale(1.18); }
+.pbox .mark { position: absolute; right: -1.6em; top: 50%; transform: translateY(-50%); }
+.step-n { display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; border-radius: 50%; color: #fff; font-family: var(--font-num); font-size: 0.75em; font-weight: 700; vertical-align: 0.15em; }
+.step-n.a { background: #2f5fd0; } .step-n.b { background: #c2571a; }
+.pbox .skip { font-family: var(--font-display); font-weight: 800; font-size: clamp(0.9rem, 1.6cqi, 1.3rem); color: #6b5a48; margin-top: 2px; height: 1.4em; }
+
+.say { width: 100%; min-height: 3.2em; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.15em 0.4em; padding: 10px 16px;
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(1.3rem, 2.9cqi, 2.4rem); line-height: 1.25; text-align: center; transform: none; }
+.say .w1 { color: #1b2733; } .say .w2 { color: var(--pc); }
+.say .grp { display: inline-flex; gap: 0.35em; padding: 0 0.15em; border-radius: 8px; transition: background 0.25s; }
+.say .grp.on { background: #fff0b8; }
+.say .pop { animation: pop 0.45s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.85); } to { opacity: 1; transform: none; } }
+.say .hint { color: #8a7a68; font-weight: 600; font-size: 0.7em; }
+.choices { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.choices button { font-family: var(--font-display); font-weight: 800; font-size: clamp(1rem, 1.9cqi, 1.6rem); text-align: left; padding: 6px 18px; min-height: 48px; line-height: 1.25;
+  background: #fff; color: #1b2733; border: 3px solid #c9b48f; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 0 0.35em; }
+.choices button:hover:not(:disabled) { border-color: #2f5fd0; }
+.choices button.ok { border-color: #1f7a5a; background: #e2f5ea; } .choices button.no { border-color: #a3263c; background: #fde2df; }
+.choices button:disabled { cursor: default; }
+.choices .grp { display: inline-flex; gap: 0.35em; border-radius: 6px; padding: 0 0.1em; transition: background 0.25s; } .choices .grp.on { background: #fff0b8; }
+.choices .w2 { color: var(--pc); }
+
+.lbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; min-height: 64px; }
+.lbar .dots { display: flex; gap: 8px; justify-self: end; }
+.lbar .dots i { width: 14px; height: 14px; border-radius: 50%; background: #d9cdb6; transition: background 0.2s; }
+.lbar .dots i.done { background: #2f5fd0; }
+.lbar .mid { display: flex; gap: 12px; }
+.lbar .mid button:not(.wb-btn) { min-height: 52px; font-size: 1.1rem; }
+.lbar .fb { justify-self: start; }
+
+@media (max-height: 760px) and (min-width: 861px) {
+  .pv { min-height: 54px; min-width: 74px; font-size: 1.35rem; }
+  .qcard { padding: 6px 12px; gap: 4px; } .qcard h2 { font-size: 1.1rem; } .ans input { font-size: 1.6rem; }
+  .banner h2 { font-size: 1.2rem; } .lbar { min-height: 56px; }
+}
+@media (max-width: 860px) { .band { grid-template-columns: 1fr; justify-items: center; } .band > * { justify-self: center !important; } .mat { height: 60vh; } }
+</style>
+
+<div class="wrap wb">
+  <header>
+    <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
+    <h1>Place Value Counter</h1></div>
+    <div class="opts">
+      <span class="seg" id="size"><button type="button" data-v="small" aria-pressed="true">Small Numbers</button><button type="button" data-v="large" aria-pressed="false">Large Numbers</button></span>
+      <span class="seg" id="mode"><button type="button" data-v="learn" aria-pressed="true">Learning</button><button type="button" data-v="practice" aria-pressed="false">Practice</button></span>
+    </div>
+  </header>
+
+  <!-- Small numbers: counter + base ten blocks -->
+  <section class="stage" id="small">
+    <div class="band">
+      <div>
+        <div class="pm" id="minus"></div>
+        <div class="card wb-card qcard" id="qLeft" hidden>
+          <p class="tag">PREDICT</p>
+          <h2>What will the counter show?</h2>
+          <div class="press"><span>Press</span> <button type="button" class="pv" id="qOp" tabindex="-1">+1</button></div>
+        </div>
+      </div>
+      <div class="counter" id="counter">
+        <div class="win" id="win"></div>
+        <button type="button" class="knob" id="reset" title="Reset to 0"><i></i><span>Reset</span></button>
+      </div>
+      <div>
+        <div class="pm" id="plus"></div>
+        <div class="card wb-card qcard" id="qRight" hidden>
+          <div class="ans"><input id="qAns" inputmode="numeric" autocomplete="off" data-pad aria-label="Your answer" placeholder="?"> <button type="button" class="wb-btn go" id="qCheck">Check</button></div>
+          <div class="qbtns"><button type="button" id="qShow">Show me</button><button type="button" id="qNext">Next question</button></div>
+          <p class="fb" id="qFb" aria-live="polite"></p>
+          <p class="score">★ <span id="qScore">0</span></p>
+        </div>
+      </div>
+    </div>
+    <div class="mat board wb-board paper" id="mat">
+      <svg id="svg" aria-label="Place value mat"></svg>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </section>
+
+  <!-- Large numbers: period boxes -->
+  <section class="stage" id="large" hidden>
+    <div class="ltop">
+      <div class="card wb-card banner" id="lBanner"><p class="tag" id="lTag">READ BIG NUMBERS</p><h2 id="lGoal"><span class="n1">① Read the three digits.</span> <span class="n2">② Say the box name.</span></h2></div>
+      <div class="lctl">
+        <span class="seg" id="lvl"><button type="button" data-v="1" aria-pressed="false">Thousands</button><button type="button" data-v="2" aria-pressed="true">Millions</button><button type="button" data-v="3" aria-pressed="false">Billions</button></span>
+        <input id="numIn" inputmode="numeric" autocomplete="off" data-pad aria-label="Type a number" placeholder="Type a number">
+        <button type="button" id="newNum">New number</button>
+      </div>
+    </div>
+    <div class="lboard board wb-board paper" id="lboard">
+      <div class="periods" id="periods"></div>
+      <div class="say" id="say"></div>
+      <div class="choices" id="choices" hidden></div>
+    </div>
+    <div class="lbar">
+      <div class="dots" id="dots"></div>
+      <div class="mid" id="lLearnBtns"><button type="button" class="wb-btn go" id="next">Next step</button><button type="button" id="again">Start over</button></div>
+      <div class="mid" id="lPracBtns" hidden><button type="button" class="wb-btn go" id="lCheck">Check</button><button type="button" id="lShow">Show me</button><button type="button" id="lNext">Next question</button></div>
+      <p class="fb" id="lFb" aria-live="polite"></p>
+    </div>
+  </section>
+</div>
+
+<script>
+/* Keypad: a big on-screen number pad for tablets, shared by the K-6 tools.
+   Opt in per box: <input data-pad>            digits only
+                   <input data-pad="dec">      digits and a decimal point
+                   <input data-pad="neg">      digits and a minus sign
+                   <input data-pad="dec neg">  both
+   When a box is tapped with a finger or pen, the iPad keyboard stays away and this pad opens beside the box.
+   A mouse click still uses the normal keyboard. Each key is sent to the box as a real key press (keydown, then
+   input), so the tool's own typing rules still apply; ✓ sends Enter. Boxes made later are picked up too.
+   Steppers: <input data-step min="1" max="20"> gets big − and + buttons on its sides (data-step="below": under it).
+   They count by 1 inside min and max and send input and change, like typing would. */
+(function () {
+  const css = `
+.kpad { position: fixed; z-index: 1000; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px;
+  width: 260px; background: var(--sheet, #fff); border: 3px solid var(--grid-major, #b9c9d8); border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.kpad[hidden] { display: none; }
+.kpad button { font-family: var(--font-num, inherit); font-size: 2rem; font-weight: 700; height: 62px; padding: 0; margin: 0;
+  border-radius: 12px; border: 2px solid var(--grid-major, #b9c9d8); background: var(--paper, #f5f8fb); color: var(--ink, #1b2733);
+  touch-action: manipulation; }
+.kpad button:active { background: var(--chip, #eaf0f6); border-color: var(--pt, #2f5fd0); }
+.kpad .kp-ok { background: var(--green, #1f7a5a); border-color: var(--green, #1f7a5a); color: var(--sheet, #fff); }
+.kpad .kp-x { grid-column: 3; font-size: 1.3rem; height: 40px; }
+.kpad .kp-wide { grid-column: span 2; }
+.kstep { display: inline-flex; align-items: center; gap: 8px; }
+.kstep.below { display: inline-grid; grid-template-columns: 1fr 1fr; }
+.kstep.below > input { grid-column: 1 / -1; order: -1; width: auto !important; }
+.kstep > button { font-family: var(--font-num, inherit); font-size: 2rem; font-weight: 700; line-height: 1; min-width: 52px; height: 52px; padding: 0;
+  border-radius: 12px; border: 2px solid var(--grid-major, #b9c9d8); background: var(--paper, #f5f8fb); color: var(--pt, #2f5fd0); touch-action: manipulation; }
+.kstep > button:active { background: var(--chip, #eaf0f6); border-color: var(--pt, #2f5fd0); }`;
+  const st = document.createElement("style");
+  st.textContent = css;
+  document.head.appendChild(st);
+
+  const pad = document.createElement("div");
+  pad.className = "kpad"; pad.hidden = true;
+  pad.setAttribute("role", "group"); pad.setAttribute("aria-label", "Number keys");
+  let box = null, touch = false;
+
+  function key(label, k, cls) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.dataset.k = k;
+    if (cls) b.className = cls;
+    if (k === "Backspace") b.setAttribute("aria-label", "Delete");
+    if (k === "Enter") b.setAttribute("aria-label", "Done");
+    if (k === "Close") b.setAttribute("aria-label", "Close keypad");
+    return b;
+  }
+  function draw(kind) {
+    const dec = /dec/.test(kind), neg = /neg/.test(kind);
+    pad.textContent = "";
+    pad.append(key("✕", "Close", "kp-x"));
+    for (const n of [7, 8, 9, 4, 5, 6, 1, 2, 3]) pad.append(key(String(n), String(n)));
+    // Bottom rows: 0 with the extra keys (. or −) beside it, then delete and ✓.
+    const extra = [];
+    if (neg) extra.push(key("−", "-"));
+    if (dec) extra.push(key(".", "."));
+    pad.append(key("0", "0", extra.length ? "" : "kp-wide"));
+    if (extra.length === 2) { pad.append(...extra); pad.append(key("⌫", "Backspace")); pad.append(key("✓", "Enter", "kp-ok kp-wide")); }
+    else { if (extra.length) pad.append(extra[0]); pad.append(key("⌫", "Backspace")); pad.append(key("✓", "Enter", "kp-ok kp-wide")); pad.lastChild.style.gridColumn = "1 / -1"; }
+  }
+
+  // The boxes that go together (hour and minute, top and bottom of a fraction), so the pad covers none of them.
+  function area() {
+    let p = box.parentElement;
+    for (let i = 0; i < 3 && p && p.parentElement; i++) {
+      if (p.querySelectorAll("input[data-pad]").length > 1) break;
+      p = p.parentElement;
+    }
+    const els = [...(p ? p.querySelectorAll("input[data-pad]") : [box])].filter(e => e.offsetParent).map(e => e.closest(".kstep") || e);
+    const rs = (els.length ? els : [box]).map(e => e.getBoundingClientRect());
+    const left = Math.min(...rs.map(r => r.left)), right = Math.max(...rs.map(r => r.right)), top = Math.min(...rs.map(r => r.top)), bottom = Math.max(...rs.map(r => r.bottom));
+    return { left, right, top, bottom, width: right - left, height: bottom - top };
+  }
+  // Put the pad beside the box: right, then left, then below, then above; always kept on screen.
+  function place() {
+    if (!box || pad.hidden) return;
+    const r = area(), w = pad.offsetWidth, h = pad.offsetHeight, W = innerWidth, H = innerHeight, g = 12;
+    let x, y;
+    if (r.right + g + w <= W) { x = r.right + g; y = r.top + r.height / 2 - h / 2; }
+    else if (r.left - g - w >= 0) { x = r.left - g - w; y = r.top + r.height / 2 - h / 2; }
+    else { x = r.left + r.width / 2 - w / 2; y = r.bottom + g + h <= H ? r.bottom + g : r.top - g - h; }
+    pad.style.left = Math.max(4, Math.min(W - w - 4, x)) + "px";
+    pad.style.top = Math.max(4, Math.min(H - h - 4, y)) + "px";
+  }
+  function open(el) {
+    if (box !== el || pad.hidden) { box = el; draw(el.dataset.pad || ""); }
+    if (!pad.isConnected) document.body.appendChild(pad);
+    pad.hidden = false; place();
+  }
+  function close() { pad.hidden = true; box = null; }
+
+  // A finger or pen tap on a pad box: no iPad keyboard, and the pad opens once the box has focus.
+  document.addEventListener("pointerdown", e => {
+    if (pad.contains(e.target)) return;
+    const el = e.target.closest && e.target.closest("input[data-pad]");
+    touch = e.pointerType !== "mouse";
+    // Every pad box at once, so a box the tool moves focus to next (like the next digit) also skips the keyboard.
+    document.querySelectorAll("input[data-pad]").forEach(b => b.setAttribute("inputmode", touch ? "none" : b.dataset.pad.includes("dec") ? "decimal" : "numeric"));
+    if (!el && !pad.hidden) close();
+  }, true);
+  document.addEventListener("focusin", e => {
+    const el = e.target;
+    if (el.matches && el.matches("input[data-pad]") && touch && !el.readOnly && !el.disabled) { el.setAttribute("inputmode", "none"); open(el); }
+    else if (!pad.contains(el)) close();
+  });
+  addEventListener("resize", place);
+  addEventListener("scroll", place, true);
+
+  // Keys never take focus from the box.
+  pad.addEventListener("pointerdown", e => e.preventDefault());
+  pad.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || !box) return;
+    const k = b.dataset.k;
+    if (k === "Close") { close(); return; }
+    const el = box;
+    const ev = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true });
+    if (el.dispatchEvent(ev)) {
+      if (k === "Enter") {
+        el.dispatchEvent(new KeyboardEvent("keyup", { key: k, bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        if (el.form && el.form.requestSubmit) el.form.requestSubmit();
+      } else {
+        const v = el.value;
+        let s = v.length, t = v.length;
+        // Keys go at the end, unless the tool has selected the box's text (then they replace it).
+        try { if (el.selectionStart != null && el.selectionStart !== el.selectionEnd) { s = el.selectionStart; t = el.selectionEnd; } } catch (_) {}
+        let nv, at;
+        if (k === "Backspace") { if (s === t) s = Math.max(0, s - 1); nv = v.slice(0, s) + v.slice(t); at = s; }
+        else {
+          const max = el.maxLength > 0 ? el.maxLength : Infinity;
+          if (v.length - (t - s) >= max) return;
+          nv = v.slice(0, s) + k + v.slice(t); at = s + 1;
+        }
+        el.value = nv;
+        try { el.setSelectionRange(at, at); } catch (_) {}
+        el.dispatchEvent(new InputEvent("input", { bubbles: true, data: k === "Backspace" ? null : k, inputType: k === "Backspace" ? "deleteContentBackward" : "insertText" }));
+      }
+    }
+    // The tool may have moved focus to another box (or away); follow it.
+    requestAnimationFrame(() => {
+      const a = document.activeElement;
+      if (a && a.matches && a.matches("input[data-pad]")) open(a);
+      else if (a !== el) close();
+      else place();
+    });
+  });
+
+  // − and + buttons around a number box.
+  function stepper(el) {
+    const wrap = document.createElement("span");
+    wrap.className = "kstep" + (el.dataset.step === "below" ? " below" : "");
+    el.replaceWith(wrap);
+    const btn = (label, d, name) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label; b.setAttribute("aria-label", name);
+      b.addEventListener("click", () => {
+        const lo = el.hasAttribute("min") ? +el.getAttribute("min") : -Infinity, hi = el.hasAttribute("max") ? +el.getAttribute("max") : Infinity;
+        const v = parseFloat(el.value.replace("−", "-"));
+        const nv = isNaN(v) ? Math.max(lo, Math.min(hi, 0)) : Math.max(lo, Math.min(hi, Math.round(v) + d));
+        el.value = String(nv);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      return b;
+    };
+    wrap.append(btn("−", -1, "One less"), el, btn("+", 1, "One more"));
+  }
+  document.querySelectorAll("input[data-step]").forEach(stepper);
+})();
+</script>
+<script>
+/* Workbench: shared physical pieces for the manipulative tools (Shawn 2026-11-27: "more analog, like a game").
+   One set of pieces so every tool matches: a wooden tray (same wood as the puzzles' game board),
+   a cream paper work mat, and thick glossy plastic algebra tiles and chips.
+   Green positive, red negative with dark stripes (so they still read when printed in black and white).
+
+   Workbench.defs(svg)                       adds the shared gradients, stripes, textures and shadows (once per svg)
+   Workbench.tile(g, {w, h, neg, label, fs}) draws one plastic tile into group g (clears g first); label may end in ²
+   Workbench.chip(g, {cx, cy, r, neg, label, fs}) draws one round counter
+   Workbench.wood(parent, {x, y, w, h, rx}) and Workbench.paper(parent, {...}) draw a tray or a work mat
+   Fixed colours, the same in light and dark mode, like the puzzles. */
+const Workbench = (() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const INK = "#14261b", INK_NEG = "#3a0d0a";
+
+  function defs(svg) {
+    if (svg.querySelector(":scope > defs.wb-defs")) return;
+    const d = el("defs", { class: "wb-defs" });
+    svg.insertBefore(d, svg.firstChild);
+    const grad = (id, stops, x2 = 0, y2 = 1) => {
+      const g = el("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, d);
+      stops.forEach(([o, c, a = 1]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g));
+    };
+    // Plastic: lit from above, a little darker at the bottom edge.
+    grad("wb-pos", [[0, "#6fe09d"], [0.55, "#3fbf74"], [1, "#24924f"]]);
+    grad("wb-neg", [[0, "#ff8f86"], [0.55, "#ec564c"], [1, "#bf2f27"]]);
+    grad("wb-gloss", [[0, "#ffffff", 0.55], [1, "#ffffff", 0]]);
+    grad("wb-shade", [[0, "#000000", 0], [0.6, "#000000", 0], [1, "#000000", 0.18]]);
+    grad("wb-wood", [[0, "#dcab70"], [1, "#b97b43"]]);
+    grad("wb-paper", [[0, "#fffaf0"], [1, "#f6ecd8"]]);
+    grad("wb-brass", [[0, "#f3dc8a"], [0.5, "#d2ab45"], [1, "#9a7b2f"]]);
+    grad("wb-walnut", [[0, "#a86d3a"], [1, "#82512a"]]);
+    // Glass marbles: one shading layer over any colour (light top-left, dark rim).
+    const rg = el("radialGradient", { id: "wb-ball", cx: "38%", cy: "32%", r: "72%" }, d);
+    [[0, "#fff", 0.6], [0.28, "#fff", 0], [0.72, "#000", 0], [1, "#000", 0.42]].forEach(([o, c, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, rg));
+    // Push-pin heads for graph points: glossy blue, lit from the top left.
+    const pin = el("radialGradient", { id: "wb-pin", cx: "35%", cy: "30%", r: "75%" }, d);
+    [[0, "#b9ccff"], [0.35, "#4f7fe8"], [1, "#1a3a8f"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, pin));
+    // Burlap for cloth bags: a woven tan pattern.
+    const bp = el("pattern", { id: "wb-burlap", width: 8, height: 8, patternUnits: "userSpaceOnUse" }, d);
+    el("rect", { width: 8, height: 8, fill: "#d9bd8c" }, bp);
+    el("path", { d: "M0 2H8M0 6H8", stroke: "#b8955c", "stroke-width": 1.6, "stroke-opacity": 0.55 }, bp);
+    el("path", { d: "M2 0V8M6 0V8", stroke: "#f0dcb4", "stroke-width": 1.2, "stroke-opacity": 0.5 }, bp);
+    // Dark stripes on every negative piece (Shawn 2026-10-23, for black-and-white printing).
+    const st = el("pattern", { id: "wb-stripe", width: 14, height: 14, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, d);
+    el("rect", { x: 0, y: 0, width: 5, height: 14, fill: "#5a0f0a", "fill-opacity": 0.28 }, st);
+    // Wood grain and paper fibre come from noise, so no image files are needed.
+    const tex = (id, freq, opacity, tint) => {
+      const f = el("filter", { id, x: 0, y: 0, width: 1, height: 1, "color-interpolation-filters": "sRGB" }, d);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: freq, numOctaves: 3, seed: 7, result: "n" }, f);
+      el("feColorMatrix", { in: "n", type: "matrix", values: `0 0 0 0 ${tint[0]}  0 0 0 0 ${tint[1]}  0 0 0 0 ${tint[2]}  0 0 0 ${opacity} 0`, result: "c" }, f);
+      el("feComposite", { in: "c", in2: "SourceGraphic", operator: "in", result: "t" }, f);
+      const m = el("feMerge", {}, f);
+      el("feMergeNode", { in: "SourceGraphic" }, m);
+      el("feMergeNode", { in: "t" }, m);
+    };
+    tex("wb-grain", "0.006 0.18", 0.55, [0.32, 0.17, 0.05]);
+    tex("wb-fibre", "0.9", 0.12, [0.45, 0.35, 0.2]);
+    // A paper mat or a tray sitting on the wooden frame: the texture plus a soft shadow under it.
+    const sit = (id, from) => {
+      const f = el("filter", { id, x: "-5%", y: "-5%", width: "110%", height: "115%", "color-interpolation-filters": "sRGB" }, d);
+      [...d.querySelector("#" + from).children].forEach(c => f.appendChild(c.cloneNode(true)));
+      const m = f.querySelector("feMerge");
+      el("feDropShadow", { in: "SourceAlpha", dx: 0, dy: 6, stdDeviation: 7, "flood-color": "#2b1606", "flood-opacity": 0.45, result: "s" }, f);
+      f.insertBefore(f.lastChild, m);
+      m.insertBefore(el("feMergeNode", { in: "s" }), m.firstChild);
+    };
+    sit("wb-mat", "wb-fibre");
+    sit("wb-tray", "wb-grain");
+    // Soft shadow under a piece; a bigger one while it is being carried.
+    const sh = (id, dy, blur, a) => {
+      const f = el("filter", { id, x: "-20%", y: "-20%", width: "140%", height: "150%" }, d);
+      el("feDropShadow", { dx: 0, dy, stdDeviation: blur, "flood-color": "#2b1606", "flood-opacity": a }, f);
+    };
+    sh("wb-shadow", 3, 2.5, 0.35);
+    sh("wb-lift", 12, 8, 0.3);
+    sh("wb-sunk", 1, 1.5, 0.25);
+  }
+
+  // A label like "x²" is drawn with a raised 2 (the font's ² glyph reads as a separate character).
+  function text(parent, x, y, label, fs, fill) {
+    const t = el("text", { x, y, "font-size": fs, fill, "text-anchor": "middle", "dominant-baseline": "central", class: "wb-label" }, parent);
+    if (!label.endsWith("²")) { t.textContent = label; return t; }
+    t.textContent = label.slice(0, -1);
+    el("tspan", { dy: "-0.42em", "font-size": "0.62em" }, t).textContent = "2";
+    return t;
+  }
+
+  function tile(g, { w, h, neg, label, fs, color }) {
+    g.replaceChildren();
+    const body = el("g", { class: "wb-body" }, g);
+    const r = Math.min(9, Math.min(w, h) * 0.16), lip = Math.max(3, Math.min(6, Math.min(w, h) * 0.09));
+    // Thick edge (the side of the tile), then the top face, then the shine.
+    if (color) {
+      // Any colour: the edge is the same colour darkened, the face is lit from above.
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: color, class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: "#000", "fill-opacity": 0.3, "pointer-events": "none" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: color }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-shade)", "pointer-events": "none" }, body);
+    } else {
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    }
+    if (neg) el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-stripe)" }, body);
+    el("rect", { x: 3, y: 3, width: w - 6, height: Math.min(h * 0.42, 70), rx: Math.max(2, r - 2), fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("rect", { x: 1, y: 1, width: w - 2, height: h - lip - 2, rx: r, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, w / 2, (h - lip) / 2 + 1, label, fs, neg ? INK_NEG : INK);
+  }
+
+  function chip(g, { cx, cy, r, neg, label, fs }) {
+    const body = el("g", { class: "wb-body" }, g);
+    const lip = Math.max(3, r * 0.12);
+    el("circle", { cx, cy: cy + lip / 2, r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    if (neg) el("circle", { cx, cy: cy - lip / 2, r, fill: "url(#wb-stripe)" }, body);
+    el("ellipse", { cx, cy: cy - lip / 2 - r * 0.42, rx: r * 0.62, ry: r * 0.36, fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r: r - 1, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, cx, cy - lip / 2 + 1, label, fs || r, neg ? INK_NEG : INK);
+  }
+
+  // A glass marble of any colour, centred at 0, 0.
+  function marble(g, { r, color }) {
+    const body = el("g", { class: "wb-body" }, g);
+    el("circle", { r, fill: color }, body);
+    el("circle", { r, fill: "url(#wb-ball)" }, body);
+    el("ellipse", { cx: -r * 0.36, cy: -r * 0.42, rx: r * 0.26, ry: r * 0.17, fill: "#fff", "fill-opacity": 0.85, transform: `rotate(-30 ${-r * 0.36} ${-r * 0.42})` }, body);
+    return body;
+  }
+
+  // A wooden tray with a darker rim, like the puzzles' game board.
+  function wood(parent, { x, y, w, h, rx = 14 }) {
+    const g = el("g", { class: "wb-wood" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-wood)", filter: "url(#wb-grain)" }, g);
+    el("rect", { x: x + 3, y: y + 3, width: w - 6, height: h - 6, rx: rx - 2, fill: "none", stroke: "#7a4a22", "stroke-width": 6 }, g);
+    el("rect", { x: x + 7, y: y + 7, width: w - 14, height: h - 14, rx: rx - 5, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.18, "stroke-width": 2 }, g);
+    return g;
+  }
+
+  // A cream paper work mat with a faint fibre texture.
+  function paper(parent, { x, y, w, h, rx = 10 }) {
+    const g = el("g", { class: "wb-paper" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-paper)", filter: "url(#wb-fibre)" }, g);
+    return g;
+  }
+
+  // One hidden page-wide copy of the defs, so pages that clear and redraw their SVG keep the shared materials.
+  function pageDefs() {
+    if (document.querySelector("svg.wb-page-defs")) return;
+    const s = el("svg", { class: "wb-page-defs", width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;width:0;height:0;overflow:hidden" });
+    document.body.appendChild(s);
+    defs(s);
+  }
+  if (document.body) pageDefs(); else document.addEventListener("DOMContentLoaded", pageDefs);
+
+  return { defs, tile, chip, marble, wood, paper, text, pageDefs };
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const lang = () => { if (window.I18N) return I18N.lang; try { return localStorage.getItem("mv-lang") === "fr" ? "fr" : "en"; } catch (e) { return "en"; } };
+  const tx = (en, fr) => (lang() === "fr" ? fr : en);
+  const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); // 1 234 567 (spaces, as in the Alberta curriculum)
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  function el(tag, at, parent) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; }
+  function h(tag, cls, parent, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+
+  /* ================= Number words ================= */
+  const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+  const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+  function en99(n) { return n < 20 ? ONES[n] : TENS[n / 10 | 0] + (n % 10 ? "-" + ONES[n % 10] : ""); }
+  function enTri(n) { const hd = n / 100 | 0, r = n % 100; return [hd ? ONES[hd] + " hundred" : "", r ? en99(r) : ""].filter(Boolean).join(" "); }
+  const FU = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize"];
+  const FT = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante"];
+  function fr99(n, end) { // end: nothing follows (quatre-vingts takes an s)
+    if (n <= 16) return FU[n];
+    if (n < 20) return "dix-" + FU[n - 10];
+    if (n < 70) { const t = n / 10 | 0, u = n % 10; return FT[t] + (u === 1 ? " et un" : u ? "-" + FU[u] : ""); }
+    if (n < 80) return n === 71 ? "soixante et onze" : "soixante-" + fr99(n - 60);
+    if (n === 80) return end ? "quatre-vingts" : "quatre-vingt";
+    return "quatre-vingt-" + fr99(n - 80);
+  }
+  function frTri(n, end) { // end: true unless "mille" follows
+    const hd = n / 100 | 0, r = n % 100;
+    let s = hd === 0 ? "" : hd === 1 ? "cent" : FU[hd] + " cent" + (!r && end ? "s" : "");
+    if (r) s += (s ? " " : "") + fr99(r, end);
+    return s;
+  }
+  // One period read aloud: [digits part, name part]. p = 0 ones, 1 thousands, 2 millions, 3 billions.
+  function readPeriod(v, p) {
+    if (lang() === "fr") {
+      if (p === 0) return [frTri(v, true), ""];
+      if (p === 1) return [v === 1 ? "" : frTri(v, false), "mille"];
+      const nm = p === 2 ? "million" : "milliard";
+      return [frTri(v, true), v > 1 ? nm + "s" : nm];
+    }
+    return [enTri(v), ["", "thousand", "million", "billion"][p]];
+  }
+  const periodsOf = n => [0, 1, 2, 3].map(p => Math.floor(n / 1000 ** p) % 1000); // index = p
+  function words(n) {
+    const P = periodsOf(n), out = [];
+    for (let p = 3; p >= 0; p--) if (P[p]) { const [a, b] = readPeriod(P[p], p); out.push((a + " " + b).trim()); }
+    return out.join(" ") || tx("zero", "zéro");
+  }
+
+  /* ================= Small numbers: counter and blocks ================= */
+  const PL = [1000, 100, 10, 1];
+  const COLOR = { 1: "#f6c945", 10: "#5cbf7a", 100: "#7aa7ec", 1000: "#b08ae0" };
+  const NAME = { 1: ["Ones", "Unités"], 10: ["Tens", "Dizaines"], 100: ["Hundreds", "Centaines"], 1000: ["Thousands", "Unités de mille"] };
+  const ONE = { 1: ["one", "unité"], 10: ["ten", "dizaine"], 100: ["hundred", "centaine"], 1000: ["thousand", "unité de mille"] };
+  const MANY = { 1: ["ones", "unités"], 10: ["tens", "dizaines"], 100: ["hundreds", "centaines"], 1000: ["thousands", "unités de mille"] };
+  const nm = (o, t) => tx(...o[t]);
+  const SHAPE = { 1: { fw: 1, fh: 1, off: 0.5 }, 10: { fw: 1, fh: 10, off: 0.5 }, 100: { fw: 10, fh: 10, off: 0.5 }, 1000: { fw: 10, fh: 10, off: 5 } };
+  function mix(a, b, t) {
+    const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
+    const A = p(a), B = p(b);
+    return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("");
+  }
+  function drawBlock(g, t) { // the same block drawing as Base Ten Blocks
+    const { fw, fh, off } = SHAPE[t], c = COLOR[t];
+    el("polygon", { class: "edge", points: `0,${off} ${fw},${off} ${fw + off},0 ${off},0`, fill: mix(c, "#ffffff", 0.35) }, g);
+    el("polygon", { class: "edge", points: `${fw},${off} ${fw + off},0 ${fw + off},${fh} ${fw},${fh + off}`, fill: mix(c, "#000000", 0.2) }, g);
+    el("rect", { class: "edge", x: 0, y: off, width: fw, height: fh, fill: c }, g);
+    let d = "";
+    for (let k = 1; k < fh; k++) d += `M0 ${off + k}H${fw}M${fw} ${off + k}L${fw + off} ${k}`;
+    for (let k = 1; k < fw; k++) d += `M${k} ${off}V${off + fh}M${k} ${off}L${k + off} 0`;
+    if (t === 1000) for (let j = 1; j < 10; j++) { const s = j * off / 10; d += `M${s} ${off - s}H${fw + s}M${fw + s} ${off - s}V${off - s + fh}`; }
+    if (d) el("path", { class: "gl", d }, g);
+  }
+
+  // Each column has a fixed box (block units) big enough for ten pieces, so nothing moves when the count changes.
+  const BOX = { 1000: { w: 39.5, h: 22.7 }, 100: { w: 20.1, h: 26.2 }, 10: { w: 16.5, h: 10.5 }, 1: { w: 1.5, h: 10.8 } };
+  const COLU = { 1000: 43, 100: 24, 10: 20, 1: 8 }; // column widths in block units (box + room)
+  function slot(t, i) { // where piece i sits in its column (block units from the box corner)
+    if (t === 1) return { x: 0, y: 10.8 - 1.5 - i - (i >= 5 ? 0.3 : 0) };
+    if (t === 10) return { x: i * 1.6 + (i >= 5 ? 0.6 : 0), y: 0 };
+    const c = i % 5, r = i / 5 | 0;
+    if (t === 100) return { x: c * 2.4, y: (1 - r) * 12.5 + c * 0.8 }; // first row at the bottom
+    return { x: i * 3, y: i * 0.9 };
+  }
+  function packed(t, i) { // ten pieces pushed together into the shape of the next block
+    if (t === 1) return { x: 0, y: 10.8 - 1.5 - i };
+    if (t === 10) return { x: i, y: 0 };
+    const F = stackFront();
+    return { x: F.x + (9 - i) * 0.5, y: F.y - (9 - i) * 0.5 };
+  }
+  const stackFront = () => ({ x: (BOX[100].w - 15.5) / 2, y: (BOX[100].h - 15.5) / 2 + 4.5 });
+  function bundleSpot(T) { // where the next-size block sits when it is made from (or breaks into) ten pieces of T/10
+    if (T === 10) return { x: 0, y: 0.3 };
+    if (T === 100) return { x: 0, y: 0 };
+    const F = stackFront(); return { x: F.x, y: F.y - 4.5 };
+  }
+
+  const S = { n: 0, cols: { 1: [], 10: [], 100: [], 1000: [] }, digit: { 1: 0, 10: 0, 100: 0, 1000: 0 }, G: null, pending: 0, busy: 0 };
+  const svg = $("svg"), mat = $("mat");
+  Workbench.defs(svg);
+  let gStatic, gPieces, badges = {};
+
+  // Counter wheels
+  const wheels = {};
+  PL.forEach(t => {
+    const col = h("div", "wcol", $("win"));
+    const w = h("div", "wheel", col), strip = h("div", "strip", w);
+    for (let d = 0; d <= 10; d++) h("div", "", strip, String(d % 10));
+    const lab = h("span", "wlab", col, nm(NAME, t)); lab.style.setProperty("--c", COLOR[t]); lab.dataset.t = t;
+    wheels[t] = { w, strip, idx: 0 };
+  });
+  const setStrip = (W, idx, instant) => {
+    W.strip.classList.toggle("nt", !!instant);
+    W.strip.style.transform = `translateY(${-idx / 11 * 100}%)`;
+    W.idx = idx;
+    if (instant) { void W.strip.offsetHeight; W.strip.classList.remove("nt"); }
+  };
+  function roll(t, dir) { // the wheel shows the column count mod 10, rolling forward or back like a real counter
+    const W = wheels[t], d = S.cols[t].length % 10;
+    if (dir > 0 && d === 0 && W.idx === 9) setStrip(W, 10);
+    else if (dir < 0 && d === 9 && W.idx % 10 === 0) { setStrip(W, 10, true); requestAnimationFrame(() => setStrip(W, 9)); }
+    else { if (W.idx === 10) setStrip(W, 0, true); setStrip(W, d); }
+    W.w.classList.add("hot"); clearTimeout(W.ht); W.ht = setTimeout(() => W.w.classList.remove("hot"), 450);
+    if (W.idx === 10) setTimeout(() => { if (W.idx === 10) setStrip(W, 0, true); }, 560);
+  }
+  function wheelsTo(n, instant) { PL.forEach(t => setStrip(wheels[t], Math.floor(n / t) % 10, instant)); }
+
+  // Buttons
+  PL.forEach(t => {
+    [["minus", -1], ["plus", 1]].forEach(([id, s]) => {
+      const b = h("button", "pv", $(id), (s > 0 ? "+" : "−") + t);
+      b.type = "button"; b.style.setProperty("--c", COLOR[t]); b.dataset.d = s * t;
+      b.setAttribute("aria-label", (s > 0 ? tx("Add ", "Ajouter ") : tx("Take away ", "Enlever ")) + t);
+      b.addEventListener("click", () => press(s * t));
+    });
+  });
+  function syncButtons() {
+    document.querySelectorAll("#minus .pv, #plus .pv").forEach(b => { const v = S.pending + +b.dataset.d; b.disabled = v < 0 || v > 9999; });
+  }
+  let queue = Promise.resolve();
+  const speed = () => (S.rush ? 0.02 : S.waiting > 2 ? 0.4 : 1);
+  const enqueue = fn => (S.waiting = (S.waiting || 0) + 1, queue = queue.then(() => { S.waiting--; S.busy++; return fn(); }).catch(e => console.error(e)).finally(() => { S.busy--; if (!S.busy && S.dirty) { S.dirty = false; layoutAll(); } }));
+  function press(d) {
+    const v = S.pending + d;
+    if (v < 0 || v > 9999) return;
+    S.pending = v; syncButtons();
+    return enqueue(() => step(d));
+  }
+  async function step(d) {
+    const t = Math.abs(d);
+    if (d > 0) await addPiece(t); else await takePiece(t);
+  }
+
+  // Geometry
+  function geometry() {
+    const r = svg.getBoundingClientRect(), W = Math.max(320, r.width), H = Math.max(240, r.height);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const head = Math.max(40, Math.min(62, H * 0.1));
+    const totU = PL.reduce((s, t) => s + COLU[t], 0);
+    const u = Math.min(W / totU, (H - head - Math.max(16, (H - head) * 0.1) - 70) / Math.max(...PL.map(t => BOX[t].h)));
+    const sx = W / totU; // columns share the width
+    let x = 0; const cols = {};
+    PL.forEach(t => {
+      const w = COLU[t] * sx;
+      cols[t] = { x, w, bx: x + (w - BOX[t].w * u) / 2, by: H - Math.max(16, (H - head) * 0.1) - BOX[t].h * u }; // every block rests on the same floor
+      x += w;
+    });
+    return { W, H, head, u, cols };
+  }
+  const px = (t, p) => ({ x: S.G.cols[t].bx + p.x * S.G.u, y: S.G.cols[t].by + p.y * S.G.u });
+  const tf = (p, s = 1) => `translate(${p.x}px, ${p.y}px) scale(${S.G.u * s})`;
+
+  function drawStatic() {
+    S.G = geometry();
+    svg.querySelectorAll(":scope > g").forEach(g => g.remove());
+    gStatic = el("g", {}, svg); gPieces = el("g", { class: "pieces" }, svg);
+    const { W, H, head, cols } = S.G;
+    PL.forEach((t, i) => {
+      const c = cols[t];
+      el("rect", { x: c.x, y: head, width: c.w, height: H - head, fill: COLOR[t], "fill-opacity": 0.07 }, gStatic);
+      el("rect", { x: c.x, y: 0, width: c.w, height: head, fill: COLOR[t], "fill-opacity": 0.5 }, gStatic);
+      const fs = Math.min(head * 0.48, c.w / (nm(NAME, t).length * 0.62));
+      el("text", { class: "col-name", x: c.x + c.w / 2, y: head / 2, "font-size": fs }, gStatic).textContent = nm(NAME, t);
+      if (i) el("line", { class: "col-sep", x1: c.x, y1: 0, x2: c.x, y2: H }, gStatic);
+      const b = el("g", { class: "badge" }, gStatic), r = head * 0.36;
+      el("rect", { x: c.x + c.w / 2 - r * 1.5, y: head + 8, width: r * 3, height: r * 2, rx: r }, b);
+      el("text", { x: c.x + c.w / 2, y: head + 8 + r, "font-size": r * 1.3 }, b).textContent = "10";
+      badges[t] = b;
+    });
+    el("line", { x1: 0, y1: head, x2: W, y2: head, stroke: "#c9b48f", "stroke-width": 2 }, gStatic);
+    PL.forEach(t => S.cols[t].forEach(p => gPieces.appendChild(p)));
+    layoutAll();
+  }
+  function layoutAll() {
+    PL.forEach(t => S.cols[t].forEach((p, i) => { p.getAnimations().forEach(a => a.cancel()); p.style.opacity = 1; p.style.transform = tf(px(t, slot(t, i))); }));
+  }
+  function makePiece(t, p, opacity = 1) {
+    const g = el("g", { class: "pc" }, gPieces);
+    drawBlock(g, t); g.dataset.t = t;
+    g.style.transform = tf(p); g.style.opacity = opacity;
+    return g;
+  }
+  function anim(g, frames, dur, easing = "cubic-bezier(.3,.8,.3,1)") {
+    const a = g.animate(frames, { duration: dur * speed(), easing, fill: "forwards" });
+    return a.finished.then(() => { const last = frames[frames.length - 1]; if (last.transform) g.style.transform = last.transform; if (last.opacity != null) g.style.opacity = last.opacity; a.cancel(); }).catch(() => {});
+  }
+  const moveTo = (g, to, dur, easing) => anim(g, [{ transform: g.style.transform }, { transform: to }], dur, easing);
+  function flyTo(g, to, dur) { // an arc: up and over to the next column
+    const a = new DOMMatrix(getComputedStyle(g).transform), b = parseT(to);
+    const mid = `translate(${(a.e + b.x) / 2}px, ${Math.min(a.f, b.y) - S.G.u * 6}px) scale(${b.s})`;
+    gPieces.appendChild(g);
+    return anim(g, [{ transform: g.style.transform }, { transform: mid, offset: 0.5 }, { transform: to }], dur, "cubic-bezier(.45,.05,.35,1)");
+  }
+  const parseT = s => { const m = s.match(/translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([-\d.]+)\)/); return { x: +m[1], y: +m[2], s: +m[3] }; };
+
+  let toastT;
+  function toast(s, ms = 1500) { const t = $("toast"); t.textContent = s; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms); }
+  const badge = (t, on) => badges[t] && badges[t].classList.toggle("on", on);
+
+  async function addPiece(t) {
+    const i = S.cols[t].length, to = px(t, slot(t, i));
+    const g = makePiece(t, { x: to.x, y: to.y - S.G.u * 3 }, 0);
+    S.cols[t].push(g);
+    roll(t, 1);
+    await anim(g, [{ transform: tf({ x: to.x, y: to.y - S.G.u * 3 }), opacity: 0 }, { transform: tf(to), opacity: 1 }], 300, "cubic-bezier(.3,1.4,.5,1)");
+    if (S.cols[t].length === 10) await bundle(t);
+  }
+  async function bundle(t) { // ten pieces slide together, become one bigger block and fly to the next column
+    badge(t, true);
+    toast(`10 ${nm(MANY, t)} → 1 ${nm(ONE, t * 10)}`, 2000);
+    await wait(250 * speed());
+    const ps = S.cols[t];
+    await Promise.all(ps.map((g, i) => moveTo(g, tf(px(t, packed(t, i))), 420)));
+    await wait(120 * speed());
+    const spot = px(t, bundleSpot(t * 10));
+    const big = makePiece(t * 10, spot, 0);
+    await Promise.all([anim(big, [{ opacity: 0 }, { opacity: 1 }], 260), ...ps.map(g => anim(g, [{ opacity: 1 }, { opacity: 0 }], 260))]);
+    ps.forEach(g => g.remove());
+    S.cols[t] = [];
+    badge(t, false);
+    await wait(80 * speed());
+    const T = t * 10, j = S.cols[T].length;
+    await flyTo(big, tf(px(T, slot(T, j))), 620);
+    S.cols[T].push(big);
+    roll(T, 1);
+    if (S.cols[T].length === 10) await bundle(T);
+  }
+  async function takePiece(t) {
+    if (!S.cols[t].length) await breakDown(t * 10);
+    const g = S.cols[t].pop();
+    roll(t, -1);
+    const q = parseT(g.style.transform);
+    await anim(g, [{ transform: g.style.transform, opacity: 1 }, { transform: `translate(${q.x}px, ${q.y - S.G.u * 3}px) scale(${q.s})`, opacity: 0 }], 280, "ease-in");
+    g.remove();
+  }
+  async function breakDown(T) { // one block of T flies to the column on its right and breaks into ten
+    if (!S.cols[T].length) await breakDown(T * 10);
+    const t = T / 10, g = S.cols[T].pop();
+    roll(T, -1);
+    toast(`1 ${nm(ONE, T)} → 10 ${nm(MANY, t)}`, 2000);
+    await flyTo(g, tf(px(t, bundleSpot(T))), 620);
+    await wait(120 * speed());
+    const ps = [];
+    for (let i = 0; i < 10; i++) ps.push(makePiece(t, px(t, packed(t, i)), 0));
+    await Promise.all([anim(g, [{ opacity: 1 }, { opacity: 0 }], 260), ...ps.map(p => anim(p, [{ opacity: 0 }, { opacity: 1 }], 260))]);
+    g.remove();
+    S.cols[t] = ps;
+    badge(t, true);
+    await wait(250 * speed());
+    await Promise.all(ps.map((p, i) => moveTo(p, tf(px(t, slot(t, i))), 420)));
+    badge(t, false);
+  }
+  function setInstant(n) {
+    PL.forEach(t => { S.cols[t].forEach(g => g.remove()); S.cols[t] = []; });
+    PL.forEach(t => { const k = Math.floor(n / t) % 10; for (let i = 0; i < k; i++) S.cols[t].push(makePiece(t, px(t, slot(t, i)))); });
+    wheelsTo(n, true);
+    S.pending = n; syncButtons();
+  }
+  const value = () => PL.reduce((s, t) => s + t * S.cols[t].length, 0);
+  async function resetAnim() {
+    const all = PL.flatMap(t => S.cols[t]);
+    PL.forEach(t => { S.cols[t] = []; });
+    PL.forEach(t => setStrip(wheels[t], 0));
+    await Promise.all(all.map(g => anim(g, [{ opacity: 1 }, { opacity: 0 }], 300)));
+    all.forEach(g => g.remove());
+  }
+  $("reset").addEventListener("click", () => {
+    if (st.mode === "practice") return;
+    $("reset").classList.add("spin"); setTimeout(() => $("reset").classList.remove("spin"), 420);
+    S.pending = 0; syncButtons(); enqueue(resetAnim);
+  });
+
+  /* ---------- Small practice: predict the counter ---------- */
+  const SP = { q: null, done: false, score: 0 };
+  function makeQ() {
+    for (let tries = 0; tries < 200; tries++) {
+      const k = rnd(0, 2), t = 10 ** k, plus = Math.random() < 0.6, regroup = Math.random() < 0.75;
+      const d = [rnd(0, 9), rnd(0, 9), rnd(0, 9), rnd(0, 6)]; // ones, tens, hundreds, thousands
+      if (plus) { if (regroup) { d[k] = 9; if (k < 2 && Math.random() < 0.5) d[k + 1] = 9; } else d[k] = rnd(0, 8); }
+      else { if (regroup) { d[k] = 0; if (k < 2 && Math.random() < 0.5) d[k + 1] = 0; } else d[k] = rnd(1, 9); }
+      const n = d[0] + d[1] * 10 + d[2] * 100 + d[3] * 1000, a = n + (plus ? t : -t);
+      if (a < 0 || a > 9999 || n < 10 || (SP.q && SP.q.n === n)) continue;
+      return { n, d: plus ? t : -t, a };
+    }
+    return { n: 199, d: 1, a: 200 };
+  }
+  async function newQ() {
+    await queue;
+    SP.q = makeQ(); SP.done = false;
+    setInstant(SP.q.n);
+    const b = $("qOp"); b.textContent = (SP.q.d > 0 ? "+" : "−") + Math.abs(SP.q.d); b.style.setProperty("--c", COLOR[Math.abs(SP.q.d)]);
+    $("qAns").value = ""; $("qAns").className = ""; $("qFb").textContent = ""; $("qFb").className = "fb";
+    $("qCheck").disabled = false; $("qShow").disabled = false;
+  }
+  async function reveal(correct) {
+    SP.done = true; $("qCheck").disabled = true; $("qShow").disabled = true;
+    S.pending = SP.q.a;
+    await enqueue(() => step(SP.q.d));
+    return correct;
+  }
+  $("qCheck").addEventListener("click", async () => {
+    if (SP.done) return;
+    const v = $("qAns").value.replace(/\D/g, "");
+    if (!v) { $("qFb").className = "fb no"; $("qFb").textContent = tx("Type your answer first.", "Écris ta réponse d'abord."); return; }
+    const ok = +v === SP.q.a;
+    $("qFb").className = "fb"; $("qFb").textContent = tx("Watch the counter…", "Regarde le compteur…");
+    await reveal(ok);
+    $("qAns").className = ok ? "ok" : "no";
+    $("qFb").className = "fb " + (ok ? "ok" : "no");
+    $("qFb").textContent = ok ? tx("Yes! You got it.", "Oui! Bravo.") : tx(`Not quite. It shows ${fmt(SP.q.a)}.`, `Pas tout à fait. Il montre ${fmt(SP.q.a)}.`);
+    if (ok) $("qScore").textContent = ++SP.score;
+  });
+  $("qShow").addEventListener("click", async () => {
+    if (SP.done) return;
+    $("qFb").className = "fb"; $("qFb").textContent = "";
+    await reveal(false);
+    $("qAns").value = fmt(SP.q.a); $("qAns").className = "ok";
+    $("qFb").className = "fb ok"; $("qFb").textContent = tx(`It shows ${fmt(SP.q.a)}.`, `Il montre ${fmt(SP.q.a)}.`);
+  });
+  $("qNext").addEventListener("click", newQ);
+  $("qAns").addEventListener("keydown", e => { if (e.key === "Enter") $("qCheck").click(); });
+
+  /* ================= Large numbers ================= */
+  const PCOLOR = ["#2f5fd0", "#1f7a5a", "#c2571a", "#7a3fc0"]; // ones, thousands, millions, billions
+  const PNAME = [["Ones", "Unités"], ["Thousands", "Mille"], ["Millions", "Millions"], ["Billions", "Milliards"]];
+  const PLACE = [
+    [["hundreds", "centaines"], ["tens", "dizaines"], ["ones", "unités"]],
+    [["hundred thousands", "centaines de mille"], ["ten thousands", "dizaines de mille"], ["thousands", "unités de mille"]],
+    [["hundred millions", "centaines de millions"], ["ten millions", "dizaines de millions"], ["millions", "unités de millions"]],
+    [["hundred billions", "centaines de milliards"], ["ten billions", "dizaines de milliards"], ["billions", "unités de milliards"]]];
+  const L = { n: 52306718, level: 2, steps: [], si: 0, prac: null, score: 0, done: false };
+  const pbox = {};
+  function buildBoxes(inputs) {
+    const wrap = $("periods"); wrap.replaceChildren();
+    for (let p = 3; p >= 0; p--) {
+      const b = h("div", "pbox", wrap); b.style.setProperty("--pc", PCOLOR[p]); b.dataset.p = p;
+      const cells = h("div", "cells", b), ds = [];
+      for (let k = 0; k < 3; k++) {
+        const c = h("div", "cell", cells);
+        h("span", "pl", c, tx(...PLACE[p][k]));
+        let d;
+        if (inputs) { d = h("input", "d", c); d.maxLength = 1; d.inputMode = "numeric"; d.autocomplete = "off"; d.setAttribute("data-pad", ""); d.setAttribute("aria-label", tx(...PLACE[p][k])); }
+        else d = h("span", "d", c);
+        ds.push(d);
+      }
+      const name = h("div", "pname", b, tx(...PNAME[p]));
+      const skip = h("div", "skip", b);
+      pbox[p] = { b, ds, name, skip };
+    }
+    if (inputs) wireInputs();
+  }
+  const allInputs = () => [3, 2, 1, 0].flatMap(p => pbox[p].ds);
+  function wireInputs() {
+    const ins = allInputs();
+    ins.forEach((d, i) => {
+      d.addEventListener("input", () => { d.value = d.value.replace(/\D/g, "").slice(-1); d.classList.remove("no"); if (d.value && ins[i + 1]) ins[i + 1].focus(); });
+      d.addEventListener("keydown", e => {
+        if (e.key === "Backspace" && !d.value && ins[i - 1]) { ins[i - 1].focus(); ins[i - 1].value = ""; e.preventDefault(); }
+        else if (e.key === "ArrowLeft" && ins[i - 1]) ins[i - 1].focus();
+        else if (e.key === "ArrowRight" && ins[i + 1]) ins[i + 1].focus();
+        else if (e.key === "Enter") $("lCheck").click();
+      });
+      d.addEventListener("focus", () => d.select());
+    });
+  }
+  function showNumber(n) {
+    const s = String(n), pad = s.padStart(12, " ");
+    for (let p = 3; p >= 0; p--) {
+      const part = pad.slice(9 - p * 3, 12 - p * 3);
+      pbox[p].ds.forEach((d, k) => { d.textContent = part[k] === " " ? "" : part[k]; });
+      pbox[p].b.classList.toggle("empty", !part.trim());
+    }
+  }
+  function clearMarks() {
+    for (let p = 0; p < 4; p++) { const B = pbox[p]; B.b.classList.remove("on", "on1", "on2"); B.name.classList.remove("silent"); B.skip.textContent = ""; }
+  }
+  // Steps for reading n: for each box with digits, (1) read the three digits, (2) say the box name. 000 is skipped; "ones" is never said.
+  function makeSteps(n) {
+    const P = periodsOf(n), top = Math.max(0, ...[0, 1, 2, 3].filter(p => P[p]));
+    const out = [];
+    for (let p = top; p >= 0; p--) {
+      if (!P[p]) { out.push({ p, k: "skip" }); continue; }
+      out.push({ p, k: "a" }); out.push({ p, k: "b" });
+    }
+    return out;
+  }
+  function renderSay(sayEl, n, upto, focusP, pop) {
+    sayEl.replaceChildren();
+    const P = periodsOf(n), steps = makeSteps(n);
+    let lastG = null;
+    steps.slice(0, upto).forEach((s, i) => {
+      if (s.k === "skip") return;
+      const [a, b] = readPeriod(P[s.p], s.p);
+      if (s.k === "a") { lastG = h("span", "grp", sayEl); lastG.style.setProperty("--pc", PCOLOR[s.p]); lastG.dataset.p = s.p; if (a) { const w = h("span", "w1", lastG, a); if (pop && i === upto - 1) w.classList.add("pop"); } }
+      else if (b) { const w = h("span", "w2", lastG, b); if (pop && i === upto - 1) w.classList.add("pop"); }
+      if (lastG && s.p === focusP) lastG.classList.add("on");
+    });
+  }
+  function learnRender(pop) {
+    clearMarks();
+    const st_ = L.steps, cur = st_[L.si - 1];
+    if (cur) {
+      const B = pbox[cur.p];
+      if (cur.k === "skip") { B.b.classList.add("on1"); B.skip.textContent = tx("000: skip it", "000 : on saute"); }
+      if (cur.k === "a") B.b.classList.add("on1");
+      if (cur.k === "b") { B.b.classList.add("on", "on2"); if (cur.p === 0) { B.name.classList.add("silent"); B.skip.textContent = tx("We don't say “ones”.", "On ne dit pas « unités »."); } }
+    }
+    renderSay($("say"), L.n, L.si, cur ? cur.p : -1, pop);
+    if (!L.si) { const hnt = h("span", "hint", $("say"), tx("Press Next step to read it.", "Appuie sur Étape suivante pour le lire.")); }
+    const dots = $("dots"); dots.replaceChildren();
+    st_.forEach((_, i) => h("i", i < L.si ? "done" : "", dots));
+    $("next").disabled = L.si >= st_.length;
+  }
+  function setLearnNumber(n) {
+    L.n = n; L.steps = makeSteps(n); L.si = 0;
+    showNumber(n); learnRender();
+  }
+  function genNumber(level) {
+    const nd = rnd(level * 3 + 1, level * 3 + 3), topDigits = nd - level * 3;
+    const P = [];
+    for (let p = 0; p < level; p++) {
+      const r = Math.random();
+      P.push(r < 0.18 ? 0 : r < 0.45 ? pick([rnd(1, 99), rnd(1, 9) * 100 + rnd(1, 9), rnd(1, 9) * 100 + rnd(1, 9) * 10]) : rnd(100, 999));
+    }
+    P.push(rnd(10 ** (topDigits - 1), 10 ** topDigits - 1));
+    if (P.slice(0, level).every(v => v === 0)) P[0] = rnd(1, 999);
+    return P.reduce((s, v, p) => s + v * 1000 ** p, 0);
+  }
+  $("next").addEventListener("click", () => { if (L.si < L.steps.length) { L.si++; learnRender(true); } });
+  $("again").addEventListener("click", () => { L.si = 0; learnRender(); });
+  $("newNum").addEventListener("click", () => { $("numIn").value = ""; if (st.mode === "practice") newLQ(); else setLearnNumber(genNumber(L.level)); });
+  $("numIn").addEventListener("input", () => {
+    const v = $("numIn").value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 12);
+    if (v) setLearnNumber(+v);
+  });
+  $("numIn").addEventListener("keydown", e => { if (e.key === "Enter") $("numIn").blur(); });
+  $("lvl").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    $("lvl").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    L.level = +b.dataset.v;
+    if (st.mode === "practice") newLQ(); else setLearnNumber(genNumber(L.level));
+  });
+
+  /* ---------- Large practice: write it / read it ---------- */
+  function distractors(n) {
+    const P = periodsOf(n), top = Math.max(...[0, 1, 2, 3].filter(p => P[p])), out = new Set();
+    const from = Q => Q.reduce((s, v, p) => s + v * 1000 ** p, 0);
+    // Forgot an empty box: 3 000 045 read as 3 045.
+    for (let p = 1; p < top; p++) if (!P[p]) { const Q = P.slice(); Q.splice(p, 1); Q.push(0); out.add(from(Q)); }
+    // Read 045 as 450 (or 405 as 45).
+    for (let p = 0; p <= top; p++) {
+      const v = P[p]; let w = null;
+      if (v > 0 && v < 100) w = v * 10; else if (v >= 100 && v % 100 < 10 && v % 10) w = (v / 100 | 0) * 10 + v % 10;
+      if (w != null && w < 1000) { const Q = P.slice(); Q[p] = w; out.add(from(Q)); }
+    }
+    // Wrong box names: every part one box too high or too low.
+    if (top < 3) out.add(n * 1000);
+    if (top > 1 && P[0] === 0) out.add(n / 1000);
+    // Two boxes swapped.
+    const nz = [0, 1, 2, 3].filter(p => P[p] && p <= top);
+    if (nz.length > 1) { const Q = P.slice(), a = nz[nz.length - 1], b = nz[0]; [Q[a], Q[b]] = [Q[b], Q[a]]; if (Q[top]) out.add(from(Q)); }
+    out.delete(n);
+    const arr = [...out].filter(v => v > 0 && v < 1e12 && words(v) !== words(n));
+    while (arr.length < 2) { const v = genNumber(L.level); if (v !== n && !arr.includes(v)) arr.push(v); }
+    return arr.sort(() => Math.random() - 0.5).slice(0, 2);
+  }
+  function newLQ() {
+    const kind = Math.random() < 0.5 ? "write" : "read";
+    const n = genNumber(L.level);
+    L.prac = { kind, n, opts: kind === "read" ? [n, ...distractors(n)].sort(() => Math.random() - 0.5) : null };
+    L.done = false;
+    $("lFb").textContent = ""; $("lFb").className = "fb";
+    $("lCheck").style.visibility = kind === "write" ? "visible" : "hidden";
+    $("lCheck").disabled = false; $("lShow").disabled = false;
+    $("lTag").textContent = kind === "write" ? tx("WRITE IT", "ÉCRIS-LE") : tx("READ IT", "LIS-LE");
+    $("lGoal").textContent = kind === "write" ? tx("Fill in the blanks for these words.", "Remplis les cases pour ces mots.") : tx("Pick the words that match the number.", "Choisis les mots qui vont avec le nombre.");
+    buildBoxes(kind === "write");
+    clearMarks();
+    if (kind === "write") {
+      renderSay($("say"), n, 99, -1);
+      $("say").hidden = false; $("choices").hidden = true;
+      for (let p = 0; p < 4; p++) pbox[p].b.classList.remove("empty");
+    } else {
+      showNumber(n);
+      $("say").hidden = true; $("choices").hidden = false;
+      const ch = $("choices"); ch.replaceChildren();
+      L.prac.opts.forEach(v => {
+        const b = h("button", "", ch); b.type = "button"; b.dataset.v = v;
+        renderSay(b, v, 99, -1);
+        b.addEventListener("click", () => pickChoice(b));
+      });
+    }
+    $("dots").replaceChildren();
+  }
+  function pickChoice(b) {
+    if (L.done) return;
+    const ok = +b.dataset.v === L.prac.n;
+    b.classList.add(ok ? "ok" : "no");
+    if (ok) { finishL(true); }
+    else { $("lFb").className = "fb no"; $("lFb").textContent = tx("Not that one. Read each box, then say its name.", "Pas celui-là. Lis chaque case, puis dis son nom."); b.disabled = true; L.missed = true; }
+  }
+  function finishL(ok) {
+    L.done = true; $("lCheck").disabled = true; $("lShow").disabled = true;
+    document.querySelectorAll("#choices button").forEach(x => { x.disabled = true; if (+x.dataset.v === L.prac.n) x.classList.add("ok"); });
+    if (ok && !L.missed) $("lFb").textContent = tx("Yes! ★", "Oui! ★");
+    else if (ok) $("lFb").textContent = tx("Yes, that's it.", "Oui, c'est ça.");
+    $("lFb").className = "fb " + (ok ? "ok" : "no");
+    if (ok && !L.missed) L.score++;
+    L.missed = false;
+  }
+  $("lCheck").addEventListener("click", () => {
+    if (L.done || !L.prac || L.prac.kind !== "write") return;
+    const ins = allInputs(), want = String(L.prac.n).padStart(12, " ");
+    const got = ins.map(d => d.value);
+    const firstIdx = got.findIndex(v => v !== "");
+    if (firstIdx < 0) { $("lFb").className = "fb no"; $("lFb").textContent = tx("Fill in the blanks first.", "Remplis les cases d'abord."); return; }
+    let ok = true;
+    ins.forEach((d, i) => {
+      const exp = want[i] === " " ? "" : want[i];
+      const g = i < firstIdx ? "" : got[i];
+      const bad = g !== exp && !(exp === "" && g === "") ;
+      d.classList.toggle("no", bad);
+      if (bad) ok = false;
+    });
+    if (ok) finishL(true);
+    else {
+      const gap = got.slice(firstIdx).some(v => v === "");
+      $("lFb").className = "fb no";
+      $("lFb").textContent = gap ? tx("Every blank after the first digit needs a digit. Use 0 for an empty place.", "Chaque case après le premier chiffre a besoin d'un chiffre. Mets 0 dans une place vide.")
+        : tx("Not quite. Check the red blanks.", "Pas tout à fait. Vérifie les cases rouges.");
+      L.missed = true;
+    }
+  });
+  $("lShow").addEventListener("click", async () => {
+    if (L.done || !L.prac) return;
+    L.done = true; L.missed = true; $("lCheck").disabled = true; $("lShow").disabled = true;
+    const n = L.prac.n, steps = makeSteps(n), target = L.prac.kind === "write" ? $("say") : document.querySelector(`#choices button[data-v="${n}"]`);
+    const pad = String(n).padStart(12, " ");
+    for (const s of steps) {
+      if (s.k === "b") continue;
+      clearMarks();
+      pbox[s.p].b.classList.add("on1");
+      if (s.k === "skip") pbox[s.p].skip.textContent = tx("000: skip it", "000 : on saute");
+      target.querySelectorAll(".grp").forEach(g => g.classList.toggle("on", +g.dataset.p === s.p));
+      if (L.prac.kind === "write") pbox[s.p].ds.forEach((d, k) => { const c = pad[9 - s.p * 3 + k]; d.value = c === " " ? "" : c; d.classList.remove("no"); });
+      await wait(1100);
+    }
+    clearMarks(); target.querySelectorAll(".grp").forEach(g => g.classList.remove("on"));
+    finishL(false);
+    $("lFb").className = "fb ok"; $("lFb").textContent = tx("Read each box, then say its name.", "Lis chaque case, puis dis son nom.");
+  });
+  $("lNext").addEventListener("click", newLQ);
+
+  /* ================= Modes ================= */
+  const st = { size: "small", mode: "learn" };
+  function apply() {
+    const small = st.size === "small", prac = st.mode === "practice";
+    $("small").hidden = !small; $("large").hidden = small;
+    if (small) {
+      $("minus").hidden = prac; $("plus").hidden = prac; $("qLeft").hidden = !prac; $("qRight").hidden = !prac;
+      $("reset").style.visibility = prac ? "hidden" : "visible";
+      S.rush = true; queue.then(() => { S.rush = false; });
+      requestAnimationFrame(() => { drawStatic(); if (prac) newQ(); else queue.then(() => { S.pending = value(); syncButtons(); }); });
+    } else {
+      $("lLearnBtns").hidden = prac; $("lPracBtns").hidden = !prac;
+      $("numIn").hidden = prac; $("dots").style.visibility = prac ? "hidden" : "visible";
+      if (prac) newLQ();
+      else {
+        $("lTag").textContent = tx("READ BIG NUMBERS", "LIRE LES GRANDS NOMBRES");
+        $("lGoal").innerHTML = `<span class="n1">${tx("① Read the three digits.", "① Lis les trois chiffres.")}</span> <span class="n2">${tx("② Say the box name.", "② Dis le nom de la case.")}</span>`;
+        $("say").hidden = false; $("choices").hidden = true;
+        buildBoxes(false); setLearnNumber(L.n);
+      }
+    }
+  }
+  function seg(id, key) {
+    $(id).addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      st[key] = b.dataset.v; apply();
+    });
+  }
+  seg("size", "size"); seg("mode", "mode");
+
+  let rt;
+  new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (st.size !== "small") return; if (S.busy) { S.dirty = true; S.G = geometry(); } else drawStatic(); }, 60); }).observe(mat);
+  window.addEventListener("langchange", () => {
+    document.querySelectorAll(".wlab").forEach(l => { l.textContent = nm(NAME, +l.dataset.t); });
+    if (st.size === "small") drawStatic();
+    else if (st.mode === "learn") apply();
+    else if (L.prac) {
+      const keep = L.prac; newLQ(); // rebuild in the new language with a fresh question
+    }
+  });
+
+  drawStatic();
+  setInstant(0);
+  apply();
+})();
+</script>
+
+<script>
+/* French for words that appear on many pages. Page-only words go in i18n/<page>.js. Canadian French math terms. */
+window.I18N_COMMON = {
+  "Return to Main Page": "Retour à la page principale",
+  "{0} Return to Main Page": "{0} Retour à la page principale",
+  "Check": "Vérifier",
+  "Check answer": "Vérifier la réponse",
+  "Show answer": "Afficher la réponse",
+  "Hide answer": "Masquer la réponse",
+  "Show": "Afficher",
+  "Hide": "Masquer",
+  "Clear": "Effacer",
+  "Reset": "Réinitialiser",
+  "Start": "Commencer",
+  "Start over": "Recommencer",
+  "Stop": "Arrêter",
+  "Pause": "Pause",
+  "Play": "Lecture",
+  "Next": "Suivant",
+  "Back": "Retour",
+  "Previous": "Précédent",
+  "Go": "Go",
+  "Undo": "Annuler",
+  "New question": "Nouvelle question",
+  "New problem": "Nouveau problème",
+  "New puzzle": "Nouveau casse-tête",
+  "Hint": "Indice",
+  "Next step": "Étape suivante",
+  "Step": "Étape",
+  "Step {n}": "Étape {n}",
+  "Answer": "Réponse",
+  "Correct!": "Bonne réponse!",
+  "Correct.": "Bonne réponse.",
+  "Correct": "Bonne réponse",
+  "Not quite.": "Pas tout à fait.",
+  "Not quite": "Pas tout à fait",
+  "Try again.": "Essaie encore.",
+  "Try again": "Essaie encore",
+  "Nice work!": "Beau travail!",
+  "Great job!": "Excellent travail!",
+  "Well done!": "Bravo!",
+  "Score": "Pointage",
+  "Easy": "Facile",
+  "Medium": "Moyen",
+  "Hard": "Difficile",
+  "Practice": "Pratique",
+  "Challenge": "Défi",
+  "Explore": "Explorer",
+  "Settings": "Paramètres",
+  "Options": "Options",
+  "Grid": "Quadrillage",
+  "Show grid": "Afficher le quadrillage",
+  "Show labels": "Afficher les étiquettes",
+  "Show coordinates": "Afficher les coordonnées",
+  "Random": "Aléatoire",
+  "Random example": "Exemple aléatoire",
+  "Example": "Exemple",
+  "Examples": "Exemples",
+  "Hide slope": "Masquer la pente",
+  "Show slope": "Afficher la pente",
+  "Slope": "Pente",
+  "slope": "pente",
+  "Mean": "Moyenne",
+  "mean": "moyenne",
+  "Median": "Médiane",
+  "median": "médiane",
+  "Mode": "Mode",
+  "Range": "Étendue",
+  "Domain": "Domaine",
+  "Numerator": "Numérateur",
+  "Denominator": "Dénominateur",
+  "numerator": "numérateur",
+  "denominator": "dénominateur",
+  "Area": "Aire",
+  "Perimeter": "Périmètre",
+  "Volume": "Volume",
+  "Surface area": "Aire totale",
+  "Grades": "Années",
+  "All": "Toutes",
+  "Yes": "Oui",
+  "No": "Non",
+  "and": "et",
+  "or": "ou",
+  "Language / Langue": "Langue / Language",
+  "Coordinate plane": "Plan cartésien"
+};
+</script>
+<script>
+/* French for Place Value Counter (placevalue.html). Number words, column names, box names and feedback are built in French by the page itself. */
+window.I18N_PAGE = {
+  "Place Value Counter": "Compteur de valeur de position",
+  "Small Numbers": "Petits nombres",
+  "Large Numbers": "Grands nombres",
+  "Learning": "Apprendre",
+  "Practice": "Pratique",
+  "Reset": "Remettre à 0",
+  "Reset to 0": "Remettre à 0",
+  "PREDICT": "PRÉDIS",
+  "What will the counter show?": "Que montrera le compteur?",
+  "Press": "Appuie sur",
+  "Check": "Vérifier",
+  "Show me": "Montre-moi",
+  "Next question": "Question suivante",
+  "Your answer": "Ta réponse",
+  "Place value mat": "Tapis de valeur de position",
+  "Thousands": "Mille",
+  "Millions": "Millions",
+  "Billions": "Milliards",
+  "Type a number": "Écris un nombre",
+  "New number": "Nouveau nombre",
+  "Next step": "Étape suivante",
+  "Start over": "Recommencer"
+};
+</script>
+<script>
+/* English / French switch shared by every page (build.py adds it to each built page).
+   The pages are written in English. In French, every visible string that appears in the dictionaries
+   (i18n/common.js for all pages, i18n/<page>.js for one page) is swapped, and switched back for English.
+   The choice is remembered across pages in localStorage ("mv-lang").
+
+   Dictionary entries:
+     "Exact text": "Texte exact"
+     "Slope = {n}": "Pente = {n}"          {n} stands for any number in the live text
+     "{0} over {1} Lab": "Labo {0} sur {1}" an element mixing text and child elements: {0}, {1} are its child
+                                            elements in order; French may reorder them (the elements themselves move)
+     "~Score: (.+)": "Pointage : $1"        a leading ~ makes the key a regular expression
+   Text the page changes later is translated as it appears (a MutationObserver), so readouts stay French. */
+(function () {
+  const KEY = "mv-lang";
+  const dict = Object.assign({}, window.I18N_COMMON || {}, window.I18N_PAGE || {});
+  const res = [];
+  for (const k in dict) if (k[0] === "~") res.push([new RegExp("^" + k.slice(1) + "$"), dict[k]]);
+  const NUM = /(?<![{\w])[−-]?\d+(?:[.,]\d+)?(?![}])/g; // numbers, but not the {0} placeholders
+  const norm = s => s.replace(/\s+/g, " ").trim();
+
+  function tr(s) {
+    const k = norm(s);
+    if (!k || !/[A-Za-z]/.test(k)) return null;
+    if (Object.prototype.hasOwnProperty.call(dict, k)) return dict[k];
+    const nums = k.match(NUM);
+    if (nums) {
+      const t = dict[k.replace(NUM, "{n}")];
+      if (t != null) { let i = 0; return t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
+    }
+    for (const [re, out] of res) {
+      const m = k.match(re);
+      if (m) return out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; });
+    }
+    // Feedback built from several sentences: translate each one.
+    const parts = k.split(/(?<=[.!?])\s+(?=\S)/);
+    if (parts.length > 1) {
+      const t = parts.map(p => tr(p));
+      if (t.every(x => x != null)) return t.join(" ");
+    }
+    return null;
+  }
+  // Keep the spaces around a text node so words do not run together.
+  const wrapSpace = (orig, t) => orig.match(/^\s*/)[0] + t + orig.match(/\s*$/)[0];
+
+  let lang = "en";
+  try { lang = localStorage.getItem(KEY) === "fr" ? "fr" : "en"; } catch (e) {}
+
+  const ATTRS = ["title", "aria-label", "placeholder", "alt"];
+  const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE"]);
+
+  function doText(n) {
+    if (n.__fr !== undefined && n.nodeValue === n.__fr) return; // already ours
+    n.__en = n.nodeValue;
+    const t = tr(n.__en);
+    if (t == null) { n.__fr = undefined; return; }
+    n.__fr = wrapSpace(n.__en, t);
+    n.nodeValue = n.__fr;
+  }
+  function undoText(n) {
+    if (n.__fr !== undefined && n.nodeValue === n.__fr) n.nodeValue = n.__en;
+    n.__fr = undefined;
+  }
+
+  // An element mixing words and child elements ("<b>A</b> is on the line") is matched as one template.
+  function templateOf(el) {
+    let hasText = false, hasEl = false, i = 0, s = "";
+    for (const c of el.childNodes) {
+      if (c.nodeType === 3) { s += c.nodeValue; if (/[A-Za-z]/.test(c.nodeValue)) hasText = true; }
+      else if (c.nodeType === 1) { s += "{" + i++ + "}"; hasEl = true; }
+    }
+    return hasText && hasEl ? norm(s) : null;
+  }
+  function doTemplate(el) {
+    if (el.__frNodes && el.__frNodes.length === el.childNodes.length && el.__frNodes.every((c, i) => c === el.childNodes[i])) return true;
+    el.__frNodes = null;
+    const key = templateOf(el);
+    if (!key) return false;
+    let fr = dict[key];
+    if (fr == null) {
+      const nums = key.match(NUM), t = nums && dict[key.replace(NUM, "{n}")];
+      if (t != null) { let i = 0; fr = t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
+      else {
+        for (const [re, out] of res) { const m = key.match(re); if (m) { fr = out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; }); break; } }
+        if (fr == null) return false;
+      }
+    }
+    const orig = [...el.childNodes];
+    const kids = orig.filter(c => c.nodeType === 1);
+    const out = [];
+    fr.split(/(\{\d+\})/).forEach(part => {
+      const m = part.match(/^\{(\d+)\}$/);
+      if (m) { if (kids[+m[1]]) out.push(kids[+m[1]]); }
+      else if (part) out.push(document.createTextNode(part));
+    });
+    const first = orig.find(c => c.nodeType === 3), last = [...orig].reverse().find(c => c.nodeType === 3);
+    if (out[0] && out[0].nodeType === 3 && first) out[0].nodeValue = first.nodeValue.match(/^\s*/)[0] + out[0].nodeValue.replace(/^\s+/, "");
+    const e = out[out.length - 1];
+    if (e && e.nodeType === 3 && last) e.nodeValue = e.nodeValue.replace(/\s+$/, "") + last.nodeValue.match(/\s*$/)[0];
+    el.__enNodes = orig;
+    el.replaceChildren(...out);
+    el.__frNodes = [...el.childNodes];
+    kids.forEach(walk);
+    return true;
+  }
+  function undoTemplate(el) {
+    if (!el.__enNodes) return;
+    if (el.__frNodes && el.__frNodes.length === el.childNodes.length && el.__frNodes.every((c, i) => c === el.childNodes[i])) el.replaceChildren(...el.__enNodes);
+    el.__enNodes = el.__frNodes = null;
+  }
+
+  function doAttrs(el) {
+    for (const a of ATTRS) {
+      if (!el.hasAttribute(a)) continue;
+      const v = el.getAttribute(a);
+      const mine = el.__frAttr && el.__frAttr[a];
+      if (mine !== undefined && v === mine) continue;
+      const t = tr(v);
+      if (t == null) continue;
+      (el.__enAttr ||= {})[a] = v;
+      (el.__frAttr ||= {})[a] = t;
+      el.setAttribute(a, t);
+    }
+    if (el.tagName === "INPUT" && (el.type === "button" || el.type === "submit") && el.value) {
+      const t = tr(el.value);
+      if (t != null && el.value !== t) { el.__enVal = el.value; el.value = t; }
+    }
+  }
+  function undoAttrs(el) {
+    if (el.__frAttr) for (const a in el.__frAttr) if (el.getAttribute(a) === el.__frAttr[a]) el.setAttribute(a, el.__enAttr[a]);
+    el.__frAttr = el.__enAttr = null;
+    if (el.__enVal !== undefined) { el.value = el.__enVal; el.__enVal = undefined; }
+  }
+
+  function walk(node) {
+    if (node.nodeType === 3) { doText(node); return; }
+    if (node.nodeType !== 1 || node.id === "lang-switch") return;
+    if (SKIP.has(node.tagName)) { if (node.tagName === "TEXTAREA") doAttrs(node); return; } // a text box's label, never what is typed
+    doAttrs(node);
+    if (doTemplate(node)) return;
+    for (const c of [...node.childNodes]) walk(c);
+  }
+  function unwalk(node) {
+    if (node.nodeType === 3) { undoText(node); return; }
+    if (node.nodeType !== 1) return;
+    undoAttrs(node);
+    if (SKIP.has(node.tagName)) return;
+    undoTemplate(node);
+    for (const c of [...node.childNodes]) unwalk(c);
+  }
+
+  // Watch for text the page writes later (readouts, feedback, new rows) while French is on.
+  let busy = false;
+  const mo = new MutationObserver(recs => {
+    if (busy || lang !== "fr") return;
+    busy = true;
+    const seen = new Set();
+    for (const r of recs) {
+      const t = r.type === "characterData" ? r.target : r.type === "attributes" ? r.target : r.target;
+      if (r.type === "childList") { seen.add(r.target); r.addedNodes.forEach(n => seen.add(n)); }
+      else seen.add(t.nodeType === 3 && t.parentNode && t.parentNode.__enNodes ? t.parentNode : t);
+    }
+    seen.forEach(n => { if (n.isConnected) walk(n); });
+    mo.takeRecords();
+    busy = false;
+  });
+  const watch = () => mo.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+
+  // Canvas drawings: translate words passed to fillText / strokeText.
+  const C2D = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (C2D) ["fillText", "strokeText", "measureText"].forEach(fn => {
+    const orig = C2D[fn];
+    C2D[fn] = function (s, ...rest) { if (lang === "fr" && typeof s === "string") { const t = tr(s); if (t != null) s = t; } return orig.call(this, s, ...rest); };
+  });
+
+  let titleEn = document.title;
+  function apply() {
+    busy = true;
+    document.documentElement.lang = lang;
+    if (lang === "fr") { titleEn = document.title; const t = tr(titleEn); if (t != null) document.title = t; walk(document.body); }
+    else { unwalk(document.body); document.title = titleEn; }
+    mo.takeRecords();
+    busy = false;
+    sw.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    window.dispatchEvent(new CustomEvent("langchange", { detail: lang }));
+  }
+
+  // The switch: a small pill at the top centre of the page, in its own strip above the content.
+  const st = document.createElement("style");
+  st.textContent =
+    // Room is kept above each page so the switch never sits on a title; fit-the-window pages shrink by the same amount.
+    "body{padding-top:40px}@media (min-width:861px) and (min-height:520px){html body .wrap{height:calc(100vh - 40px);height:calc(100dvh - 40px)}}" +
+    "#lang-switch{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;gap:2px;padding:3px;" +
+    "background:var(--sheet,#fff);border:2px solid var(--grid-major,#b9c9d8);border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.12)}" +
+    "#lang-switch button{font:700 .85rem var(--font-body,system-ui,sans-serif);letter-spacing:.04em;border:0;border-radius:999px;" +
+    "padding:3px 12px;min-height:26px;background:transparent;color:var(--muted,#5b6b7a);cursor:pointer}" +
+    "#lang-switch button[aria-pressed=true]{background:var(--pt,#2f5fd0);color:var(--sheet,#fff)}" +
+    "#lang-switch button:focus-visible{outline:3px solid var(--pt,#2f5fd0);outline-offset:2px}" +
+    "@media print{#lang-switch{display:none}}";
+  document.head.appendChild(st);
+  const sw = document.createElement("div");
+  sw.id = "lang-switch";
+  sw.setAttribute("role", "group");
+  sw.setAttribute("aria-label", "Language / Langue");
+  sw.innerHTML = '<button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="fr" lang="fr" title="Français">FR</button>';
+  sw.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.lang === lang) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem(KEY, lang); } catch (err) {}
+    apply();
+  });
+  document.body.appendChild(sw);
+
+  window.I18N = { tr: s => (lang === "fr" ? tr(s) ?? s : s), get lang() { return lang; } };
+  watch();
+  if (lang === "fr") apply();
+  else sw.querySelector('[data-lang="en"]').setAttribute("aria-pressed", "true"), sw.querySelector('[data-lang="fr"]').setAttribute("aria-pressed", "false");
+  // Another tab switched language: follow it.
+  window.addEventListener("storage", e => { if (e.key === KEY && (e.newValue === "fr" ? "fr" : "en") !== lang) { lang = e.newValue === "fr" ? "fr" : "en"; apply(); } });
+})();
+</script>
+</body>
+</html>
