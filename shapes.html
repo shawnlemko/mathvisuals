@@ -299,6 +299,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 #chart .curve { fill: none; stroke: #e0a400; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 1px rgba(80, 50, 0, 0.35)); }
 #chart .ghost { fill: none; stroke: #6b5a48; stroke-width: 3; stroke-dasharray: 9 8; transition: opacity 0.5s; }
 #chart .flag { transition: opacity 0.45s; }
+#chart .tailt { font-family: var(--font-display); font-weight: 800; font-size: 24px; fill: #c2571a; text-anchor: middle; opacity: 0; transition: opacity 0.6s 0.5s; }
 #chart .flag line { stroke: var(--c); stroke-width: 4; }
 #chart .flag rect { fill: var(--c); }
 #chart .flag text { font-family: var(--font-display); font-weight: 800; font-size: 19px; fill: #fff; text-anchor: middle; }
@@ -310,9 +311,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
   font-family: var(--font-num); font-size: 1rem; background: #efe3cc; color: #6b5a48; transition: background 0.3s, color 0.3s, transform 0.3s; }
 .steps li.now { color: #1b2733; } .steps li.now i { background: var(--pt); color: #fff; transform: scale(1.12); }
 .steps li.done i { background: #1f7a5a; color: #fff; }
-.say { margin: 0; font-size: 1.3rem; line-height: 1.4; font-weight: 700; animation: pop 0.35s ease-out both; }
+.say { margin: 0; font-size: 1.5rem; line-height: 1.4; font-weight: 700; animation: pop 0.35s ease-out both; }
 .say + .say { margin-top: 8px; }
-.say.soft { font-weight: 400; font-size: 1.15rem; }
+.say.soft { font-weight: 400; font-size: 1.25rem; }
 .verdict { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 1.2rem; background: #fff; border-left: 6px solid var(--vc, #1f7a5a); color: var(--vc, #1f7a5a); }
 .verdict[hidden] { display: none; }
 
@@ -351,7 +352,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .score { font-family: var(--font-num); font-weight: 700; color: #6b5a48; font-size: 1.05rem; text-align: right; margin: 0; }
 
 @media (max-height: 820px) {
-  .banner h2 { font-size: 1.2rem; } .banner { padding: 6px 14px; } .say { font-size: 1.15rem; } .say.soft { font-size: 1.02rem; }
+  .banner h2 { font-size: 1.2rem; } .banner { padding: 6px 14px; } .say { font-size: 1.3rem; } .say.soft { font-size: 1.1rem; }
   .pq { font-size: 1.2rem; } .choices button { min-height: 46px; font-size: 1.02rem; } .reads .v { font-size: 1.2rem; } .best b { font-size: 1.25rem; } .best span { font-size: 1.02rem; }
   .steps li { font-size: 0.72rem; } .steps li i { width: 26px; height: 26px; } .btns button:not(.wb-btn) { min-height: 48px; } .wb .wb-btn { padding: 10px 14px; font-size: 1.2rem; }
   .btitle { font-size: 1.2rem; } .isz button { width: 46px; height: 44px; font-size: 1.15rem; } .verdict { font-size: 1.05rem; }
@@ -719,30 +720,30 @@ const Workbench = (() => {
      ===================================================================== */
   const SHAPES = {
     sym: { name: "Symmetric", icon: "M2 26 C14 26 18 4 30 4 C42 4 46 26 58 26 Z",
-      look: "One peak in the middle. Both sides match, like a bell.",
-      mode: "The mode is the tallest bar: the peak.",
-      mean: "The mean is the balance point. Here the mean and the median are equal.",
-      best: ["Mean", "The mean and median are equal. The mean uses every value."], ok: ["mean", "median"] },
+      look: "One peak in the middle. Both sides match.",
+      mode: "Mode = the tallest bar (the peak).",
+      mean: "Mean = median.",
+      best: ["Mean", "Mean = median, and the mean uses every value."], ok: ["mean", "median"] },
     right: { name: "Right-skewed", icon: "M2 26 C6 26 8 4 16 4 C26 4 34 24 58 26 Z",
-      look: "One peak on the left. A long tail stretches to the right.",
-      mode: "The mode is the tallest bar: the peak.",
-      mean: "The long tail pulls the mean to the right. Mean > median.",
-      best: ["Median", "The tail pulls the mean too high. The median stays with the typical values."], ok: ["median"] },
+      look: "Peak on the left. Long tail to the right.",
+      mode: "Mode = the tallest bar (the peak).",
+      mean: "The tail pulls the mean right: mean > median.",
+      best: ["Median", "The tail pulls the mean too high."], ok: ["median"] },
     left: { name: "Left-skewed", icon: "M58 26 C54 26 52 4 44 4 C34 4 26 24 2 26 Z",
-      look: "One peak on the right. A long tail stretches to the left.",
-      mode: "The mode is the tallest bar: the peak.",
-      mean: "The long tail pulls the mean to the left. Mean < median.",
-      best: ["Median", "The tail pulls the mean too low. The median stays with the typical values."], ok: ["median"] },
+      look: "Peak on the right. Long tail to the left.",
+      mode: "Mode = the tallest bar (the peak).",
+      mean: "The tail pulls the mean left: mean < median.",
+      best: ["Median", "The tail pulls the mean too low."], ok: ["median"] },
     uni: { name: "Uniform", icon: "M4 26 L4 10 L56 10 L56 26 Z",
-      look: "No peak. All the bars are about the same height.",
-      mode: "No bar stands out, so there is no clear mode.",
-      mean: "The mean is the balance point. Mean and median are about equal.",
-      best: ["Mean or median", "Both sit in the middle. There is no clear mode."], ok: ["mean", "median"] },
+      look: "No peak. Bars are about the same height.",
+      mode: "No peak, so no clear mode.",
+      mean: "Mean = median.",
+      best: ["Mean or median", "There is no clear mode."], ok: ["mean", "median"] },
     bi: { name: "Bimodal", icon: "M2 26 C8 26 10 6 17 6 C24 6 25 20 30 20 C35 20 36 6 43 6 C50 6 52 26 58 26 Z",
-      look: "Two peaks. Two groups are mixed in one data set.",
-      mode: "Two peaks, so there are two modes.",
-      mean: "The mean lands between the peaks, where there are few values.",
-      best: ["Mode (both peaks)", "The two modes show the two groups. The mean and median describe almost no one."], ok: ["mode"] }
+      look: "Two peaks: two groups.",
+      mode: "Two peaks, so two modes.",
+      mean: "The mean lands in the gap between the peaks.",
+      best: ["Modes", "Each peak describes one group."], ok: ["mode"] }
   };
   const ORDER = ["sym", "right", "left", "uni", "bi"];
   /* Real data only (Shawn 2026-12-11: no made-up data). Values are rounded to whole numbers.
@@ -778,7 +779,7 @@ const Workbench = (() => {
     uni: [{ t: "Ages of adults aged 20 to 59 in a health survey", u: "Age (years)", lo: 20, hi: 60, w: 5, who: "adults", pop: expand(REAL.ages), src: NH, uniN: 80 },
           { t: "Numbers drawn in Ontario's Lottario", u: "Number drawn", lo: 1, hi: 40, w: 3, who: "numbers", pop: expand(REAL.lotto), src: "Ontario Lottery (R: DAAG)", uniN: 120 }],
     bi: [{ t: "Test marks of students who use AI", u: "Mark (%)", lo: 30, hi: 100, w: 5, who: "students", pop: aiMarks, src: "Example data, not real", example: true,
-           groups: "Low peak: students who let AI do the work. High peak: students who use AI to learn more." },
+           groups: "Low peak: AI does the work. High peak: AI helps them learn." },
          { t: "Minutes between Old Faithful eruptions", u: "Wait (min)", lo: 40, hi: 100, w: 5, who: "eruptions", pop: REAL.wait, src: "Yellowstone National Park (R: faithful)" },
          { t: "Lengths of Old Faithful eruptions", u: "Length (s)", lo: 90, hi: 330, w: 20, who: "eruptions", pop: REAL.erupt, src: "Yellowstone National Park (R: faithful)" }]
   };
@@ -847,6 +848,7 @@ const Workbench = (() => {
     const yT = el("text", { class: "axt" }, svg);
     const xT = el("text", { class: "axt" }, svg);
     const gFlags = el("g", {}, svg);
+    const tailT = el("text", { class: "tailt" }, svg);
     const M = { l: 72, r: 22, t: 112, b: 70 };
     let W = 800, H = 500;
     let cur = null;            // { data, lo, hi, w, xl, curve, ghost (data or null), flags: {mode: [bins], median, mean}, split }
@@ -1041,6 +1043,13 @@ const Workbench = (() => {
         if (cur.ghost) { ghost.setAttribute("d", curvePath(cur.ghost, L)); ghost.style.opacity = 0.8; } else ghost.style.opacity = 0;
       };
       if (wait) settleTimer = setTimeout(settle, total + 60); else settle();
+      // "long tail" label over the tail of a skewed shape
+      if (cur.tail) {
+        tailT.textContent = cur.tail === "right" ? "long tail →" : "← long tail";
+        tailT.setAttribute("x", X0() + (cur.tail === "right" ? 0.8 : 0.2) * (X1() - X0()));
+        tailT.setAttribute("y", Y0() - 0.3 * (Y0() - YT()));
+      }
+      tailT.style.opacity = cur.tail ? 1 : 0;
       if (!raf) raf = requestAnimationFrame(tick);
       return L.st;
     }
@@ -1095,11 +1104,11 @@ const Workbench = (() => {
     return ["Too big: the shape is hidden.", "#a3263c"];
   }
   const BSAY = [
-    [`Each block is one teen. They drop onto the number line at their height.`, `80 teens picked at random from a real health survey: NHANES (US CDC), 2009–2012.`],
-    [`Group the heights into equal intervals of 5 cm.`, `The height of each bar is the frequency: how many teens are in that interval.`],
-    [`One peak in the middle. Both sides match.`, `This shape is symmetric, like a bell.`],
-    [`Try each interval size.`, `Which size shows the shape best?`],
-    [`Press Another sample.`, `It picks 80 other teens from the same survey. The bars change a little, but the shape stays about the same.`]
+    [`Each block is one teen.`, `80 real teens from a US health survey (NHANES).`],
+    [`Group into equal intervals of 5 cm.`, `Bar height = frequency (how many).`],
+    [`One peak in the middle. Both sides match.`, `Symmetric: a bell shape.`],
+    [`Change the interval size.`, `Too small: bumpy. Too big: the shape hides.`],
+    [`Take another sample.`, `Same population, about the same shape.`]
   ];
   function bShow(how) {
     if (part !== "b") return;
@@ -1111,7 +1120,7 @@ const Workbench = (() => {
     title(`Heights of ${B.N} teens aged 13 and 14`, "1 block = 1 teen");
     const nb = (B.c.hi - B.c.lo) / B.w, v = verdict(nb);
     const vb = $("#bverdict"); vb.hidden = B.step < 3 && !B.touched; vb.textContent = `Interval size ${B.w}: ${v[0]}`; vb.style.setProperty("--vc", v[1]);
-    Chart.set({ data: B.data, lo: B.c.lo, hi: B.c.hi, w: B.w, xl: B.c.u, curve: B.step >= 2, ghost: B.step >= 2 ? B.old : null, flags: {}, split: false, room: false }, how);
+    Chart.set({ data: B.data, lo: B.c.lo, hi: B.c.hi, w: B.w, xl: B.c.u, curve: B.step >= 2, ghost: B.step >= 2 ? B.old : null, flags: {}, split: false, room: false, tail: null }, how);
     $("#bBack").disabled = B.step === 0;
     $("#bNext").disabled = B.step === 4;
   }
@@ -1138,7 +1147,7 @@ const Workbench = (() => {
     $("#schip").textContent = sh.name; $("#schip").classList.toggle("on", i >= 0);
     const lines = [sh.look];
     if (i >= 1) lines.push(sh.mode);
-    if (i >= 2) lines.push("The median is the middle value. Half the blocks are on each side.");
+    if (i >= 2) lines.push("Median = the middle value. Half the blocks are on each side.");
     if (i >= 3) lines.push(sh.mean);
     $("#ssay").innerHTML = `<p class="say">${lines[lines.length - 1]}</p>` + (c.groups && i >= 1 && i < 4 ? `<p class="say soft">${c.groups}</p>` : "");
     let reads = "";
@@ -1147,7 +1156,7 @@ const Workbench = (() => {
     if (i >= 3) reads += `<span class="t" style="--c:var(--mean)">Mean</span><span class="v">${fmt(st.mean)}</span>`;
     $("#sreads").innerHTML = reads;
     $("#sbest").innerHTML = i >= 4 ? `<div class="best"><b>Best centre: ${sh.best[0]}</b><span>${sh.best[1]}</span></div>` : "";
-    Chart.set({ data, lo: c.lo, hi: c.hi, w: c.w, xl: c.u, curve: true, ghost: null, split: i >= 2, room: true,
+    Chart.set({ data, lo: c.lo, hi: c.hi, w: c.w, xl: c.u, curve: true, ghost: null, split: i >= 2, room: true, tail: { right: "right", left: "left" }[S.shape] || null,
       flags: { mode: i >= 1 ? pk : null, median: i >= 2, mean: i >= 3 } }, how);
     $("#sBack").disabled = i === 0;
     $("#sNext").disabled = i === 4;
@@ -1211,14 +1220,14 @@ const Workbench = (() => {
     title(c.t, `${q.data.length} ${c.who} · ${c.example ? "" : "Data: "}${c.src}`);
     const showFlags = rev && q.type !== "interval" && q.type !== "shape";
     const pk = q.shape === "uni" ? [] : peaks(stats(q.data, c.lo, c.hi, c.w).counts, q.shape === "bi");
-    Chart.set({ data: q.data, lo: c.lo, hi: c.hi, w: q.w, xl: c.u, curve: rev, ghost: null, split: false, room: true,
+    Chart.set({ data: q.data, lo: c.lo, hi: c.hi, w: q.w, xl: c.u, curve: rev, ghost: null, split: false, room: true, tail: null,
       flags: showFlags ? { mode: q.type === "best" ? pk : null, median: true, mean: true } : {} }, how);
   }
   function explain(q) {
     const sh = SHAPES[q.shape], st = stats(q.data, q.c.lo, q.c.hi, q.c.w);
     if (q.type === "shape") return `${sh.name}. ${sh.look}`;
     if (q.type === "meanmed") return q.shape === "sym" ? `Symmetric: mean ${fmt(st.mean)} and median ${fmt(st.median)} are about equal.`
-      : `${sh.name}: ${sh.mean.split(". ")[0]}.`;
+      : `${sh.name}. ${sh.mean}`;
     if (q.type === "best") return `${sh.name}, so ${sh.best[0].toLowerCase()}. ${sh.best[1]}`;
     return verdict((q.c.hi - q.c.lo) / q.w)[0];
   }
@@ -1547,7 +1556,46 @@ window.I18N_PAGE = {
  "Low peak: students who let AI do the work.": "Sommet bas : les élèves qui laissent l’IA faire le travail.",
  "High peak: students who use AI to learn more.": "Sommet haut : les élèves qui utilisent l’IA pour apprendre davantage.",
  "Low peak: students who let AI do the work. High peak: students who use AI to learn more.": "Sommet bas : les élèves qui laissent l’IA faire le travail. Sommet haut : les élèves qui utilisent l’IA pour apprendre davantage.",
- "{n} students · Example data, not real": "{n} élèves · Données d’exemple, pas réelles"
+ "{n} students · Example data, not real": "{n} élèves · Données d’exemple, pas réelles",
+ "Each block is one teen.": "Chaque bloc est un ado.",
+ "{n} real teens from a US health survey (NHANES).": "{n} vrais ados d’une enquête américaine sur la santé (NHANES).",
+ "Group into equal intervals of {n} cm.": "Regroupe en intervalles égaux de {n} cm.",
+ "Bar height = frequency (how many).": "Hauteur de la barre = fréquence (combien).",
+ "Symmetric: a bell shape.": "Symétrique : une forme de cloche.",
+ "Change the interval size.": "Change la taille des intervalles.",
+ "Too small: bumpy. Too big: the shape hides.": "Trop petite : bosselé. Trop grande : la forme se cache.",
+ "Take another sample.": "Prends un autre échantillon.",
+ "Same population, about the same shape.": "Même population, à peu près la même forme.",
+ "Peak on the left. Long tail to the right.": "Sommet à gauche. Longue queue à droite.",
+ "Peak on the right. Long tail to the left.": "Sommet à droite. Longue queue à gauche.",
+ "Peak on the left.": "Sommet à gauche.",
+ "Long tail to the right.": "Longue queue à droite.",
+ "Peak on the right.": "Sommet à droite.",
+ "Long tail to the left.": "Longue queue à gauche.",
+ "Both sides match.": "Les deux côtés se ressemblent.",
+ "No peak. Bars are about the same height.": "Aucun sommet. Les barres ont environ la même hauteur.",
+ "Bars are about the same height.": "Les barres ont environ la même hauteur.",
+ "Two peaks: two groups.": "Deux sommets : deux groupes.",
+ "Mode = the tallest bar (the peak).": "Mode = la barre la plus haute (le sommet).",
+ "No peak, so no clear mode.": "Aucun sommet, donc pas de mode clair.",
+ "Two peaks, so two modes.": "Deux sommets, donc deux modes.",
+ "Median = the middle value. Half the blocks are on each side.": "Médiane = la valeur du milieu. La moitié des blocs est de chaque côté.",
+ "Mean = median.": "Moyenne = médiane.",
+ "The tail pulls the mean right: mean > median.": "La queue tire la moyenne vers la droite : moyenne > médiane.",
+ "The tail pulls the mean left: mean < median.": "La queue tire la moyenne vers la gauche : moyenne < médiane.",
+ "The mean lands in the gap between the peaks.": "La moyenne tombe dans le creux entre les sommets.",
+ "Mean = median, and the mean uses every value.": "Moyenne = médiane, et la moyenne utilise toutes les valeurs.",
+ "The tail pulls the mean too high.": "La queue tire la moyenne trop haut.",
+ "The tail pulls the mean too low.": "La queue tire la moyenne trop bas.",
+ "There is no clear mode.": "Il n’y a pas de mode clair.",
+ "Modes": "Modes",
+ "Each peak describes one group.": "Chaque sommet décrit un groupe.",
+ "Bimodal, so modes.": "Bimodale, donc les modes.",
+ "Low peak: AI does the work. High peak: AI helps them learn.": "Sommet bas : l’IA fait le travail. Sommet haut : l’IA les aide à apprendre.",
+ "Low peak: AI does the work.": "Sommet bas : l’IA fait le travail.",
+ "High peak: AI helps them learn.": "Sommet haut : l’IA les aide à apprendre.",
+ "long tail →": "longue queue →",
+ "← long tail": "← longue queue"
 };
 </script>
 <script>
