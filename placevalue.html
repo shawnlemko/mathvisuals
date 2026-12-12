@@ -341,9 +341,18 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .pbox .pname { margin-top: 8px; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.1rem, 2.6cqi, 2.2rem); color: var(--pc); letter-spacing: 0.02em; position: relative; transition: transform 0.25s; }
 .pbox .pname.silent { text-decoration: line-through 4px; opacity: 0.55; }
 .pbox.empty { opacity: 0.38; }
-.pbox.on .cells { box-shadow: 0 0 0 6px #f2b705, 0 4px 0 color-mix(in srgb, var(--pc) 35%, transparent); transform: translateY(-3px); }
-.pbox.on1 .cells { box-shadow: 0 0 0 6px #f2b705; transform: translateY(-3px); }
-.pbox.on2 .pname { transform: scale(1.18); }
+/* One highlight ring glides from the digits to the box name to the next box (Shawn 2026-12-12). */
+.lboard { position: relative; }
+.ring { position: absolute; left: 0; top: 0; width: 0; height: 0; border: 6px solid var(--rc, #2f5fd0); border-radius: 20px; pointer-events: none; opacity: 0; z-index: 2;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--rc, #2f5fd0) 22%, transparent), 0 0 22px color-mix(in srgb, var(--rc, #2f5fd0) 45%, transparent);
+  transition: left 0.6s cubic-bezier(.65,0,.35,1), top 0.6s cubic-bezier(.65,0,.35,1), width 0.6s cubic-bezier(.65,0,.35,1), height 0.6s cubic-bezier(.65,0,.35,1), border-color 0.4s, opacity 0.3s; }
+.ring.show { opacity: 1; }
+.ring.land { animation: ringPulse 0.55s ease-out 0.5s; }
+@keyframes ringPulse { 0% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--rc) 22%, transparent), 0 0 22px color-mix(in srgb, var(--rc) 45%, transparent); }
+  45% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--rc) 18%, transparent), 0 0 34px color-mix(in srgb, var(--rc) 60%, transparent); }
+  100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--rc) 22%, transparent), 0 0 22px color-mix(in srgb, var(--rc) 45%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .ring { transition: opacity 0.2s; } .ring.land { animation: none; } }
+
 .pbox .mark { position: absolute; right: -1.6em; top: 50%; transform: translateY(-50%); }
 .step-n { display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; border-radius: 50%; color: #fff; font-family: var(--font-num); font-size: 0.75em; font-weight: 700; vertical-align: 0.15em; }
 .step-n.a { background: #2f5fd0; } .step-n.b { background: #c2571a; }
@@ -437,6 +446,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
       <div class="periods" id="periods"></div>
       <div class="say" id="say"></div>
       <div class="choices" id="choices" hidden></div>
+      <div class="ring" id="ring" aria-hidden="true"></div>
     </div>
     <div class="lbar">
       <div class="dots" id="dots"></div>
@@ -1202,6 +1212,22 @@ const Workbench = (() => {
       if (lastG && s.p === focusP) lastG.classList.add("on");
     });
   }
+  const ring = $("ring");
+  let ringEl = null;
+  function ringTo(target, color) { // glide the ring to the digits or the box name being said
+    ringEl = target;
+    if (!target) { ring.classList.remove("show"); return; }
+    const b = $("lboard").getBoundingClientRect(), r = target.getBoundingClientRect(), pad = 9, padX = target.classList.contains("pname") ? 18 : 9;
+    const first = !ring.classList.contains("show");
+    if (first) ring.style.transition = "none";
+    ring.style.setProperty("--rc", color);
+    Object.assign(ring.style, { left: r.left - b.left - padX + "px", top: r.top - b.top - pad + "px", width: r.width + padX * 2 + "px", height: r.height + pad * 2 + "px" });
+    if (first) { void ring.offsetWidth; ring.style.transition = ""; }
+    ring.classList.add("show");
+    ring.classList.remove("land"); void ring.offsetWidth; ring.classList.add("land");
+  }
+  new ResizeObserver(() => { if (ringEl && ring.classList.contains("show")) { ring.style.transition = "none"; ringTo(ringEl, ring.style.getPropertyValue("--rc")); void ring.offsetWidth; ring.style.transition = ""; } }).observe($("lboard"));
+  const ringFor = s => s.k === "b" ? [pbox[s.p].name, "#c2571a"] : [pbox[s.p].b.querySelector(".cells"), s.k === "skip" ? "#8a7a68" : "#2f5fd0"];
   function learnRender(pop) {
     clearMarks();
     const st_ = L.steps, cur = st_[L.si - 1];
@@ -1212,6 +1238,7 @@ const Workbench = (() => {
       if (cur.k === "b") { B.b.classList.add("on", "on2"); if (cur.p === 0) { B.name.classList.add("silent"); B.skip.textContent = tx("We don't say “ones”.", "On ne dit pas « unités »."); } }
     }
     renderSay($("say"), L.n, L.si, cur ? cur.p : -1, pop);
+    if (cur) requestAnimationFrame(() => ringTo(...ringFor(cur))); else ringTo(null);
     if (!L.si) { const hnt = h("span", "hint", $("say"), tx("Press Next step to read it.", "Appuie sur Étape suivante pour le lire.")); }
     const dots = $("dots"); dots.replaceChildren();
     st_.forEach((_, i) => h("i", i < L.si ? "done" : "", dots));
@@ -1281,7 +1308,7 @@ const Workbench = (() => {
     $("lTag").textContent = kind === "write" ? tx("WRITE IT", "ÉCRIS-LE") : tx("READ IT", "LIS-LE");
     $("lGoal").textContent = kind === "write" ? tx("Fill in the blanks for these words.", "Remplis les cases pour ces mots.") : tx("Pick the words that match the number.", "Choisis les mots qui vont avec le nombre.");
     buildBoxes(kind === "write");
-    clearMarks();
+    clearMarks(); ringTo(null);
     if (kind === "write") {
       renderSay($("say"), n, 99, -1);
       $("say").hidden = false; $("choices").hidden = true;
@@ -1343,15 +1370,16 @@ const Workbench = (() => {
     const n = L.prac.n, steps = makeSteps(n), target = L.prac.kind === "write" ? $("say") : document.querySelector(`#choices button[data-v="${n}"]`);
     const pad = String(n).padStart(12, " ");
     for (const s of steps) {
-      if (s.k === "b") continue;
       clearMarks();
       pbox[s.p].b.classList.add("on1");
+      ringTo(...ringFor(s));
       if (s.k === "skip") pbox[s.p].skip.textContent = tx("000: skip it", "000 : on saute");
       target.querySelectorAll(".grp").forEach(g => g.classList.toggle("on", +g.dataset.p === s.p));
-      if (L.prac.kind === "write") pbox[s.p].ds.forEach((d, k) => { const c = pad[9 - s.p * 3 + k]; d.value = c === " " ? "" : c; d.classList.remove("no"); });
+      if (s.k === "b") pbox[s.p].b.classList.add("on2");
+      if (L.prac.kind === "write" && s.k !== "b") pbox[s.p].ds.forEach((d, k) => { const c = pad[9 - s.p * 3 + k]; d.value = c === " " ? "" : c; d.classList.remove("no"); });
       await wait(1100);
     }
-    clearMarks(); target.querySelectorAll(".grp").forEach(g => g.classList.remove("on"));
+    clearMarks(); ringTo(null); target.querySelectorAll(".grp").forEach(g => g.classList.remove("on"));
     finishL(false);
     $("lFb").className = "fb ok"; $("lFb").textContent = tx("Read each box, then say its name.", "Lis chaque case, puis dis son nom.");
   });
