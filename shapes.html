@@ -1,0 +1,1776 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script data-goatcounter="https://shawnlemko.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<title>The Shape of Data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=Spline+Sans+Mono:wght@500;700&display=swap">
+<style>
+/* MathBoard: shared look for the concept visuals.
+   Layout: graph-paper board on the left, a readout panel on the right; stacks on phones.
+   Concept pages link this file and add only their own small <style> if needed. */
+:root {
+  --paper: #f5f8fb;
+  --sheet: #ffffff;
+  --grid: #dbe5ee;
+  --grid-major: #b9c9d8;
+  --ink: #1b2733;
+  --muted: #5b6b7a;
+  --line: #1b2733;
+  --green: #1f7a5a;
+  --orange: #c2571a;
+  --pt: #2f5fd0;
+  --pt-ring: #ffffff;
+  --chip: #eaf0f6;
+  --warn: #a3263c;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-num: "Spline Sans Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f161d; --sheet: #151f29; --grid: #1f2c38; --grid-major: #2e3f50;
+    --ink: #e6edf3; --muted: #9aabbb; --line: #e6edf3;
+    --green: #4cc49a; --orange: #f08a4b; --pt: #7aa2ff; --pt-ring: #151f29;
+    --chip: #1d2935; --warn: #ff7d93; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f161d; --sheet: #151f29; --grid: #1f2c38; --grid-major: #2e3f50;
+  --ink: #e6edf3; --muted: #9aabbb; --line: #e6edf3;
+  --green: #4cc49a; --orange: #f08a4b; --pt: #7aa2ff; --pt-ring: #151f29;
+  --chip: #1d2935; --warn: #ff7d93; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+/* Text grows a little on big screens (projectors, smartboards) so it reads from the back of the room. */
+html { font-size: clamp(16px, 0.55vw + 9px, 21px); }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 16px; padding-block: 16px 40px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 14px; }
+/* Return button and title share one row to leave the screen for the visual. */
+header > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+/* Every tool page has this at the top-left, linking to index.html (the main page). */
+a.main-btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; min-height: 48px;
+  background: var(--pt); color: var(--sheet); font-family: var(--font-display); font-weight: 800; font-size: 1.1rem;
+  text-decoration: none; border-radius: 10px; border: 2px solid var(--pt); flex: none; }
+a.main-btn span { font-size: 1.3rem; line-height: 1; }
+a.main-btn:hover { background: var(--sheet); color: var(--pt); }
+a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
+header p { margin: 0; color: var(--muted); max-width: 52ch; }
+.main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+/* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
+   The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
+@media (min-width: 861px) and (min-height: 520px) {
+  body .wrap { max-width: none; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-block: 12px; padding-inline: 20px; }
+  .wrap > * { flex: none; }
+  /* The work area under the header (.main, or a tool's own grid: .stage, .bp, .lc) takes the rest of the height. */
+  .wrap > :is(.main, .board, .stage, .bp, .lc) { flex: 1 1 auto; min-height: 0; }
+  .wrap > :is(.main, .stage, .bp, .lc), .wrap > section > .stage { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .board { display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .wrap .board > svg { flex: 1 1 auto; min-height: 0; height: 100%; max-height: none; }
+  :is(.main, .stage, .bp, .lc) > :not(.board) { overflow-y: auto; min-height: 0; }
+}
+.board { background: var(--sheet); border: 1px solid var(--grid-major); border-radius: 10px; padding: 8px; }
+.board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
+.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+.c-green { color: var(--green); font-weight: 700; }
+.c-orange { color: var(--orange); font-weight: 700; }
+.c-pt { color: var(--pt); font-weight: 700; }
+
+/* Math readout */
+.points { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--font-num); font-size: 1.35rem; margin-bottom: 12px; }
+.points b { color: var(--pt); }
+.eq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-family: var(--font-num); font-size: 1.45rem; }
+.eq + .eq { margin-top: 10px; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 4px 3px; }
+.frac > span:last-child { padding: 3px 4px 0; }
+.var { font-style: italic; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; }
+.answer { display: inline-flex; align-items: center; gap: 10px; background: var(--chip); border-radius: 8px; padding: 6px 14px; font-size: 2rem; font-weight: 700; }
+.answer.warn { color: var(--warn); font-size: 1.45rem; }
+.answer.hidden { color: var(--muted); font-style: italic; }
+.dec { color: var(--muted); font-size: 1.15rem; }
+.verdict { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--grid-major); }
+.pill { flex: none; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 4px 10px; border: 2px solid currentColor; }
+.verdict p { margin: 0; min-width: 0; }
+
+/* Controls */
+.slider { display: grid; grid-template-columns: 56px minmax(0, 1fr) 52px; align-items: center; gap: 10px; }
+.slider + .slider { margin-top: 10px; }
+.slider label { font-weight: 700; }
+.slider output { font-family: var(--font-num); font-weight: 700; text-align: right; font-size: 1.5rem; }
+input[type=range] { width: 100%; height: 28px; accent-color: var(--pt); }
+input[type=range].green { accent-color: var(--green); }
+input[type=range].orange { accent-color: var(--orange); }
+.hint { margin: 10px 0 0; color: var(--muted); font-size: 0.9rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-weight: 700; font-size: 0.95rem; color: var(--ink); background: var(--chip); border: 1px solid var(--grid-major); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+button:hover { border-color: var(--pt); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outline-offset: 2px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
+.toggles label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.toggles input { width: 18px; height: 18px; accent-color: var(--pt); }
+
+/* Board drawing (classes MathBoard.js applies) */
+.mb-minor { stroke: var(--grid); stroke-width: 1; }
+.mb-major { stroke: var(--grid-major); stroke-width: 1; }
+.mb-axis { stroke: var(--muted); stroke-width: 2; }
+/* Sized to read from the back of a classroom on a projector. */
+.mb-tick { fill: var(--ink); font-family: var(--font-num); font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
+.mb-line { stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+.mb-seg { stroke-width: 4; stroke-dasharray: 9 6; }
+.mb-seg.green { stroke: var(--green); } .mb-seg.orange { stroke: var(--orange); }
+.mb-fill { fill-opacity: 0.08; stroke: none; }
+.mb-fill.green { fill: var(--green); } .mb-fill.orange { fill: var(--orange); }
+.mb-lbl { font-family: var(--font-num); font-size: 22px; font-weight: 700; fill: var(--ink); }
+.mb-lbl.green { fill: var(--green); } .mb-lbl.orange { fill: var(--orange); }
+.mb-lbl-bg { fill: var(--sheet); fill-opacity: 0.92; }
+.mb-arrow.green { fill: var(--green); } .mb-arrow.orange { fill: var(--orange); }
+.mb-handle { cursor: grab; outline: none; }
+.mb-handle.drag { cursor: grabbing; }
+.mb-handle .hit { fill: transparent; }
+.mb-handle .dot { fill: var(--pt); stroke: var(--pt-ring); stroke-width: 3; }
+.mb-handle:focus-visible .dot, .mb-handle.drag .dot { stroke: var(--pt); stroke-width: 4; fill: var(--pt-ring); }
+.mb-handle .ring { fill: none; stroke: var(--pt); stroke-width: 2; opacity: 0.35; }
+.mb-coord { font-family: var(--font-num); font-size: 20px; font-weight: 700; fill: var(--pt); paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; }
+.mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
+</style>
+<style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
+/* The Shape of Data (Grade 8, Statistics; Shawn 2026-12-11, "the normal distribution style concept").
+   New Alberta 7-9 draft, Grade 8: "Students analyze distribution of data, using shape."
+   The draft never says "normal distribution": it asks for histograms with equal intervals, the effect of the interval size,
+   shapes (symmetric, uniform, left-skewed, right-skewed, unimodal, bimodal), mean = median when symmetric,
+   the tail pulling the mean, and which of mean, median or mode best typifies each shape.
+   Three parts in the header:
+   1 Build: 80 real teen heights (NHANES, ages 13-14) drop in as blocks (one block = one student), group into intervals, the bell outline,
+     interval size buttons 1 / 2 / 5 / 10 / 20 (every block flies to its new bar), and Another sample (old outline stays dashed).
+   2 Shapes: five shapes, each with a real context. Next step reveals shape, mode, median (blocks split in half), mean, best centre.
+     Changing shape keeps the step, and the same 60 blocks fly into the new shape.
+   3 Practice: name the shape, mean vs median, best centre, good interval size. Tap an answer; Show me.
+   One block per data value, keyed by its rank, so every change is a smooth flight instead of a redraw. */
+.wb .wb-board, .wb .wb-card, :root { --mean: #2f5fd0; --median: #c2571a; --mode: #1f7a5a; --blk: #7a5cc8; --blk-d: #57409c; --blk-lo: #c9bcef; --blk-lo-d: #9c88d8; }
+@media (min-width: 861px) { .main { grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr); } }
+.seg-btns { display: inline-flex; flex-wrap: wrap; border: 2px solid var(--grid-major); border-radius: 10px; overflow: hidden; }
+.seg-btns button { border: 0; border-radius: 0; background: var(--sheet); color: var(--ink); font: inherit; font-size: 1.15rem; min-height: 48px; padding: 6px 16px; cursor: pointer; }
+.seg-btns button + button { border-left: 2px solid var(--grid-major); }
+.seg-btns button.on { background: var(--pt); color: var(--sheet); font-weight: 700; }
+.main > * { min-width: 0; }
+/* keep the header on one row (French titles are longer) */
+@media (min-width: 861px) { header { flex-wrap: nowrap; } header h1 { font-size: clamp(1.4rem, 2.35vw, 2.3rem); white-space: nowrap; } header > div:first-child { flex-wrap: nowrap; gap: 8px 18px; min-width: 0; } }
+.board.wb-board.paper { padding: 10px 14px; gap: 6px; justify-content: flex-start; color: #1b2733; overflow: hidden; }
+.part[hidden] { display: none !important; }
+.side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.side .part { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-height: 0; }
+.card { padding: 12px 16px; }
+.banner { padding: 10px 16px; }
+.banner .tag { margin: 0; font-size: 0.85rem; letter-spacing: 0.1em; font-weight: 800; color: var(--orange); }
+.banner h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; line-height: 1.2; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btns > * { flex: 1 1 0; }
+.btns button:not(.wb-btn) { font: inherit; font-size: 1.15rem; min-height: 54px; padding: 8px 14px; border-radius: 10px; border: 2px solid var(--grid-major); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.btns button:disabled { opacity: 0.4; cursor: default; }
+.pin { margin-top: auto; }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* board top row: title on the left, controls on the right; fixed height so the chart never jumps */
+.btop { display: flex; align-items: center; gap: 8px 14px; min-height: 56px; flex-wrap: nowrap; }
+.btitle { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.15; flex: 1 1 auto; min-width: 0; }
+.btitle small { display: block; font-family: var(--font-body); font-weight: 700; font-size: 0.95rem; color: #6b5a48; }
+.ctrl { display: flex; align-items: center; gap: 10px; flex: none; }
+.ctrl .lbl { font-weight: 700; color: #6b5a48; font-size: 1rem; }
+.isz { display: inline-flex; border: 2px solid #c9b48f; border-radius: 12px; overflow: hidden; background: #fffaf0; }
+.isz button { font-family: var(--font-num); font-weight: 700; font-size: 1.3rem; width: 52px; height: 48px; border: 0; background: transparent; color: #1b2733; cursor: pointer; transition: background 0.25s, color 0.25s; }
+.isz button + button { border-left: 2px solid #e1d3b5; }
+.isz button.on { background: #1b2733; color: #fffaf0; }
+.again { font: inherit; font-weight: 700; font-size: 1.05rem; min-height: 48px; padding: 4px 14px; border-radius: 12px; border: 2px solid #e0a400; background: #fff8e0; color: #1b2733; cursor: pointer; }
+.glow { animation: glow 1.6s ease-in-out 2; }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(224, 164, 0, 0); } 50% { box-shadow: 0 0 0 6px rgba(224, 164, 0, 0.55); } }
+.shapechip { font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; padding: 6px 16px; border-radius: 999px; background: #1b2733; color: #fffaf0; opacity: 0; transform: translateY(-4px); transition: opacity 0.4s, transform 0.4s; white-space: nowrap; }
+.shapechip.on { opacity: 1; transform: none; }
+
+.chartwrap { flex: 1 1 auto; min-height: 0; position: relative; }
+.chartwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#chart .grid line { stroke: #e1d3b5; stroke-width: 1.5; }
+#chart .grid text, #chart .xax text { font-family: var(--font-num); font-weight: 700; font-size: 19px; fill: #4a3c2e; }
+#chart .grid text { text-anchor: end; }
+#chart .xax text { text-anchor: middle; }
+#chart .axt { font-family: var(--font-body); font-weight: 700; font-size: 18px; fill: #6b5a48; text-anchor: middle; }
+#chart .base { stroke: #1b2733; stroke-width: 3; }
+#chart .tick { stroke: #1b2733; stroke-width: 2; }
+#chart .blk { fill: var(--blk); stroke: var(--blk-d); stroke-width: 1; transition: fill 0.5s, stroke 0.5s; }
+#chart .blk.lo { fill: var(--blk-lo); stroke: var(--blk-lo-d); }
+#chart .frames { transition: opacity 0.4s; }
+#chart .frames rect { fill: rgba(255, 255, 255, 0.55); stroke: #b9a27a; stroke-width: 1.5; }
+#chart .frames text { font-family: var(--font-num); font-weight: 700; font-size: 20px; fill: #1b2733; text-anchor: middle; }
+#chart .curve { fill: none; stroke: #e0a400; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 1px rgba(80, 50, 0, 0.35)); }
+#chart .ghost { fill: none; stroke: #6b5a48; stroke-width: 3; stroke-dasharray: 9 8; transition: opacity 0.5s; }
+#chart .flag { transition: opacity 0.45s; }
+#chart .flag line { stroke: var(--c); stroke-width: 4; }
+#chart .flag rect { fill: var(--c); }
+#chart .flag text { font-family: var(--font-display); font-weight: 800; font-size: 19px; fill: #fff; text-anchor: middle; }
+
+/* step dots */
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; }
+.steps li { text-align: center; font-size: 0.8rem; line-height: 1.15; color: var(--muted); font-weight: 700; }
+.steps li i { display: flex; margin: 0 auto 3px; width: 30px; height: 30px; border-radius: 50%; align-items: center; justify-content: center; font-style: normal;
+  font-family: var(--font-num); font-size: 1rem; background: #efe3cc; color: #6b5a48; transition: background 0.3s, color 0.3s, transform 0.3s; }
+.steps li.now { color: #1b2733; } .steps li.now i { background: var(--pt); color: #fff; transform: scale(1.12); }
+.steps li.done i { background: #1f7a5a; color: #fff; }
+.say { margin: 0; font-size: 1.3rem; line-height: 1.4; font-weight: 700; animation: pop 0.35s ease-out both; }
+.say + .say { margin-top: 8px; }
+.say.soft { font-weight: 400; font-size: 1.15rem; }
+.verdict { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 1.2rem; background: #fff; border-left: 6px solid var(--vc, #1f7a5a); color: var(--vc, #1f7a5a); }
+.verdict[hidden] { display: none; }
+
+/* shape picker */
+.shapes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.shapes button { font: inherit; font-weight: 700; font-size: 0.85rem; line-height: 1.1; padding: 6px 2px 6px; border-radius: 12px; border: 3px solid #c9b48f; background: #fffaf0; color: #1b2733; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; transition: background 0.2s, border-color 0.2s; }
+.shapes button svg { width: 100%; max-width: 60px; height: 24px; }
+.shapes button svg path { fill: rgba(122, 92, 200, 0.25); stroke: var(--blk); stroke-width: 3; stroke-linejoin: round; }
+.shapes button.on { background: #1b2733; border-color: #1b2733; color: #fffaf0; }
+.shapes button.on svg path { fill: rgba(255, 255, 255, 0.2); stroke: #fffaf0; }
+.reads { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; align-items: center; margin-top: 8px; }
+.reads .t { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; color: #fff; background: var(--c); border-radius: 8px; padding: 3px 12px; text-align: center; }
+.reads .v { font-family: var(--font-num); font-weight: 700; font-size: 1.4rem; color: #1b2733; line-height: 1.2; }
+.reads .v small { font-family: var(--font-body); font-size: 0.65em; color: #6b5a48; }
+.reads > * { animation: pop 0.35s ease-out both; }
+.best { margin-top: 8px; padding: 8px 14px; border-radius: 12px; background: #e4f4ec; border: 3px solid #1f7a5a; animation: pop 0.4s ease-out both; }
+.best b { display: block; font-family: var(--font-display); font-size: 1.35rem; color: #1f7a5a; }
+.best span { font-size: 1.08rem; line-height: 1.3; }
+
+/* practice */
+.pq { margin: 0 0 10px; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.25; }
+.choices { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+.choices.three { grid-template-columns: 1fr; }
+.choices button { font: inherit; font-size: 1.15rem; font-weight: 700; min-height: 54px; padding: 6px 10px; border-radius: 12px; border: 3px solid #c9b48f; background: #fffaf0;
+  color: #1b2733; cursor: pointer; line-height: 1.15; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.2s, border-color 0.2s, transform 0.1s; }
+.choices button svg { width: 48px; height: 24px; flex: none; }
+.choices button svg path { fill: rgba(122, 92, 200, 0.25); stroke: var(--blk); stroke-width: 3; stroke-linejoin: round; }
+.choices button:active { transform: translateY(2px); }
+.choices button.ok { background: #1f7a5a; border-color: #1f7a5a; color: #fff; }
+.choices button.ok svg path { stroke: #fff; fill: rgba(255, 255, 255, 0.2); }
+.choices button.no { border-color: #a3263c; color: #a3263c; background: #fdeef0; }
+.choices button:disabled:not(.ok) { opacity: 0.55; cursor: default; }
+.fb { margin: 10px 0 0; font-size: 1.2rem; font-weight: 700; min-height: 1.4em; line-height: 1.35; }
+.fb.ok { color: #1f7a5a; } .fb.no { color: #a3263c; }
+.score { font-family: var(--font-num); font-weight: 700; color: #6b5a48; font-size: 1.05rem; text-align: right; margin: 0; }
+
+@media (max-height: 820px) {
+  .banner h2 { font-size: 1.2rem; } .banner { padding: 6px 14px; } .say { font-size: 1.15rem; } .say.soft { font-size: 1.02rem; }
+  .pq { font-size: 1.2rem; } .choices button { min-height: 46px; font-size: 1.02rem; } .reads .v { font-size: 1.2rem; } .best b { font-size: 1.25rem; } .best span { font-size: 1.02rem; }
+  .steps li { font-size: 0.72rem; } .steps li i { width: 26px; height: 26px; } .btns button:not(.wb-btn) { min-height: 48px; } .wb .wb-btn { padding: 10px 14px; font-size: 1.2rem; }
+  .btitle { font-size: 1.2rem; } .isz button { width: 46px; height: 44px; font-size: 1.15rem; } .verdict { font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+<div class="wrap wb">
+  <header>
+    <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
+    <h1>The Shape of Data</h1></div>
+    <div class="seg-btns" role="group" aria-label="Part" id="parts">
+      <button type="button" data-p="b" class="on">Build</button><button type="button" data-p="s">Shapes</button><button type="button" data-p="p">Practice</button>
+    </div>
+  </header>
+  <div class="main">
+    <div class="board wb-board paper">
+      <div class="btop">
+        <p class="btitle" id="btitle"></p>
+        <div class="ctrl part" data-p="b">
+          <span class="lbl">Interval size</span>
+          <div class="isz" id="isz" role="group" aria-label="Interval size"></div>
+          <button type="button" class="again" id="again">Another sample</button>
+        </div>
+        <div class="ctrl part" data-p="s" hidden><span class="shapechip" id="schip"></span></div>
+      </div>
+      <div class="chartwrap"><svg id="chart" role="img" aria-label="Histogram: each block is one data value"></svg></div>
+    </div>
+    <div class="side">
+      <!-- 1 Build -->
+      <div class="part" data-p="b">
+        <section class="card wb-card banner"><p class="tag">1 BUILD</p><h2>Make a histogram. See its shape.</h2></section>
+        <section class="card wb-card" aria-live="polite">
+          <ol class="steps" id="bsteps"><li><i>1</i>Collect</li><li><i>2</i>Group</li><li><i>3</i>Shape</li><li><i>4</i>Intervals</li><li><i>5</i>New sample</li></ol>
+          <div id="bsay"></div>
+          <p class="verdict" id="bverdict" hidden></p>
+        </section>
+        <div class="btns pin">
+          <button type="button" id="bBack">Back</button>
+          <button type="button" class="wb-btn go" id="bNext">Next step</button>
+        </div>
+      </div>
+      <!-- 2 Shapes -->
+      <div class="part" data-p="s" hidden>
+        <section class="card wb-card banner"><p class="tag">2 SHAPES</p><h2>Name the shape. Find the centre.</h2></section>
+        <section class="card wb-card"><div class="shapes" id="shapes" role="group" aria-label="Shape"></div></section>
+        <section class="card wb-card" aria-live="polite">
+          <ol class="steps" id="ssteps"><li><i>1</i>Shape</li><li><i>2</i>Mode</li><li><i>3</i>Median</li><li><i>4</i>Mean</li><li><i>5</i>Best centre</li></ol>
+          <div id="ssay"></div>
+          <div class="reads" id="sreads"></div>
+          <div id="sbest"></div>
+        </section>
+        <div class="btns pin">
+          <button type="button" id="sBack">Back</button>
+          <button type="button" class="wb-btn go" id="sNext">Next step</button>
+        </div>
+      </div>
+      <!-- 3 Practice -->
+      <div class="part" data-p="p" hidden>
+        <section class="card wb-card banner"><p class="tag">3 PRACTICE</p><h2>Read the shape</h2></section>
+        <section class="card wb-card" aria-live="polite">
+          <p class="pq" id="pq"></p>
+          <div class="choices" id="pch"></div>
+          <p class="fb" id="pfb"></p>
+        </section>
+        <p class="score" id="pscore"></p>
+        <div class="btns pin">
+          <button type="button" id="pShow">Show me</button>
+          <button type="button" class="wb-btn go" id="pNew">New question</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+window.CURLINK = {
+  label: "Grade 8",
+  strand: "Statistics",
+  course: "Mathematics (7–9)",
+  note: "Alberta draft curriculum, June 2026 · Statistics",
+  grades: [
+    { grade: "Grade 8", outcome: "Students analyze distribution of data, using shape.",
+      k: ["A distribution is an ordered data set in which the frequencies of all data values are evident.",
+          "A bar graph is a graphical representation of discrete data that shows the shape of a distribution by using the frequency of data grouped in categories.",
+          "A histogram is a graphical representation of continuous data that shows the shape of a distribution by using the frequency of data grouped in intervals.",
+          "The shape of a distribution is described by the number of modes it has and whether it is symmetric, uniform, or skewed.",
+          "In a symmetrical distribution of quantitative data, the mean and the median are equal.",
+          "In a left-skewed distribution of quantitative data, the mean is less than the median and mode.",
+          "In a right-skewed distribution of quantitative data, the mean is greater than the median and mode.",
+          "Peaks of bar graphs and histograms represent the modes of a distribution, including unimodal and bimodal distributions.",
+          "Measures of central tendency, including mean, median, and mode, are statistics that describe the centre of a distribution.",
+          "Measures of central tendency can describe typical data values for a data set."],
+      u: ["Shape can determine which statistic best typifies a data set."],
+      s: ["Describe the shape of distributions.",
+          "Explain the effects of changing the size of the intervals in a histogram on the interpretation of the shape of a distribution.",
+          "Represent distributions, using histograms with equal intervals.",
+          "Compare the shape of distributions from two different samples of the same population.",
+          "Justify the choice of mean, median, or mode to typify a data set for distributions of various shapes."] }
+  ]
+};
+</script>
+<script>
+/* Curricular Link (Shawn 2026-12-01): every tool that aligns to Alberta's Career Education and Financial
+   Literacy (7-9) course shows its grade beside the title and a "Curricular Link" button at the top right.
+   The button opens a bubble with the course's KUSP language for that tool, quoted from the June 2026 draft:
+   Knowledge, Understanding, Skills & Procedures, one block per grade.
+
+   Usage: set window.CURLINK before this script, then add a script tag for curlink.js
+   (build.py inlines it).
+     window.CURLINK = {
+       label: "Grade 7",                         shown as a pill beside the h1
+       strand: "Statistics",                     optional word(s) in the pill, default "Financial Literacy"
+       note: "Alberta draft curriculum ...",     optional line under the course name
+       course: "Career Education and Financial Literacy (7–9)",   optional, this is the default
+       grades: [{ grade: "Grade 7", outcome: "Students ...", k: ["..."], u: ["..."], s: ["..."] }]
+     };
+   The bubble closes with its × button, Escape, or a click outside it. */
+(function () {
+  const C = window.CURLINK;
+  if (!C) return;
+  const css = `
+  .cl-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #1f7a5a; color: #fff;
+    font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+  .cl-pill span { opacity: 0.85; font-weight: 600; }
+  .cl-wrap { position: fixed; top: 5px; right: 20px; z-index: 20; }
+  .cl-btn { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; min-height: 40px; padding: 2px 14px; border-radius: 10px;
+    border: 2px solid #1f7a5a; background: var(--sheet); color: #1f7a5a; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .cl-btn:hover, .cl-btn[aria-expanded="true"] { background: #1f7a5a; color: #fff; }
+  .cl-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+  .cl-pop { position: fixed; z-index: 50; top: 58px; right: 20px; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow: auto;
+    background: #fffaf0; color: #1b2733; border: 3px solid #1f7a5a; border-radius: 16px; padding: 16px 20px 18px;
+    box-shadow: 0 16px 40px rgba(20, 30, 20, 0.3); font-size: 1rem; line-height: 1.4; }
+  .cl-pop[hidden] { display: none; }
+  .cl-pop::before { content: ""; position: absolute; top: -12px; right: 70px; width: 20px; height: 20px; background: #fffaf0;
+    border-left: 3px solid #1f7a5a; border-top: 3px solid #1f7a5a; transform: rotate(45deg); }
+  .cl-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .cl-head > div { flex: 1 1 auto; }
+  .cl-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; flex: 1 1 auto; }
+  .cl-head p { margin: 2px 0 0; color: #6b5a48; font-size: 0.95rem; }
+  .cl-x { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 2px solid #c9b48f; background: #fff; color: #1b2733; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  .cl-g + .cl-g { margin-top: 14px; padding-top: 12px; border-top: 2px dashed #c9b48f; }
+  .cl-g h3 { margin: 0 0 2px; font-family: var(--font-display); font-size: 1.15rem; color: #1f7a5a; }
+  .cl-out { margin: 0 0 10px; font-weight: 700; }
+  .cl-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cl-col { background: #fff; border-radius: 10px; padding: 8px 12px; border-top: 5px solid var(--clc); }
+  .cl-col h4 { margin: 0 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--clc); }
+  .cl-col ul { margin: 0; padding-left: 1.1em; } .cl-col li + li { margin-top: 6px; }
+  .cl-k { --clc: #2f5fd0; } .cl-u { --clc: #7a3fb0; } .cl-s { --clc: #c2571a; }
+  @media (max-width: 700px) { .cl-wrap { position: static; margin-left: auto; } .cl-cols { grid-template-columns: 1fr; } .cl-pop { top: 12px; } .cl-pop::before { display: none; } }`;
+  const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  const header = document.querySelector("header");
+  if (!header) return;
+  const h1 = header.querySelector("h1");
+  if (C.label && h1) {
+    const pill = document.createElement("span");
+    pill.className = "cl-pill";
+    pill.innerHTML = `${esc(C.label)} <span>${esc(C.strand || "Financial Literacy")}</span>`;
+    h1.after(pill);
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "cl-wrap";
+  wrap.innerHTML = `<button type="button" class="cl-btn" aria-expanded="false" aria-controls="clPop">📘 Curricular Link</button>`;
+  (header.closest('.wrap') || document.body).prepend(wrap);
+
+  const pop = document.createElement("div");
+  pop.className = "cl-pop"; pop.id = "clPop"; pop.hidden = true;
+  pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Curricular link");
+  const list = a => (a && a.length) ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<ul><li>—</li></ul>";
+  pop.innerHTML = `<div class="cl-head"><div><h2>${esc(C.course || "Career Education and Financial Literacy (7–9)")}</h2>
+      <p>${esc(C.note || "Alberta draft curriculum, June 2026 · Financial Literacy")}</p></div>
+      <button type="button" class="cl-x" aria-label="Close">×</button></div>` +
+    C.grades.map(g => `<div class="cl-g"><h3>${esc(g.grade)}</h3><p class="cl-out">${esc(g.outcome)}</p>
+      <div class="cl-cols"><div class="cl-col cl-k"><h4>Knowledge</h4>${list(g.k)}</div>
+      <div class="cl-col cl-u"><h4>Understanding</h4>${list(g.u)}</div>
+      <div class="cl-col cl-s"><h4>Skills &amp; Procedures</h4>${list(g.s)}</div></div></div>`).join("");
+  document.body.appendChild(pop);
+
+  const btn = wrap.querySelector(".cl-btn");
+  const show = on => { pop.hidden = !on; btn.setAttribute("aria-expanded", on); if (on) pop.querySelector(".cl-x").focus(); };
+  btn.addEventListener("click", e => { e.stopPropagation(); show(pop.hidden); });
+  pop.querySelector(".cl-x").addEventListener("click", () => { show(false); btn.focus(); });
+  document.addEventListener("click", e => { if (!pop.hidden && !pop.contains(e.target)) show(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) { show(false); btn.focus(); } });
+})();
+</script>
+<script>
+/* Workbench: shared physical pieces for the manipulative tools (Shawn 2026-11-27: "more analog, like a game").
+   One set of pieces so every tool matches: a wooden tray (same wood as the puzzles' game board),
+   a cream paper work mat, and thick glossy plastic algebra tiles and chips.
+   Green positive, red negative with dark stripes (so they still read when printed in black and white).
+
+   Workbench.defs(svg)                       adds the shared gradients, stripes, textures and shadows (once per svg)
+   Workbench.tile(g, {w, h, neg, label, fs}) draws one plastic tile into group g (clears g first); label may end in ²
+   Workbench.chip(g, {cx, cy, r, neg, label, fs}) draws one round counter
+   Workbench.wood(parent, {x, y, w, h, rx}) and Workbench.paper(parent, {...}) draw a tray or a work mat
+   Fixed colours, the same in light and dark mode, like the puzzles. */
+const Workbench = (() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const INK = "#14261b", INK_NEG = "#3a0d0a";
+
+  function defs(svg) {
+    if (svg.querySelector(":scope > defs.wb-defs")) return;
+    const d = el("defs", { class: "wb-defs" });
+    svg.insertBefore(d, svg.firstChild);
+    const grad = (id, stops, x2 = 0, y2 = 1) => {
+      const g = el("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, d);
+      stops.forEach(([o, c, a = 1]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g));
+    };
+    // Plastic: lit from above, a little darker at the bottom edge.
+    grad("wb-pos", [[0, "#6fe09d"], [0.55, "#3fbf74"], [1, "#24924f"]]);
+    grad("wb-neg", [[0, "#ff8f86"], [0.55, "#ec564c"], [1, "#bf2f27"]]);
+    grad("wb-gloss", [[0, "#ffffff", 0.55], [1, "#ffffff", 0]]);
+    grad("wb-shade", [[0, "#000000", 0], [0.6, "#000000", 0], [1, "#000000", 0.18]]);
+    grad("wb-wood", [[0, "#dcab70"], [1, "#b97b43"]]);
+    grad("wb-paper", [[0, "#fffaf0"], [1, "#f6ecd8"]]);
+    grad("wb-brass", [[0, "#f3dc8a"], [0.5, "#d2ab45"], [1, "#9a7b2f"]]);
+    grad("wb-walnut", [[0, "#a86d3a"], [1, "#82512a"]]);
+    // Glass marbles: one shading layer over any colour (light top-left, dark rim).
+    const rg = el("radialGradient", { id: "wb-ball", cx: "38%", cy: "32%", r: "72%" }, d);
+    [[0, "#fff", 0.6], [0.28, "#fff", 0], [0.72, "#000", 0], [1, "#000", 0.42]].forEach(([o, c, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, rg));
+    // Push-pin heads for graph points: glossy blue, lit from the top left.
+    const pin = el("radialGradient", { id: "wb-pin", cx: "35%", cy: "30%", r: "75%" }, d);
+    [[0, "#b9ccff"], [0.35, "#4f7fe8"], [1, "#1a3a8f"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, pin));
+    // Burlap for cloth bags: a woven tan pattern.
+    const bp = el("pattern", { id: "wb-burlap", width: 8, height: 8, patternUnits: "userSpaceOnUse" }, d);
+    el("rect", { width: 8, height: 8, fill: "#d9bd8c" }, bp);
+    el("path", { d: "M0 2H8M0 6H8", stroke: "#b8955c", "stroke-width": 1.6, "stroke-opacity": 0.55 }, bp);
+    el("path", { d: "M2 0V8M6 0V8", stroke: "#f0dcb4", "stroke-width": 1.2, "stroke-opacity": 0.5 }, bp);
+    // Dark stripes on every negative piece (Shawn 2026-10-23, for black-and-white printing).
+    const st = el("pattern", { id: "wb-stripe", width: 14, height: 14, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, d);
+    el("rect", { x: 0, y: 0, width: 5, height: 14, fill: "#5a0f0a", "fill-opacity": 0.28 }, st);
+    // Wood grain and paper fibre come from noise, so no image files are needed.
+    const tex = (id, freq, opacity, tint) => {
+      const f = el("filter", { id, x: 0, y: 0, width: 1, height: 1, "color-interpolation-filters": "sRGB" }, d);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: freq, numOctaves: 3, seed: 7, result: "n" }, f);
+      el("feColorMatrix", { in: "n", type: "matrix", values: `0 0 0 0 ${tint[0]}  0 0 0 0 ${tint[1]}  0 0 0 0 ${tint[2]}  0 0 0 ${opacity} 0`, result: "c" }, f);
+      el("feComposite", { in: "c", in2: "SourceGraphic", operator: "in", result: "t" }, f);
+      const m = el("feMerge", {}, f);
+      el("feMergeNode", { in: "SourceGraphic" }, m);
+      el("feMergeNode", { in: "t" }, m);
+    };
+    tex("wb-grain", "0.006 0.18", 0.55, [0.32, 0.17, 0.05]);
+    tex("wb-fibre", "0.9", 0.12, [0.45, 0.35, 0.2]);
+    // A paper mat or a tray sitting on the wooden frame: the texture plus a soft shadow under it.
+    const sit = (id, from) => {
+      const f = el("filter", { id, x: "-5%", y: "-5%", width: "110%", height: "115%", "color-interpolation-filters": "sRGB" }, d);
+      [...d.querySelector("#" + from).children].forEach(c => f.appendChild(c.cloneNode(true)));
+      const m = f.querySelector("feMerge");
+      el("feDropShadow", { in: "SourceAlpha", dx: 0, dy: 6, stdDeviation: 7, "flood-color": "#2b1606", "flood-opacity": 0.45, result: "s" }, f);
+      f.insertBefore(f.lastChild, m);
+      m.insertBefore(el("feMergeNode", { in: "s" }), m.firstChild);
+    };
+    sit("wb-mat", "wb-fibre");
+    sit("wb-tray", "wb-grain");
+    // Soft shadow under a piece; a bigger one while it is being carried.
+    const sh = (id, dy, blur, a) => {
+      const f = el("filter", { id, x: "-20%", y: "-20%", width: "140%", height: "150%" }, d);
+      el("feDropShadow", { dx: 0, dy, stdDeviation: blur, "flood-color": "#2b1606", "flood-opacity": a }, f);
+    };
+    sh("wb-shadow", 3, 2.5, 0.35);
+    sh("wb-lift", 12, 8, 0.3);
+    sh("wb-sunk", 1, 1.5, 0.25);
+  }
+
+  // A label like "x²" is drawn with a raised 2 (the font's ² glyph reads as a separate character).
+  function text(parent, x, y, label, fs, fill) {
+    const t = el("text", { x, y, "font-size": fs, fill, "text-anchor": "middle", "dominant-baseline": "central", class: "wb-label" }, parent);
+    if (!label.endsWith("²")) { t.textContent = label; return t; }
+    t.textContent = label.slice(0, -1);
+    el("tspan", { dy: "-0.42em", "font-size": "0.62em" }, t).textContent = "2";
+    return t;
+  }
+
+  function tile(g, { w, h, neg, label, fs, color }) {
+    g.replaceChildren();
+    const body = el("g", { class: "wb-body" }, g);
+    const r = Math.min(9, Math.min(w, h) * 0.16), lip = Math.max(3, Math.min(6, Math.min(w, h) * 0.09));
+    // Thick edge (the side of the tile), then the top face, then the shine.
+    if (color) {
+      // Any colour: the edge is the same colour darkened, the face is lit from above.
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: color, class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: "#000", "fill-opacity": 0.3, "pointer-events": "none" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: color }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-shade)", "pointer-events": "none" }, body);
+    } else {
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    }
+    if (neg) el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-stripe)" }, body);
+    el("rect", { x: 3, y: 3, width: w - 6, height: Math.min(h * 0.42, 70), rx: Math.max(2, r - 2), fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("rect", { x: 1, y: 1, width: w - 2, height: h - lip - 2, rx: r, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, w / 2, (h - lip) / 2 + 1, label, fs, neg ? INK_NEG : INK);
+  }
+
+  function chip(g, { cx, cy, r, neg, label, fs }) {
+    const body = el("g", { class: "wb-body" }, g);
+    const lip = Math.max(3, r * 0.12);
+    el("circle", { cx, cy: cy + lip / 2, r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    if (neg) el("circle", { cx, cy: cy - lip / 2, r, fill: "url(#wb-stripe)" }, body);
+    el("ellipse", { cx, cy: cy - lip / 2 - r * 0.42, rx: r * 0.62, ry: r * 0.36, fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r: r - 1, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, cx, cy - lip / 2 + 1, label, fs || r, neg ? INK_NEG : INK);
+  }
+
+  // A glass marble of any colour, centred at 0, 0.
+  function marble(g, { r, color }) {
+    const body = el("g", { class: "wb-body" }, g);
+    el("circle", { r, fill: color }, body);
+    el("circle", { r, fill: "url(#wb-ball)" }, body);
+    el("ellipse", { cx: -r * 0.36, cy: -r * 0.42, rx: r * 0.26, ry: r * 0.17, fill: "#fff", "fill-opacity": 0.85, transform: `rotate(-30 ${-r * 0.36} ${-r * 0.42})` }, body);
+    return body;
+  }
+
+  // A wooden tray with a darker rim, like the puzzles' game board.
+  function wood(parent, { x, y, w, h, rx = 14 }) {
+    const g = el("g", { class: "wb-wood" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-wood)", filter: "url(#wb-grain)" }, g);
+    el("rect", { x: x + 3, y: y + 3, width: w - 6, height: h - 6, rx: rx - 2, fill: "none", stroke: "#7a4a22", "stroke-width": 6 }, g);
+    el("rect", { x: x + 7, y: y + 7, width: w - 14, height: h - 14, rx: rx - 5, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.18, "stroke-width": 2 }, g);
+    return g;
+  }
+
+  // A cream paper work mat with a faint fibre texture.
+  function paper(parent, { x, y, w, h, rx = 10 }) {
+    const g = el("g", { class: "wb-paper" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-paper)", filter: "url(#wb-fibre)" }, g);
+    return g;
+  }
+
+  // One hidden page-wide copy of the defs, so pages that clear and redraw their SVG keep the shared materials.
+  function pageDefs() {
+    if (document.querySelector("svg.wb-page-defs")) return;
+    const s = el("svg", { class: "wb-page-defs", width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;width:0;height:0;overflow:hidden" });
+    document.body.appendChild(s);
+    defs(s);
+  }
+  if (document.body) pageDefs(); else document.addEventListener("DOMContentLoaded", pageDefs);
+
+  return { defs, tile, chip, marble, wood, paper, text, pageDefs };
+})();
+</script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mulberry = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const r1 = v => Math.round(v * 10) / 10;
+  if (window.Workbench && Workbench.pageDefs) Workbench.pageDefs();
+
+  /* =====================================================================
+     DATA: shapes, contexts, statistics
+     ===================================================================== */
+  const SHAPES = {
+    sym: { name: "Symmetric", icon: "M2 26 C14 26 18 4 30 4 C42 4 46 26 58 26 Z",
+      look: "One peak in the middle. Both sides match, like a bell.",
+      mode: "The mode is the tallest bar: the peak.",
+      mean: "The mean is the balance point. Here the mean and the median are equal.",
+      best: ["Mean", "The mean and median are equal. The mean uses every value."], ok: ["mean", "median"] },
+    right: { name: "Right-skewed", icon: "M2 26 C6 26 8 4 16 4 C26 4 34 24 58 26 Z",
+      look: "One peak on the left. A long tail stretches to the right.",
+      mode: "The mode is the tallest bar: the peak.",
+      mean: "The long tail pulls the mean to the right. Mean > median.",
+      best: ["Median", "The tail pulls the mean too high. The median stays with the typical values."], ok: ["median"] },
+    left: { name: "Left-skewed", icon: "M58 26 C54 26 52 4 44 4 C34 4 26 24 2 26 Z",
+      look: "One peak on the right. A long tail stretches to the left.",
+      mode: "The mode is the tallest bar: the peak.",
+      mean: "The long tail pulls the mean to the left. Mean < median.",
+      best: ["Median", "The tail pulls the mean too low. The median stays with the typical values."], ok: ["median"] },
+    uni: { name: "Uniform", icon: "M4 26 L4 10 L56 10 L56 26 Z",
+      look: "No peak. All the bars are about the same height.",
+      mode: "No bar stands out, so there is no clear mode.",
+      mean: "The mean is the balance point. Mean and median are about equal.",
+      best: ["Mean or median", "Both sit in the middle. There is no clear mode."], ok: ["mean", "median"] },
+    bi: { name: "Bimodal", icon: "M2 26 C8 26 10 6 17 6 C24 6 25 20 30 20 C35 20 36 6 43 6 C50 6 52 26 58 26 Z",
+      look: "Two peaks. Two groups are mixed in one data set.",
+      mode: "Two peaks, so there are two modes.",
+      mean: "The mean lands between the peaks, where there are few values.",
+      best: ["Mode (both peaks)", "The two modes show the two groups. The mean and median describe almost no one."], ok: ["mode"] }
+  };
+  const ORDER = ["sym", "right", "left", "uni", "bi"];
+  /* Real data only (Shawn 2026-12-11: no made-up data). Values are rounded to whole numbers.
+     NHANES: US National Health and Nutrition Examination Survey 2009-2012, via the NHANES R package (Project MOSAIC);
+     teens = the 216 people aged 13 or 14. Other sets come from Rdatasets (github.com/vincentarelbundock/Rdatasets).
+     Each sample is drawn at random from the real values. Counts are stored as [value, how many]. */
+  const REAL = {
+    teenH: [158,174,176,173,168,164,155,162,170,140,169,158,161,160,166,163,162,164,157,161,166,166,159,156,156,159,156,170,168,177,159,157,154,177,170,178,174,170,151,166,168,171,159,176,157,153,162,167,166,162,165,152,156,163,159,156,169,171,172,168,169,162,149,173,163,164,162,175,142,146,157,162,175,158,171,160,166,148,154,166,187,165,174,173,167,155,175,157,169,165,164,168,173,152,177,164,155,159,169,165,166,166,152,177,172,177,149,158,161,184,165,164,167,157,174,180,150,170,153,183,158,162,165,156,162,172,171,169,162,146,165,158,175,180,152,156,178,169,173,154,171,160,157,152,158,158,183,163,166,174,179,155,155,167,168,167,152,149,173,158,158,179,160,166,160,149,165,160,151,166,160,152,163,164,150,159,166,170,174,161,173,162,166,158,148,159,175,157,163,159,158,167,160,162,168,171,174,169,172,160,165,156,158,170,164,158,163,163,156,165,155,162,168,164,162,170],
+    teenBP: [98,127,108,112,108,84,127,105,89,107,102,88,101,100,104,109,109,102,103,95,119,103,109,106,103,109,115,106,99,100,110,112,109,103,103,109,98,119,112,110,102,106,96,95,99,104,103,102,117,99,93,103,125,102,103,108,113,98,108,100,90,101,94,106,107,107,118,100,91,100,105,94,90,111,89,94,91,102,111,120,125,103,104,123,90,104,116,109,112,110,110,104,88,101,110,98,107,96,105,107,116,107,99,111,105,104,104,110,122,102,117,97,111,119,93,109,104,116,102,122,111,95,108,110,111,115,107,111,112,101,116,104,110,110,113,119,99,116,109,120,102,101,102,110,109,104,96,115,103,105,115,100,119,100,104,109,101,98,121,97,110,110,96,111,116,102,106,104,105,117,106,92,131,101,102,98,117,128,107,113,112,105,106,93,131,118,108,116,101,107,97,109,106,112,110,105,107,110,102,111,112,95,116,110,116,104,104,104,120,92,94],
+    teenW: [45,74,54,62,72,58,60,52,70,38,51,53,73,63,47,48,70,54,46,46,55,75,66,38,55,70,65,73,56,55,50,68,55,100,49,81,57,65,45,94,68,103,56,61,50,43,60,49,69,89,60,45,44,58,104,44,75,89,62,65,106,56,39,54,45,116,51,59,38,62,45,62,82,79,52,49,55,29,64,80,75,76,79,53,71,58,62,56,60,47,87,59,57,41,100,49,56,43,49,55,52,54,61,93,61,99,89,60,43,86,62,48,59,41,80,65,36,62,54,68,45,47,48,50,51,55,69,57,48,43,57,48,112,97,47,58,71,104,95,54,55,72,56,36,51,42,79,41,53,61,82,78,45,65,83,79,46,49,83,52,45,88,48,105,44,33,62,59,40,62,47,52,69,41,45,51,70,56,54,75,66,47,58,66,38,49,64,71,70,80,65,78,87,86,56,89,54,75,78,49,54,55,58,89,54,44,48,58,46,47,78,50,61,84,51,55],
+    uniH: [173,178,160,165,173,183,157,175,167,156,155,155,156,157,183,190,177,190,180,180,184,173,175,167,180,166,180,190,168,182,185,171,169,155,172,176,180,180,180,170,168,165,200,190,170,179,182,171,157,178,175,187,168,178,170,164,183,172,180,170,176,171,168,165,170,165,165,165,185,176,168,167,163,170,179,183,165,168,179,190,166,165,175,187,170,159,175,163,170,172,180,180,175,190,170,185,163,158,159,193,171,184,177,172,180,175,180,173,178,157,152,188,178,160,175,189,172,183,170,167,175,165,173,180,172,185,188,185,165,164,195,165,152,173,180,173,168,188,187,167,168,192,169,177,168,170,160,189,180,168,183,165,157,170,173,164,163,172,165,162,170,175,168,163,165,173,196,179,180,176,160,157,165,170,155,170,164,167,174,160,179,168,154,160,165,172,160,163,165,169,170,185,173,188,171,168,163,150,170,185,167,185,169,180,165,160,170,183,168],
+    rivers: [1183,515,523,631,843,724,2348,217,748,966,531,541,451,507,1400,1458,325,529,467,1609,966,813,2334,1352,2000,1432,563,655,460,451,845,1159,628,402,526,370,426,1368,338,1014,418,370,579,1175,966,492,628,676,468,1143,547,349,452,566,417,402,756,1094,917,563,483,901,1448,1006,534,3779,1885,5971,3726,4076,1255,451,660,740,418,410,694,563,1223,995,544,1579,2102,805,1120,974,402,661,1696,1183,375,700,789,499,740,616,604,2044,877,716,3034,612,483,612,607,684,444,338,1287,676,563,579,866,1770,1939,505,381,982,579,869,1670,682,499,483,715,484,431,998,346,1049,1448,845,396,579,851,805,1159,435,692,1080,2849],
+    life: [44,76,72,43,75,81,80,76,64,79,57,66,75,51,72,73,52,50,60,50,81,45,51,79,73,73,65,46,55,79,48,76,78,76,78,55,72,75,71,72,52,58,53,79,81,57,59,79,60,79,70,56,46,61,70,82,73,82,65,71,71,60,79,81,81,73,83,73,54,67,79,78,72,43,46,74,59,48,74,54,64,73,76,67,75,71,42,62,53,64,80,80,73,57,47,80,76,65,76,72,71,72,76,78,79,76,72,46,66,73,63,74,43,80,75,78,48,49,81,72,59,40,81,82,74,78,53,71,58,70,74,72,52,79,78,76,74,74,73,63,42,43],
+    ages: [[20,92],[21,92],[22,92],[23,78],[24,90],[25,86],[26,77],[27,75],[28,103],[29,95],[30,105],[31,94],[32,89],[33,87],[34,75],[35,70],[36,92],[37,85],[38,91],[39,107],[40,97],[41,88],[42,72],[43,92],[44,82],[45,83],[46,80],[47,85],[48,86],[49,80],[50,96],[51,72],[52,74],[53,72],[54,94],[55,67],[56,93],[57,63],[58,63],[59,74]],
+    lotto: [[1,25],[2,13],[3,19],[4,30],[5,28],[6,26],[7,23],[8,14],[9,25],[10,17],[11,24],[12,29],[13,26],[14,28],[15,24],[16,17],[17,16],[18,24],[19,22],[20,20],[21,18],[22,20],[23,18],[24,20],[25,16],[26,25],[27,23],[28,21],[29,19],[30,17],[31,17],[32,25],[33,25],[34,18],[35,35],[36,15],[37,18],[38,29],[39,25]],
+    wait: [79,54,74,62,85,55,88,85,51,85,54,84,78,47,83,52,62,84,52,79,51,47,78,69,74,83,55,76,78,79,73,77,66,80,74,52,48,80,59,90,80,58,84,58,73,83,64,53,82,59,75,90,54,80,54,83,71,64,77,81,59,84,48,82,60,92,78,78,65,73,82,56,79,71,62,76,60,78,76,83,75,82,70,65,73,88,76,80,48,86,60,90,50,78,63,72,84,75,51,82,62,88,49,83,81,47,84,52,86,81,75,59,89,79,59,81,50,85,59,87,53,69,77,56,88,81,45,82,55,90,45,83,56,89,46,82,51,86,53,79,81,60,82,77,76,59,80,49,96,53,77,77,65,81,71,70,81,93,53,89,45,86,58,78,66,76,63,88,52,93,49,57,77,68,81,81,73,50,85,74,55,77,83,83,51,78,84,46,83,55,81,57,76,84,77,81,87,77,51,78,60,82,91,53,78,46,77,84,49,83,71,80,49,75,64,76,53,94,55,76,50,82,54,75,78,79,78,78,70,79,70,54,86,50,90,54,54,77,79,64,75,47,86,63,85,82,57,82,67,74,54,83,73,73,88,80,71,83,56,79,78,84,58,83,43,60,75,81,46,90,46,74],
+    erupt: [216,108,200,137,272,173,282,216,117,261,110,235,252,105,282,130,105,288,96,255,108,105,207,184,272,216,118,245,231,266,258,268,202,242,230,121,112,290,110,287,261,113,274,105,272,199,230,126,278,120,288,283,110,290,104,293,223,100,274,259,134,270,105,288,109,264,250,282,124,282,242,118,270,240,119,304,121,274,233,216,248,260,246,158,244,296,237,271,130,240,132,260,112,289,110,258,280,225,112,294,149,262,126,270,243,112,282,107,291,221,284,138,294,265,102,278,139,276,109,265,157,244,255,118,276,226,115,270,136,279,112,250,168,260,110,263,113,296,122,224,254,134,272,289,260,119,278,121,306,108,302,240,144,276,214,240,270,245,108,238,132,249,120,230,210,275,142,300,116,277,115,125,275,200,250,260,270,145,240,250,113,275,255,226,122,266,245,110,265,131,288,110,288,246,238,254,210,262,135,280,126,261,248,112,276,107,262,231,116,270,143,282,112,230,205,254,144,288,120,249,112,256,105,269,240,247,245,256,235,273,245,145,251,133,267,113,111,257,237,140,249,141,296,174,275,230,125,262,128,261,132,267,214,270,249,229,235,267,120,257,286,272,111,255,119,135,285,247,129,265,109,268]
+  };
+  // The one made-up set (Shawn 2026-12-11 asked for it): test marks of 60 students who use AI.
+  // 30 shortcut users (AI does the work) spread evenly around 55; 30 learners (AI helps them study) around 84.
+  const probit = q => { const t = Math.sqrt(-2 * Math.log(q < 0.5 ? q : 1 - q)), z = t - (2.515517 + 0.802853 * t + 0.010328 * t * t) / (1 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t * t * t); return q < 0.5 ? -z : z; };
+  const aiMarks = [];
+  for (let i = 0; i < 30; i++) { const z = probit((i + 0.5) / 30); aiMarks.push(Math.round(55 + 7 * z), Math.round(84 + 6 * z)); }
+  const expand = pairs => pairs.flatMap(([v, n]) => Array(n).fill(v));
+  const NH = "NHANES health survey (US CDC), 2009–2012";
+  const CTX = {
+    sym: [{ t: "Heights of teens aged 13 and 14", u: "Height (cm)", lo: 140, hi: 190, w: 5, who: "teens", pop: REAL.teenH, src: NH },
+          { t: "Heights of university students", u: "Height (cm)", lo: 150, hi: 205, w: 5, who: "students", pop: REAL.uniH, src: "Student survey, University of Adelaide (R: MASS)" },
+          { t: "Blood pressure of teens aged 13 and 14", u: "Systolic blood pressure", lo: 80, hi: 135, w: 5, who: "teens", pop: REAL.teenBP, src: NH }],
+    right: [{ t: "Masses of teens aged 13 and 14", u: "Mass (kg)", lo: 20, hi: 120, w: 10, who: "teens", pop: REAL.teenW, src: NH },
+            { t: "Lengths of major North American rivers", u: "Length (km)", lo: 0, hi: 6000, w: 500, who: "rivers", pop: REAL.rivers, src: "US Geological Survey (R: rivers)" }],
+    left: [{ t: "Life expectancy in countries of the world, 2007", u: "Life expectancy (years)", lo: 35, hi: 85, w: 5, who: "countries", pop: REAL.life, src: "Gapminder" }],
+    uni: [{ t: "Ages of adults aged 20 to 59 in a health survey", u: "Age (years)", lo: 20, hi: 60, w: 5, who: "adults", pop: expand(REAL.ages), src: NH, uniN: 80 },
+          { t: "Numbers drawn in Ontario's Lottario", u: "Number drawn", lo: 1, hi: 40, w: 3, who: "numbers", pop: expand(REAL.lotto), src: "Ontario Lottery (R: DAAG)", uniN: 120 }],
+    bi: [{ t: "Test marks of students who use AI", u: "Mark (%)", lo: 30, hi: 100, w: 5, who: "students", pop: aiMarks, src: "Example data, not real", example: true,
+           groups: "Low peak: students who let AI do the work. High peak: students who use AI to learn more." },
+         { t: "Minutes between Old Faithful eruptions", u: "Wait (min)", lo: 40, hi: 100, w: 5, who: "eruptions", pop: REAL.wait, src: "Yellowstone National Park (R: faithful)" },
+         { t: "Lengths of Old Faithful eruptions", u: "Length (s)", lo: 90, hi: 330, w: 20, who: "eruptions", pop: REAL.erupt, src: "Yellowstone National Park (R: faithful)" }]
+  };
+  // A random sample of N real values (no value used twice).
+  function sampleOf(c, N, rnd = Math.random) {
+    const a = c.pop.slice(), n = Math.min(N, a.length);
+    for (let i = 0; i < n; i++) { const j = i + Math.floor(rnd() * (a.length - i)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a.slice(0, n);
+  }
+
+  function stats(data, lo, hi, w) {
+    const s = data.slice().sort((a, b) => a - b), n = s.length;
+    const mean = s.reduce((a, v) => a + v, 0) / n;
+    const median = n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+    const nb = Math.round((hi - lo) / w), counts = new Array(nb).fill(0);
+    s.forEach(v => counts[Math.min(nb - 1, Math.floor((v - lo) / w))]++);
+    return { sorted: s, n, mean, median, counts, nb };
+  }
+  // Peaks: the tallest bar, and for bimodal data the tallest bar on the other side of a clear valley.
+  function peaks(counts, two) {
+    let a = 0; counts.forEach((c, i) => { if (c > counts[a]) a = i; });
+    if (!two) return [a];
+    let best = -1;
+    counts.forEach((c, i) => {
+      if (Math.abs(i - a) < 2) return;
+      const lo = Math.min(i, a), hi = Math.max(i, a);
+      const valley = Math.min(...counts.slice(lo + 1, hi));
+      if (valley < 0.75 * Math.min(c, counts[a]) && (best < 0 || c > counts[best])) best = i;
+    });
+    return best < 0 ? [a] : [a, best].sort((x, y) => x - y);
+  }
+  // Does random data really look like its shape? (Practice only uses data that passes.)
+  function looksLike(shape, data, c) {
+    const st = stats(data, c.lo, c.hi, c.w), R = c.hi - c.lo, k = st.counts, nb = st.nb;
+    const top = peaks(k, false)[0], d = st.mean - st.median;
+    const unique = k.filter(x => x === k[top]).length === 1;
+    if (shape === "sym") return Math.abs(d) <= 0.015 * R && Math.abs(top - (nb - 1) / 2) <= 1 && unique;
+    if (shape === "right") return d >= 0.035 * R && top <= nb * 0.34 && unique;
+    if (shape === "left") return -d >= 0.035 * R && top >= nb * 0.66 - 1 && unique;
+    if (shape === "uni") return Math.max(...k) <= (c.uniMax || 1.6) * Math.min(...k) && Math.min(...k) > 0;
+    if (shape === "bi") return peaks(k, true).length === 2;
+    return true;
+  }
+  // A real random sample that shows its shape clearly (null if none turns up).
+  function goodData(shape, c, N, rnd = Math.random, tries = 400) {
+    for (let i = 0; i < tries; i++) { const d = sampleOf(c, N, rnd); if (looksLike(shape, d, c)) return d; }
+    return null;
+  }
+  const fmt = v => String(r1(v));
+  const binText = (c, w, b) => `${c.lo + b * w} to ${c.lo + (b + 1) * w}`;
+
+  /* =====================================================================
+     CHART: one block per data value. Blocks are keyed by rank, so any change
+     (new interval, new shape, new sample) is a smooth flight.
+     ===================================================================== */
+  const Chart = (function () {
+    const svg = $("#chart");
+    const gGrid = el("g", { class: "grid" }, svg);
+    const gFrames = el("g", { class: "frames" }, svg);
+    const clip = el("clipPath", { id: "plotclip" }, el("defs", {}, svg));
+    const clipR = el("rect", {}, clip);
+    const gBlocks = el("g", {}, svg);
+    const ghost = el("path", { class: "ghost", "clip-path": "url(#plotclip)" }, svg);
+    const curve = el("path", { class: "curve", "clip-path": "url(#plotclip)" }, svg);
+    const gX = el("g", { class: "xax" }, svg);
+    const yT = el("text", { class: "axt" }, svg);
+    const xT = el("text", { class: "axt" }, svg);
+    const gFlags = el("g", {}, svg);
+    const M = { l: 72, r: 22, t: 112, b: 70 };
+    let W = 800, H = 500;
+    let cur = null;            // { data, lo, hi, w, xl, curve, ghost (data or null), flags: {mode: [bins], median, mean}, split }
+    let blocks = [];           // { el, x, y, w, h, a, b, t0, d, dur, ease }
+    let yAx = { v: 10, a: 10, b: 10, t0: 0, dur: 1 };
+    const flags = {};          // key -> { g, line, rect, text, x, a, b, t0, dur }
+    let raf = 0, settleTimer = 0;
+
+    const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const drop = t => { const c = 1.25; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }; // ease-out with a small settle
+    const niceStep = m => [1, 2, 5, 10, 20, 25, 50, 100].find(s => m / s <= 6) || 100;
+    const yMaxFor = m => { const s = niceStep(m * 1.1); return Math.max(s * 2, Math.ceil((m * 1.1) / s) * s); };
+
+    function size() {
+      const r = svg.getBoundingClientRect();
+      W = Math.max(300, r.width); H = Math.max(240, r.height);
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      M.t = cur && cur.room === false ? 44 : Math.min(112, Math.max(84, H * 0.2));
+    }
+    const X0 = () => M.l, X1 = () => W - M.r, Y0 = () => H - M.b, YT = () => M.t;
+    const xs = v => X0() + (v - cur.lo) / (cur.hi - cur.lo) * (X1() - X0());
+
+    function layout() {
+      const st = stats(cur.data, cur.lo, cur.hi, cur.w);
+      const yMax = yMaxFor(Math.max(...st.counts));
+      const unit = (Y0() - YT()) / yMax, bpx = (X1() - X0()) / st.nb;
+      const gap = Math.min(5, bpx * 0.1), gy = unit > 7 ? 1.5 : unit > 4 ? 1 : 0.4;
+      const fill = new Array(st.nb).fill(0);
+      const pos = st.sorted.map(v => {
+        const b = Math.min(st.nb - 1, Math.floor((v - cur.lo) / cur.w)), k = fill[b]++;
+        return { x: X0() + b * bpx + gap, y: Y0() - (k + 1) * unit + gy / 2, w: Math.max(1, bpx - 2 * gap), h: Math.max(0.6, unit - gy) };
+      });
+      return { st, yMax, unit, bpx, pos };
+    }
+
+    function drawGrid(yMax) {
+      gGrid.textContent = "";
+      const step = niceStep(yMax / 1.05), plotH = Y0() - YT();
+      for (let v = 0; v <= yMax + 1e-9; v += step) {
+        const y = Y0() - v / yMax * plotH;
+        if (y < YT() - 2) break;
+        if (v > 0) el("line", { x1: X0(), x2: X1(), y1: y, y2: y }, gGrid);
+        const t = el("text", { x: X0() - 10, y: y + 6 }, gGrid); t.textContent = v;
+      }
+    }
+    function drawX(L) {
+      gX.textContent = "";
+      el("line", { class: "base", x1: X0() - 4, x2: X1() + 4, y1: Y0(), y2: Y0() }, gX);
+      el("line", { class: "base", x1: X0(), x2: X0(), y1: YT() - 6, y2: Y0() }, gX);
+      let k = [1, 2, 4, 5, 10, 20].find(k => k * L.bpx >= 52) || 20;
+      for (let b = 0; b <= L.st.nb; b += k) {
+        const x = X0() + b * L.bpx;
+        el("line", { class: "tick", x1: x, x2: x, y1: Y0(), y2: Y0() + 8 }, gX);
+        const t = el("text", { x, y: Y0() + 30 }, gX); t.textContent = cur.lo + b * cur.w;
+      }
+      xT.setAttribute("x", (X0() + X1()) / 2); xT.setAttribute("y", H - 10); xT.textContent = cur.xl;
+      yT.setAttribute("transform", `translate(20 ${(YT() + Y0()) / 2}) rotate(-90)`); yT.textContent = "Frequency";
+    }
+    function drawFrames(L) {
+      gFrames.textContent = "";
+      const labels = L.bpx >= 40;
+      L.st.counts.forEach((c, b) => {
+        if (!c) return;
+        const x = X0() + b * L.bpx, y = Y0() - c * L.unit;
+        el("rect", { x: x + 1, y: y - 3, width: L.bpx - 2, height: Y0() - y + 3, rx: 4 }, gFrames);
+        if (labels) { const t = el("text", { x: x + L.bpx / 2, y: y - 10 }, gFrames); t.textContent = c; }
+      });
+    }
+    function curvePath(data, L) {
+      const st = stats(data, cur.lo, cur.hi, cur.w);
+      const unit = L.unit * (cur.data.length / data.length);
+      // the ends carry on the slope of the first and last bars (a skewed or uniform shape does not drop to 0 at the edge)
+      const k = st.counts, n = k.length, end = (a, b) => Math.max(0, Math.min(a, a + (a - b) / 2));
+      const P = [[X0(), Y0() - end(k[0], k[1] ?? k[0]) * unit]].concat(k.map((c, b) => [X0() + (b + 0.5) * L.bpx, Y0() - c * unit]), [[X1(), Y0() - end(k[n - 1], k[n - 2] ?? k[n - 1]) * unit]]);
+      let d = `M${P[0][0]} ${P[0][1]}`;
+      for (let i = 0; i < P.length - 1; i++) {
+        const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+        const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+        d += ` C${c1[0].toFixed(1)} ${Math.min(Y0(), c1[1]).toFixed(1)} ${c2[0].toFixed(1)} ${Math.min(Y0(), c2[1]).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+      }
+      return d;
+    }
+
+    function flagDefs(L) {
+      const out = [];
+      const f = cur.flags || {};
+      if (f.mode) f.mode.forEach((b, i) => out.push({ key: "mode" + i, c: "var(--mode)", row: 0, x: X0() + (b + 0.5) * L.bpx, txt: "Mode" }));
+      if (f.median) out.push({ key: "median", c: "var(--median)", row: 1, x: xs(L.st.median), txt: "Median " + fmt(L.st.median) });
+      if (f.mean) out.push({ key: "mean", c: "var(--mean)", row: 2, x: xs(L.st.mean), txt: "Mean " + fmt(L.st.mean) });
+      return out;
+    }
+    function placeFlag(F, x) {
+      const g = F.g, row = F.row, rowH = (YT() - 14) / 3, ph = Math.min(32, rowH - 4);
+      const py = 4 + row * rowH;
+      const tw = (F.text.getComputedTextLength() || 70) + 26;
+      const px = Math.min(X1() - tw / 2, Math.max(X0() + tw / 2, x));
+      F.rect.setAttribute("x", px - tw / 2); F.rect.setAttribute("y", py); F.rect.setAttribute("width", tw); F.rect.setAttribute("height", ph);
+      F.text.setAttribute("x", px); F.text.setAttribute("y", py + ph / 2 + 7);
+      F.line.setAttribute("x1", x); F.line.setAttribute("x2", x); F.line.setAttribute("y1", py + ph); F.line.setAttribute("y2", Y0());
+    }
+    function updFlags(L, now, dur) {
+      const want = flagDefs(L), keys = new Set(want.map(w => w.key));
+      for (const k in flags) if (!keys.has(k)) { flags[k].g.style.opacity = 0; flags[k].dead = true; }
+      want.forEach(w => {
+        let F = flags[w.key];
+        if (!F || F.dead) {
+          if (F) F.g.remove();
+          const g = el("g", { class: "flag" }, gFlags); g.style.setProperty("--c", w.c); g.style.opacity = 0;
+          F = flags[w.key] = { g, line: el("line", {}, g), rect: el("rect", { rx: 9 }, g), text: el("text", {}, g), x: w.x, a: w.x, b: w.x, t0: now, dur: 1 };
+          requestAnimationFrame(() => requestAnimationFrame(() => { g.style.opacity = 1; }));
+        } else { F.a = F.x; F.b = w.x; F.t0 = now; F.dur = dur; }
+        F.row = w.row; F.text.textContent = w.txt;
+        placeFlag(F, F.x);
+      });
+    }
+
+    function tick(now) {
+      let busy = false;
+      blocks.forEach(B => {
+        const t = Math.min(1, Math.max(0, (now - B.t0 - B.d) / B.dur));
+        if (t < 1) busy = true;
+        const e = B.ease(t);
+        for (const k of ["x", "y", "w", "h"]) B[k] = B.a[k] + (B.b[k] - B.a[k]) * e;
+        if (B.fade != null) B.el.style.opacity = B.fade === 1 ? Math.min(1, t * 3) : 1 - t;
+        B.el.setAttribute("x", B.x.toFixed(1)); B.el.setAttribute("y", B.y.toFixed(1));
+        B.el.setAttribute("width", B.w.toFixed(1)); B.el.setAttribute("height", B.h.toFixed(1));
+      });
+      blocks = blocks.filter(B => { if (B.gone && now - B.t0 - B.d >= B.dur) { B.el.remove(); return false; } return true; });
+      const ty = Math.min(1, (now - yAx.t0) / yAx.dur);
+      if (ty < 1) busy = true;
+      yAx.v = yAx.a + (yAx.b - yAx.a) * ease(ty);
+      drawGrid(yAx.v);
+      for (const k in flags) {
+        const F = flags[k], t = Math.min(1, (now - F.t0) / F.dur);
+        if (t < 1) busy = true;
+        F.x = F.a + (F.b - F.a) * ease(t);
+        placeFlag(F, F.x);
+      }
+      raf = busy ? requestAnimationFrame(tick) : 0;
+    }
+
+    // how: "drop" (blocks fall in, in random order, like collecting data), "fly" (move to new places), "none"
+    function set(next, how = "fly") {
+      const prev = cur;
+      cur = Object.assign({}, cur || {}, next);
+      size();
+      clipR.setAttribute("x", X0()); clipR.setAttribute("y", 0); clipR.setAttribute("width", X1() - X0()); clipR.setAttribute("height", Y0());
+      const L = layout(), now = performance.now();
+      if (reduced) how = "none";
+      const N = L.pos.length;
+      const order = shuffle([...Array(N).keys()]), rank = new Array(N); order.forEach((r, i) => rank[r] = i);
+      const stagger = Math.min(26, 1700 / N);
+      let total = 0;
+      const sameData = prev && prev.data === cur.data;
+      L.pos.forEach((p, i) => {
+        let B = blocks.filter(b => !b.gone)[i];
+        if (how === "drop" || !B) {
+          if (!B) { B = { el: el("rect", { class: "blk", rx: 2 }, gBlocks) }; blocks.push(B); }
+          const startY = -p.h - 30 - Math.random() * 40;
+          B.a = { x: p.x, y: startY, w: p.w, h: p.h }; B.b = p; B.t0 = now; B.d = how === "none" ? 0 : rank[i] * stagger;
+          B.dur = how === "none" ? 0.0001 : 620; B.ease = drop; B.fade = 1;
+        } else {
+          B.a = { x: B.x, y: B.y, w: B.w, h: B.h }; B.b = p; B.t0 = now;
+          B.d = how === "none" ? 0 : (sameData ? (p.x - X0()) / (X1() - X0()) * 220 : i / N * 260);
+          B.dur = how === "none" ? 0.0001 : 760; B.ease = ease; B.fade = null; B.el.style.opacity = 1;
+        }
+        total = Math.max(total, B.d + B.dur);
+        B.el.classList.toggle("lo", !!cur.split && i < N / 2);
+      });
+      blocks.filter(b => !b.gone).slice(N).forEach(B => { B.gone = true; B.a = { x: B.x, y: B.y, w: B.w, h: B.h }; B.b = { x: B.x, y: B.y + 20, w: B.w, h: B.h }; B.t0 = now; B.d = 0; B.dur = 400; B.ease = ease; B.fade = 0; });
+      yAx = { v: yAx.v, a: how === "none" ? L.yMax : yAx.v, b: L.yMax, t0: now, dur: how === "none" ? 0.0001 : 760 };
+      drawX(L);
+      const flagDur = how === "none" ? 0.0001 : Math.min(total, 1000);
+      updFlags(L, now, flagDur);
+      // frames, curve and ghost wait until the blocks land
+      const moved = !prev || prev.data !== cur.data || prev.w !== cur.w || prev.lo !== cur.lo || prev.room !== cur.room;
+      const wait = moved && how !== "none";
+      const drawIn = cur.curve && (wait || !prev || !prev.curve);
+      clearTimeout(settleTimer);
+      if (wait) { gFrames.style.opacity = 0; curve.style.transition = "opacity 0.25s"; curve.style.opacity = 0; ghost.style.opacity = 0; }
+      const settle = () => {
+        drawFrames(L); gFrames.style.opacity = 1;
+        if (cur.curve) {
+          curve.setAttribute("d", curvePath(cur.data, L));
+          if (drawIn && !reduced && how !== "none") {
+            const len = curve.getTotalLength();
+            curve.style.transition = "none"; curve.style.strokeDasharray = len; curve.style.strokeDashoffset = len; curve.style.opacity = 1;
+            curve.getBoundingClientRect();
+            curve.style.transition = "stroke-dashoffset 1.1s ease-in-out"; curve.style.strokeDashoffset = 0;
+          } else { curve.style.transition = "opacity 0.3s"; curve.style.strokeDasharray = "none"; curve.style.opacity = 1; }
+        } else { curve.style.transition = "opacity 0.3s"; curve.style.opacity = 0; }
+        if (cur.ghost) { ghost.setAttribute("d", curvePath(cur.ghost, L)); ghost.style.opacity = 0.8; } else ghost.style.opacity = 0;
+      };
+      if (wait) settleTimer = setTimeout(settle, total + 60); else settle();
+      if (!raf) raf = requestAnimationFrame(tick);
+      return L.st;
+    }
+    let rT = 0;
+    addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => cur && set({}, "none"), 120); });
+    return { set, get: () => cur };
+  })();
+
+  /* =====================================================================
+     PART SWITCH
+     ===================================================================== */
+  let part = "b";
+  function setPart(p) {
+    part = p;
+    $$("#parts button").forEach(b => b.classList.toggle("on", b.dataset.p === p));
+    $$(".part").forEach(e => e.hidden = e.dataset.p !== p);
+    if (p === "b") bShow("fly");
+    if (p === "s") sShow("fly");
+    if (p === "p") { if (!P.q) newQ(); else pShowChart("fly"); }
+  }
+  $$("#parts button").forEach(b => b.addEventListener("click", () => setPart(b.dataset.p)));
+  const title = (t, sub) => { $("#btitle").innerHTML = `${t}${sub ? `<small>${sub}</small>` : ""}`; };
+  const stepDots = (ol, i) => $$(`#${ol} li`).forEach((li, k) => { li.classList.toggle("now", k === i); li.classList.toggle("done", k < i); });
+  const icon = s => `<svg viewBox="0 0 60 30" aria-hidden="true"><path d="${SHAPES[s].icon}"/></svg>`;
+
+  /* =====================================================================
+     1 BUILD: 80 heights, interval sizes, another sample
+     ===================================================================== */
+  const B = { c: CTX.sym[0], N: 80, step: 0, w: 1, data: null, old: null };
+  // A Build sample must clearly look like a bell: one peak near the middle, rising then falling, mean close to median.
+  function bell(d) {
+    const st = stats(d, B.c.lo, B.c.hi, 5), k = st.counts, top = k.indexOf(Math.max(...k));
+    if (top < 3 || top > 6 || k.filter(x => x === k[top]).length > 1) return false;
+    for (let i = 0; i < k.length; i++) { if (i < top && k[i] > k[i + 1]) return false; if (i > top && k[i] > k[i - 1]) return false; }
+    return Math.abs(st.mean - st.median) <= 1;
+  }
+  const bellSample = rnd => { let d; for (let i = 0; i < 3000; i++) { d = sampleOf(B.c, B.N, rnd); if (bell(d)) return d; } return d; };
+  B.data = bellSample(mulberry(11)); // the same first sample every time the page opens
+  const SIZES = [1, 2, 5, 10, 25];
+  $("#isz").innerHTML = SIZES.map(s => `<button type="button" data-w="${s}">${s}</button>`).join("");
+  $$("#isz button").forEach(b => b.addEventListener("click", () => { B.w = +b.dataset.w; B.touched = true; bShow("fly"); }));
+  $("#again").addEventListener("click", () => {
+    B.old = B.data; B.data = bellSample(Math.random); B.touched = true;
+    if (B.w === 1 && B.step >= 1) B.w = 5;
+    bShow("drop");
+  });
+  function verdict(nb) {
+    if (nb >= 15) return ["Too small: very bumpy. The shape is hard to see.", "#a3263c"];
+    if (nb >= 11) return ["Small: still bumpy.", "#c2571a"];
+    if (nb >= 6) return ["Good: the shape is clear.", "#1f7a5a"];
+    if (nb >= 4) return ["Big: we lose detail.", "#c2571a"];
+    return ["Too big: the shape is hidden.", "#a3263c"];
+  }
+  const BSAY = [
+    [`Each block is one teen. They drop onto the number line at their height.`, `80 teens picked at random from a real health survey: NHANES (US CDC), 2009–2012.`],
+    [`Group the heights into equal intervals of 5 cm.`, `The height of each bar is the frequency: how many teens are in that interval.`],
+    [`One peak in the middle. Both sides match.`, `This shape is symmetric, like a bell.`],
+    [`Try each interval size.`, `Which size shows the shape best?`],
+    [`Press Another sample.`, `It picks 80 other teens from the same survey. The bars change a little, but the shape stays about the same.`]
+  ];
+  function bShow(how) {
+    if (part !== "b") return;
+    stepDots("bsteps", B.step);
+    $("#bsay").innerHTML = BSAY[B.step].map((t, i) => `<p class="say${i ? " soft" : ""}">${t}</p>`).join("");
+    $$("#isz button").forEach(b => b.classList.toggle("on", +b.dataset.w === B.w));
+    $("#isz").classList.toggle("glow", B.step === 3 && !B.touched);
+    $("#again").classList.toggle("glow", B.step === 4 && !B.touched);
+    title(`Heights of ${B.N} teens aged 13 and 14`, "1 block = 1 teen");
+    const nb = (B.c.hi - B.c.lo) / B.w, v = verdict(nb);
+    const vb = $("#bverdict"); vb.hidden = B.step < 3 && !B.touched; vb.textContent = `Interval size ${B.w}: ${v[0]}`; vb.style.setProperty("--vc", v[1]);
+    Chart.set({ data: B.data, lo: B.c.lo, hi: B.c.hi, w: B.w, xl: B.c.u, curve: B.step >= 2, ghost: B.step >= 2 ? B.old : null, flags: {}, split: false, room: false }, how);
+    $("#bBack").disabled = B.step === 0;
+    $("#bNext").disabled = B.step === 4;
+  }
+  $("#bNext").addEventListener("click", () => { if (B.step < 4) { B.step++; B.touched = false; if (B.step === 1) B.w = 5; bShow("fly"); } });
+  $("#bBack").addEventListener("click", () => { if (B.step > 0) { B.step--; B.touched = false; if (B.step === 0) { B.w = 1; B.old = null; } bShow("fly"); } });
+
+  /* =====================================================================
+     2 SHAPES: the same 60 blocks fly into each shape
+     ===================================================================== */
+  const S = { shape: "sym", step: 0, N: 60 };
+  // Each shape: a real random sample, the same every time (the first seed whose sample shows the shape clearly).
+  const SDATA = {};
+  ORDER.forEach(s => { const c = CTX[s][0]; for (let seed = 1; seed < 6000 && !SDATA[s]; seed++) SDATA[s] = goodData(s, Object.assign({}, c, { uniMax: 1.45 }), c.uniN || S.N, mulberry(seed), 1); if (!SDATA[s]) SDATA[s] = sampleOf(c, c.uniN || S.N, mulberry(1)); });
+  $("#shapes").innerHTML = ORDER.map(s => `<button type="button" data-s="${s}">${icon(s)}<span>${SHAPES[s].name}</span></button>`).join("");
+  $$("#shapes button").forEach(b => b.addEventListener("click", () => { S.shape = b.dataset.s; sShow("fly"); }));
+  function sShow(how) {
+    if (part !== "s") return;
+    const sh = SHAPES[S.shape], c = CTX[S.shape][0], data = SDATA[S.shape], i = S.step;
+    stepDots("ssteps", i);
+    $$("#shapes button").forEach(b => b.classList.toggle("on", b.dataset.s === S.shape));
+    title(c.t, `${data.length} ${c.who} · ${c.example ? "" : "Data: "}${c.src}`);
+    const st = stats(data, c.lo, c.hi, c.w);
+    const pk = S.shape === "uni" ? [] : peaks(st.counts, S.shape === "bi");
+    $("#schip").textContent = sh.name; $("#schip").classList.toggle("on", i >= 0);
+    const lines = [sh.look];
+    if (i >= 1) lines.push(sh.mode);
+    if (i >= 2) lines.push("The median is the middle value. Half the blocks are on each side.");
+    if (i >= 3) lines.push(sh.mean);
+    $("#ssay").innerHTML = `<p class="say">${lines[lines.length - 1]}</p>` + (c.groups && i >= 1 && i < 4 ? `<p class="say soft">${c.groups}</p>` : "");
+    let reads = "";
+    if (i >= 1) reads += `<span class="t" style="--c:var(--mode)">Mode</span><span class="v">${pk.length ? pk.map(b => binText(c, c.w, b)).join(" and ") : "none"}</span>`;
+    if (i >= 2) reads += `<span class="t" style="--c:var(--median)">Median</span><span class="v">${fmt(st.median)}</span>`;
+    if (i >= 3) reads += `<span class="t" style="--c:var(--mean)">Mean</span><span class="v">${fmt(st.mean)}</span>`;
+    $("#sreads").innerHTML = reads;
+    $("#sbest").innerHTML = i >= 4 ? `<div class="best"><b>Best centre: ${sh.best[0]}</b><span>${sh.best[1]}</span></div>` : "";
+    Chart.set({ data, lo: c.lo, hi: c.hi, w: c.w, xl: c.u, curve: true, ghost: null, split: i >= 2, room: true,
+      flags: { mode: i >= 1 ? pk : null, median: i >= 2, mean: i >= 3 } }, how);
+    $("#sBack").disabled = i === 0;
+    $("#sNext").disabled = i === 4;
+  }
+  $("#sNext").addEventListener("click", () => { if (S.step < 4) { S.step++; sShow("fly"); } });
+  $("#sBack").addEventListener("click", () => { if (S.step > 0) { S.step--; sShow("fly"); } });
+
+  /* =====================================================================
+     3 PRACTICE
+     ===================================================================== */
+  const P = { q: null, solved: 0, tried: 0 };
+  const TYPES = ["shape", "shape", "meanmed", "best", "interval"];
+  function newQ() {
+    let type = pick(TYPES), shape = pick(ORDER);
+    if (type === "meanmed" && (shape === "uni" || shape === "bi")) shape = pick(["sym", "right", "left"]);
+    let c, N, data = null;
+    for (let k = 0; k < 30 && !data; k++) {
+      if (k) { shape = pick(type === "meanmed" ? ["sym", "right", "left"] : ORDER); }
+      c = pick(CTX[shape]); N = Math.min(c.pop.length, c.uniN || pick([60, 70, 80]));
+      data = goodData(shape, c, N);
+    }
+    const q = { type, shape, c, N, data, w: c.w, done: false, wrong: 0 };
+    if (type === "interval") {
+      const R = c.hi - c.lo, ws = [1, 2, 3, 4, 5, 8, 9, 10, 13, 15, 20, 25, 30, 40, 50, 100, 200, 250, 300, 500, 600, 1000, 1200, 1500, 2000, 3000].filter(w => R % w === 0 && w < R);
+      const cats = { small: ws.filter(w => R / w >= 15), good: ws.filter(w => R / w >= 6 && R / w <= 10), big: ws.filter(w => R / w <= 3) };
+      const kinds = Object.keys(cats).filter(k => cats[k].length);
+      q.ans = pick(kinds); q.w = pick(cats[q.ans]);
+    }
+    const st = stats(data, c.lo, c.hi, q.w);
+    q.st = st;
+    if (type === "shape") {
+      q.prompt = "What shape is this distribution?";
+      q.choices = ORDER.map(s => ({ k: s, html: `${icon(s)}<span>${SHAPES[s].name}</span>` }));
+      q.ok = [shape];
+    } else if (type === "meanmed") {
+      q.prompt = "Compare the mean and the median.";
+      q.choices = [{ k: "gt", html: "Mean > median" }, { k: "eq", html: "Mean = median" }, { k: "lt", html: "Mean < median" }];
+      q.ok = [{ sym: "eq", right: "gt", left: "lt" }[shape]];
+    } else if (type === "best") {
+      q.prompt = "Which statistic best describes a typical value?";
+      q.choices = [{ k: "mean", html: "Mean" }, { k: "median", html: "Median" }, { k: "mode", html: "Mode" }];
+      q.ok = SHAPES[shape].ok;
+    } else {
+      q.prompt = `Is ${q.w} a good interval size for this data?`;
+      q.choices = [{ k: "small", html: "Too small" }, { k: "good", html: "Good" }, { k: "big", html: "Too big" }];
+      q.ok = [q.ans];
+    }
+    P.q = q;
+    $("#pq").textContent = q.prompt;
+    const ch = $("#pch"); ch.className = "choices" + (q.choices.length === 3 ? " three" : "");
+    ch.innerHTML = q.choices.map(o => `<button type="button" data-k="${o.k}">${o.html}</button>`).join("");
+    $$("#pch button").forEach(b => b.addEventListener("click", () => answer(b)));
+    $("#pfb").textContent = ""; $("#pfb").className = "fb";
+    $("#pShow").disabled = false;
+    pShowChart("drop");
+    score();
+  }
+  function score() { $("#pscore").textContent = P.tried ? `Solved ${P.solved} of ${P.tried}` : ""; }
+  function pShowChart(how) {
+    const q = P.q, c = q.c, rev = q.done;
+    title(c.t, `${q.data.length} ${c.who} · ${c.example ? "" : "Data: "}${c.src}`);
+    const showFlags = rev && q.type !== "interval" && q.type !== "shape";
+    const pk = q.shape === "uni" ? [] : peaks(stats(q.data, c.lo, c.hi, c.w).counts, q.shape === "bi");
+    Chart.set({ data: q.data, lo: c.lo, hi: c.hi, w: q.w, xl: c.u, curve: rev, ghost: null, split: false, room: true,
+      flags: showFlags ? { mode: q.type === "best" ? pk : null, median: true, mean: true } : {} }, how);
+  }
+  function explain(q) {
+    const sh = SHAPES[q.shape], st = stats(q.data, q.c.lo, q.c.hi, q.c.w);
+    if (q.type === "shape") return `${sh.name}. ${sh.look}`;
+    if (q.type === "meanmed") return q.shape === "sym" ? `Symmetric: mean ${fmt(st.mean)} and median ${fmt(st.median)} are about equal.`
+      : `${sh.name}: ${sh.mean.split(". ")[0]}.`;
+    if (q.type === "best") return `${sh.name}, so ${sh.best[0].toLowerCase()}. ${sh.best[1]}`;
+    return verdict((q.c.hi - q.c.lo) / q.w)[0];
+  }
+  const HINT = {
+    shape: "Not quite. Look for the peaks, and where the long side is.",
+    meanmed: "Not quite. Which way does a long tail pull the mean?",
+    best: "Not quite. Does the shape have a long tail, or two peaks?",
+    interval: "Not quite. Count the bars. Is the shape clear?"
+  };
+  function finish(shown) {
+    const q = P.q; q.done = true;
+    if (!shown && !q.counted) { P.tried++; if (q.wrong === 0) P.solved++; q.counted = true; }
+    if (shown && !q.counted) { P.tried++; q.counted = true; }
+    $$("#pch button").forEach(b => { b.disabled = true; if (q.ok.includes(b.dataset.k)) b.classList.add("ok"); });
+    const fb = $("#pfb"); fb.className = "fb ok"; fb.textContent = (shown ? "" : "Yes! ") + explain(q);
+    $("#pShow").disabled = true;
+    pShowChart("fly");
+    score();
+  }
+  function answer(b) {
+    const q = P.q; if (q.done) return;
+    if (q.ok.includes(b.dataset.k)) finish(false);
+    else { q.wrong++; b.classList.add("no"); b.disabled = true; const fb = $("#pfb"); fb.className = "fb no"; fb.textContent = HINT[q.type]; }
+  }
+  $("#pShow").addEventListener("click", () => { if (!P.q.done) finish(true); });
+  $("#pNew").addEventListener("click", newQ);
+
+  /* start: Build, step 1, blocks drop in */
+  requestAnimationFrame(() => bShow("drop"));
+})();
+</script>
+
+<script>
+/* French for words that appear on many pages. Page-only words go in i18n/<page>.js. Canadian French math terms. */
+window.I18N_COMMON = {
+  "Return to Main Page": "Retour à la page principale",
+  "{0} Return to Main Page": "{0} Retour à la page principale",
+  "Check": "Vérifier",
+  "Check answer": "Vérifier la réponse",
+  "Show answer": "Afficher la réponse",
+  "Hide answer": "Masquer la réponse",
+  "Show": "Afficher",
+  "Hide": "Masquer",
+  "Clear": "Effacer",
+  "Reset": "Réinitialiser",
+  "Start": "Commencer",
+  "Start over": "Recommencer",
+  "Stop": "Arrêter",
+  "Pause": "Pause",
+  "Play": "Lecture",
+  "Next": "Suivant",
+  "Back": "Retour",
+  "Previous": "Précédent",
+  "Go": "Go",
+  "Undo": "Annuler",
+  "New question": "Nouvelle question",
+  "New problem": "Nouveau problème",
+  "New puzzle": "Nouveau casse-tête",
+  "Hint": "Indice",
+  "Next step": "Étape suivante",
+  "Step": "Étape",
+  "Step {n}": "Étape {n}",
+  "Answer": "Réponse",
+  "Correct!": "Bonne réponse!",
+  "Correct.": "Bonne réponse.",
+  "Correct": "Bonne réponse",
+  "Not quite.": "Pas tout à fait.",
+  "Not quite": "Pas tout à fait",
+  "Try again.": "Essaie encore.",
+  "Try again": "Essaie encore",
+  "Nice work!": "Beau travail!",
+  "Great job!": "Excellent travail!",
+  "Well done!": "Bravo!",
+  "Score": "Pointage",
+  "Easy": "Facile",
+  "Medium": "Moyen",
+  "Hard": "Difficile",
+  "Practice": "Pratique",
+  "Challenge": "Défi",
+  "Explore": "Explorer",
+  "Settings": "Paramètres",
+  "Options": "Options",
+  "Grid": "Quadrillage",
+  "Show grid": "Afficher le quadrillage",
+  "Show labels": "Afficher les étiquettes",
+  "Show coordinates": "Afficher les coordonnées",
+  "Random": "Aléatoire",
+  "Random example": "Exemple aléatoire",
+  "Example": "Exemple",
+  "Examples": "Exemples",
+  "Hide slope": "Masquer la pente",
+  "Show slope": "Afficher la pente",
+  "Slope": "Pente",
+  "slope": "pente",
+  "Mean": "Moyenne",
+  "mean": "moyenne",
+  "Median": "Médiane",
+  "median": "médiane",
+  "Mode": "Mode",
+  "Range": "Étendue",
+  "Domain": "Domaine",
+  "Numerator": "Numérateur",
+  "Denominator": "Dénominateur",
+  "numerator": "numérateur",
+  "denominator": "dénominateur",
+  "Area": "Aire",
+  "Perimeter": "Périmètre",
+  "Volume": "Volume",
+  "Surface area": "Aire totale",
+  "Grades": "Années",
+  "All": "Toutes",
+  "Yes": "Oui",
+  "No": "Non",
+  "and": "et",
+  "or": "ou",
+  "Language / Langue": "Langue / Language",
+  "Coordinate plane": "Plan cartésien"
+};
+</script>
+<script>
+/* French for The Shape of Data (shapes.html). */
+window.I18N_PAGE = {
+ "The Shape of Data": "La forme des données",
+ "Build": "Construire",
+ "Shapes": "Formes",
+ "Practice": "Pratique",
+ "Interval size": "Taille des intervalles",
+ "Another sample": "Un autre échantillon",
+ "1 BUILD": "1 CONSTRUIRE",
+ "Make a histogram. See its shape.": "Fais un histogramme. Observe sa forme.",
+ "Collect": "Recueillir",
+ "Group": "Regrouper",
+ "Shape": "Forme",
+ "Intervals": "Intervalles",
+ "New sample": "Nouvel échantillon",
+ "Back": "Retour",
+ "Next step": "Étape suivante",
+ "2 SHAPES": "2 FORMES",
+ "Name the shape. Find the centre.": "Nomme la forme. Trouve le centre.",
+ "Mode": "Mode",
+ "Median": "Médiane",
+ "Mean": "Moyenne",
+ "Best centre": "Meilleur centre",
+ "3 PRACTICE": "3 PRATIQUE",
+ "Read the shape": "Lis la forme",
+ "Show me": "Montre-moi",
+ "New question": "Nouvelle question",
+ "Frequency": "Fréquence",
+ "Histogram: each block is one data value": "Histogramme : chaque bloc est une donnée",
+ "Median {n}": "Médiane {n}",
+ "Mean {n}": "Moyenne {n}",
+ "{n} to {n}": "{n} à {n}",
+ "{n} to {n} and {n} to {n}": "{n} à {n} et {n} à {n}",
+ "none": "aucun",
+ "Solved {n} of {n}": "Réussi : {n} sur {n}",
+
+ "Symmetric": "Symétrique",
+ "Right-skewed": "Asymétrique à droite",
+ "Left-skewed": "Asymétrique à gauche",
+ "Uniform": "Uniforme",
+ "Bimodal": "Bimodale",
+ "Symmetric.": "Symétrique.",
+ "Right-skewed.": "Asymétrique à droite.",
+ "Left-skewed.": "Asymétrique à gauche.",
+ "Uniform.": "Uniforme.",
+ "Bimodal.": "Bimodale.",
+
+ "Heights of {n} Grade {n} students": "Tailles de {n} élèves de {n}e année",
+ "1 block = 1 student": "1 bloc = 1 élève",
+ "{n} students · {n} block = {n} student": "{n} élèves · 1 bloc = 1 élève",
+ "{n} riders · {n} block = {n} rider": "{n} passagers · 1 bloc = 1 passager",
+ "{n} people · {n} block = {n} person": "{n} personnes · 1 bloc = 1 personne",
+ "{n} students": "{n} élèves",
+ "{n} apples": "{n} pommes",
+ "{n} trout": "{n} truites",
+ "{n} teens": "{n} ados",
+ "{n} riders": "{n} passagers",
+ "{n} people": "{n} personnes",
+ "Heights of Grade 8 students": "Tailles d’élèves de 8e année",
+ "Masses of apples from one orchard": "Masses de pommes d’un même verger",
+ "Lengths of trout in a lake": "Longueurs de truites dans un lac",
+ "Minutes to get to school": "Minutes pour se rendre à l’école",
+ "Hours of homework in one week": "Heures de devoirs en une semaine",
+ "Texts sent in one day": "Textos envoyés en une journée",
+ "Marks on an easy test": "Notes à un test facile",
+ "Scores on an easy quiz": "Résultats à un petit test facile",
+ "Minutes waiting for a bus that comes every 30 minutes": "Minutes d’attente d’un autobus qui passe toutes les 30 minutes",
+ "Minutes waiting for a ferry that leaves every hour": "Minutes d’attente d’un traversier qui part toutes les heures",
+ "Heights of people at a Grade 1 family picnic": "Tailles des gens à un pique-nique familial de 1re année",
+ "Ages of people at a kids' birthday party": "Âges des gens à une fête d’anniversaire d’enfant",
+ "Height (cm)": "Taille (cm)",
+ "Mass (g)": "Masse (g)",
+ "Length (cm)": "Longueur (cm)",
+ "Time (min)": "Temps (min)",
+ "Time (h)": "Temps (h)",
+ "Texts": "Textos",
+ "Mark (%)": "Note (%)",
+ "Score (out of 40)": "Résultat (sur 40)",
+ "Wait (min)": "Attente (min)",
+ "Age (years)": "Âge (ans)",
+
+ "Each block is one student. They drop onto the number line at their height.": "Chaque bloc est un élève. Il tombe sur la droite numérique à sa taille.",
+ "{n} students were picked at random.": "{n} élèves ont été choisis au hasard.",
+ "Group the heights into equal intervals of {n} cm.": "Regroupe les tailles en intervalles égaux de {n} cm.",
+ "The height of each bar is the frequency: how many students are in that interval.": "La hauteur de chaque barre est la fréquence : le nombre d’élèves dans cet intervalle.",
+ "One peak in the middle. Both sides match.": "Un sommet au milieu. Les deux côtés se ressemblent.",
+ "This shape is symmetric, like a bell.": "Cette forme est symétrique, comme une cloche.",
+ "Try each interval size.": "Essaie chaque taille d’intervalle.",
+ "Which size shows the shape best?": "Quelle taille montre le mieux la forme?",
+ "Press Another sample.": "Appuie sur Un autre échantillon.",
+ "The bars change a little, but the shape stays about the same. Both samples come from the same population.": "Les barres changent un peu, mais la forme reste à peu près la même. Les deux échantillons viennent de la même population.",
+ "~Interval size (\\d+): (.+)": "Taille d’intervalle $1 : $2",
+ "Too small: very bumpy. The shape is hard to see.": "Trop petite : très bosselé. La forme est difficile à voir.",
+ "Small: still bumpy.": "Petite : encore bosselé.",
+ "Good: the shape is clear.": "Bonne : la forme est claire.",
+ "Big: we lose detail.": "Grande : on perd des détails.",
+ "Too big: the shape is hidden.": "Trop grande : la forme est cachée.",
+
+ "One peak in the middle. Both sides match, like a bell.": "Un sommet au milieu. Les deux côtés se ressemblent, comme une cloche.",
+ "One peak on the left. A long tail stretches to the right.": "Un sommet à gauche. Une longue queue s’étire vers la droite.",
+ "One peak on the right. A long tail stretches to the left.": "Un sommet à droite. Une longue queue s’étire vers la gauche.",
+ "No peak. All the bars are about the same height.": "Aucun sommet. Toutes les barres ont environ la même hauteur.",
+ "Two peaks. Two groups are mixed in one data set.": "Deux sommets. Deux groupes sont mélangés dans un même ensemble de données.",
+ "The mode is the tallest bar: the peak.": "Le mode est la barre la plus haute : le sommet.",
+ "No bar stands out, so there is no clear mode.": "Aucune barre ne ressort, alors il n’y a pas de mode clair.",
+ "Two peaks, so there are two modes.": "Deux sommets, alors il y a deux modes.",
+ "The median is the middle value. Half the blocks are on each side.": "La médiane est la valeur du milieu. La moitié des blocs est de chaque côté.",
+ "The mean is the balance point. Here the mean and the median are equal.": "La moyenne est le point d’équilibre. Ici, la moyenne et la médiane sont égales.",
+ "The long tail pulls the mean to the right. Mean > median.": "La longue queue tire la moyenne vers la droite. Moyenne > médiane.",
+ "The long tail pulls the mean to the left. Mean < median.": "La longue queue tire la moyenne vers la gauche. Moyenne < médiane.",
+ "The mean is the balance point. Mean and median are about equal.": "La moyenne est le point d’équilibre. La moyenne et la médiane sont à peu près égales.",
+ "The mean lands between the peaks, where there are few values.": "La moyenne tombe entre les sommets, là où il y a peu de valeurs.",
+ "~Best centre: (.+)": "Meilleur centre : $1",
+ "Mean or median": "Moyenne ou médiane",
+ "Mode (both peaks)": "Mode (les deux sommets)",
+ "The mean and median are equal. The mean uses every value.": "La moyenne et la médiane sont égales. La moyenne utilise toutes les valeurs.",
+ "The tail pulls the mean too high. The median stays with the typical values.": "La queue tire la moyenne trop haut. La médiane reste avec les valeurs typiques.",
+ "The tail pulls the mean too low. The median stays with the typical values.": "La queue tire la moyenne trop bas. La médiane reste avec les valeurs typiques.",
+ "Both sit in the middle. There is no clear mode.": "Les deux sont au milieu. Il n’y a pas de mode clair.",
+ "The two modes show the two groups. The mean and median describe almost no one.": "Les deux modes montrent les deux groupes. La moyenne et la médiane ne décrivent presque personne.",
+
+ "What shape is this distribution?": "Quelle est la forme de cette distribution?",
+ "Compare the mean and the median.": "Compare la moyenne et la médiane.",
+ "Mean > median": "Moyenne > médiane",
+ "Mean = median": "Moyenne = médiane",
+ "Mean < median": "Moyenne < médiane",
+ "Which statistic best describes a typical value?": "Quelle statistique décrit le mieux une valeur typique?",
+ "Is {n} a good interval size for this data?": "Est-ce que {n} est une bonne taille d’intervalle pour ces données?",
+ "Too small": "Trop petite",
+ "Good": "Bonne",
+ "Too big": "Trop grande",
+ "Yes!": "Oui!",
+ "Not quite. Look for the peaks, and where the long side is.": "Pas tout à fait. Cherche les sommets et le côté le plus long.",
+ "Not quite. Which way does a long tail pull the mean?": "Pas tout à fait. De quel côté une longue queue tire-t-elle la moyenne?",
+ "Not quite. Does the shape have a long tail, or two peaks?": "Pas tout à fait. La forme a-t-elle une longue queue ou deux sommets?",
+ "Not quite. Count the bars. Is the shape clear?": "Pas tout à fait. Compte les barres. La forme est-elle claire?",
+ "Symmetric: mean {n} and median {n} are about equal.": "Symétrique : la moyenne {n} et la médiane {n} sont à peu près égales.",
+ "Right-skewed: The long tail pulls the mean to the right.": "Asymétrique à droite : la longue queue tire la moyenne vers la droite.",
+ "Left-skewed: The long tail pulls the mean to the left.": "Asymétrique à gauche : la longue queue tire la moyenne vers la gauche.",
+ "Symmetric, so mean.": "Symétrique, donc la moyenne.",
+ "Right-skewed, so median.": "Asymétrique à droite, donc la médiane.",
+ "Left-skewed, so median.": "Asymétrique à gauche, donc la médiane.",
+ "Uniform, so mean or median.": "Uniforme, donc la moyenne ou la médiane.",
+ "Bimodal, so mode (both peaks).": "Bimodale, donc le mode (les deux sommets).",
+ "One peak in the middle.": "Un sommet au milieu.",
+ "Both sides match, like a bell.": "Les deux côtés se ressemblent, comme une cloche.",
+ "One peak on the left.": "Un sommet à gauche.",
+ "A long tail stretches to the right.": "Une longue queue s’étire vers la droite.",
+ "One peak on the right.": "Un sommet à droite.",
+ "A long tail stretches to the left.": "Une longue queue s’étire vers la gauche.",
+ "No peak.": "Aucun sommet.",
+ "All the bars are about the same height.": "Toutes les barres ont environ la même hauteur.",
+ "Two peaks.": "Deux sommets.",
+ "Two groups are mixed in one data set.": "Deux groupes sont mélangés dans un même ensemble de données.",
+ "The mean and median are equal.": "La moyenne et la médiane sont égales.",
+ "The mean uses every value.": "La moyenne utilise toutes les valeurs.",
+ "The tail pulls the mean too high.": "La queue tire la moyenne trop haut.",
+ "The tail pulls the mean too low.": "La queue tire la moyenne trop bas.",
+ "The median stays with the typical values.": "La médiane reste avec les valeurs typiques.",
+ "Both sit in the middle.": "Les deux sont au milieu.",
+ "There is no clear mode.": "Il n’y a pas de mode clair.",
+ "The two modes show the two groups.": "Les deux modes montrent les deux groupes.",
+ "The mean and median describe almost no one.": "La moyenne et la médiane ne décrivent presque personne.",
+ "Too small: very bumpy.": "Trop petite : très bosselé.",
+ "The shape is hard to see.": "La forme est difficile à voir.",
+ "Grade 8": "8e année",
+ "Statistics": "Statistique",
+ "Heights of {n} teens aged {n} and {n}": "Tailles de {n} ados de {n} et {n} ans",
+ "{n} block = {n} teen": "{n} bloc = {n} ado",
+ "Each block is one teen. They drop onto the number line at their height.": "Chaque bloc est un ado. Il tombe sur la droite numérique à sa taille.",
+ "{n} teens picked at random from a real health survey: NHANES (US CDC), {n}–{n}.": "{n} ados choisis au hasard dans une vraie enquête sur la santé : NHANES (CDC des États-Unis), {n}–{n}.",
+ "The height of each bar is the frequency: how many teens are in that interval.": "La hauteur de chaque barre est la fréquence : le nombre d’ados dans cet intervalle.",
+ "It picks {n} other teens from the same survey. The bars change a little, but the shape stays about the same.": "On choisit {n} autres ados dans la même enquête. Les barres changent un peu, mais la forme reste à peu près la même.",
+ "It picks {n} other teens from the same survey.": "On choisit {n} autres ados dans la même enquête.",
+ "The bars change a little, but the shape stays about the same.": "Les barres changent un peu, mais la forme reste à peu près la même.",
+ "Heights of teens aged {n} and {n}": "Tailles d’ados de {n} et {n} ans",
+ "Heights of university students": "Tailles d’étudiants universitaires",
+ "Blood pressure of teens aged {n} and {n}": "Pression artérielle d’ados de {n} et {n} ans",
+ "Systolic blood pressure": "Pression artérielle systolique",
+ "Masses of teens aged {n} and {n}": "Masses d’ados de {n} et {n} ans",
+ "Lengths of major North American rivers": "Longueurs des grandes rivières d’Amérique du Nord",
+ "Length (km)": "Longueur (km)",
+ "Life expectancy in countries of the world, {n}": "Espérance de vie dans les pays du monde, {n}",
+ "Life expectancy (years)": "Espérance de vie (ans)",
+ "Ages of adults aged {n} to {n} in a health survey": "Âges d’adultes de {n} à {n} ans dans une enquête sur la santé",
+ "Numbers drawn in Ontario's Lottario": "Numéros tirés au Lottario de l’Ontario",
+ "Number drawn": "Numéro tiré",
+ "Minutes between Old Faithful eruptions": "Minutes entre les éruptions du geyser Old Faithful",
+ "Lengths of Old Faithful eruptions": "Durées des éruptions du geyser Old Faithful",
+ "Length (s)": "Durée (s)",
+ "~(\d+) (teens|students|rivers|countries|adults|numbers|eruptions) · Data: (.+)": "$1 $2 · Données : $3",
+ "students": "élèves", "teens": "ados",
+ "rivers": "rivières",
+ "countries": "pays",
+ "adults": "adultes",
+ "numbers": "numéros",
+ "eruptions": "éruptions",
+ "NHANES health survey (US CDC), {n}–{n}": "Enquête NHANES sur la santé (CDC des États-Unis), {n}–{n}",
+ "Student survey, University of Adelaide (R: MASS)": "Sondage d’étudiants, Université d’Adélaïde (R : MASS)",
+ "US Geological Survey (R: rivers)": "Commission géologique des États-Unis (R : rivers)",
+ "Gapminder": "Gapminder",
+ "Ontario Lottery (R: DAAG)": "Loterie de l’Ontario (R : DAAG)",
+ "Yellowstone National Park (R: faithful)": "Parc national de Yellowstone (R : faithful)",
+ "Test marks of students who use AI": "Notes de test d’élèves qui utilisent l’IA",
+ "Example data, not real": "Données d’exemple, pas réelles",
+ "Low peak: students who let AI do the work.": "Sommet bas : les élèves qui laissent l’IA faire le travail.",
+ "High peak: students who use AI to learn more.": "Sommet haut : les élèves qui utilisent l’IA pour apprendre davantage.",
+ "Low peak: students who let AI do the work. High peak: students who use AI to learn more.": "Sommet bas : les élèves qui laissent l’IA faire le travail. Sommet haut : les élèves qui utilisent l’IA pour apprendre davantage.",
+ "{n} students · Example data, not real": "{n} élèves · Données d’exemple, pas réelles"
+};
+</script>
+<script>
+/* English / French switch shared by every page (build.py adds it to each built page).
+   The pages are written in English. In French, every visible string that appears in the dictionaries
+   (i18n/common.js for all pages, i18n/<page>.js for one page) is swapped, and switched back for English.
+   The choice is remembered across pages in localStorage ("mv-lang").
+
+   Dictionary entries:
+     "Exact text": "Texte exact"
+     "Slope = {n}": "Pente = {n}"          {n} stands for any number in the live text
+     "{0} over {1} Lab": "Labo {0} sur {1}" an element mixing text and child elements: {0}, {1} are its child
+                                            elements in order; French may reorder them (the elements themselves move)
+     "~Score: (.+)": "Pointage : $1"        a leading ~ makes the key a regular expression
+   Text the page changes later is translated as it appears (a MutationObserver), so readouts stay French. */
+(function () {
+  const KEY = "mv-lang";
+  const dict = Object.assign({}, window.I18N_COMMON || {}, window.I18N_PAGE || {});
+  const res = [];
+  for (const k in dict) if (k[0] === "~") res.push([new RegExp("^" + k.slice(1) + "$"), dict[k]]);
+  const NUM = /(?<![{\w])[−-]?\d+(?:[.,]\d+)?(?![}])/g; // numbers, but not the {0} placeholders
+  const norm = s => s.replace(/\s+/g, " ").trim();
+
+  function tr(s) {
+    const k = norm(s);
+    if (!k || !/[A-Za-z]/.test(k)) return null;
+    if (Object.prototype.hasOwnProperty.call(dict, k)) return dict[k];
+    const nums = k.match(NUM);
+    if (nums) {
+      const t = dict[k.replace(NUM, "{n}")];
+      if (t != null) { let i = 0; return t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
+    }
+    for (const [re, out] of res) {
+      const m = k.match(re);
+      if (m) return out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; });
+    }
+    // Feedback built from several sentences: translate each one.
+    const parts = k.split(/(?<=[.!?])\s+(?=\S)/);
+    if (parts.length > 1) {
+      const t = parts.map(p => tr(p));
+      if (t.every(x => x != null)) return t.join(" ");
+    }
+    return null;
+  }
+  // Keep the spaces around a text node so words do not run together.
+  const wrapSpace = (orig, t) => orig.match(/^\s*/)[0] + t + orig.match(/\s*$/)[0];
+
+  let lang = "en";
+  try { lang = localStorage.getItem(KEY) === "fr" ? "fr" : "en"; } catch (e) {}
+
+  const ATTRS = ["title", "aria-label", "placeholder", "alt"];
+  const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE"]);
+
+  function doText(n) {
+    if (n.__fr !== undefined && n.nodeValue === n.__fr) return; // already ours
+    n.__en = n.nodeValue;
+    const t = tr(n.__en);
+    if (t == null) { n.__fr = undefined; return; }
+    n.__fr = wrapSpace(n.__en, t);
+    n.nodeValue = n.__fr;
+  }
+  function undoText(n) {
+    if (n.__fr !== undefined && n.nodeValue === n.__fr) n.nodeValue = n.__en;
+    n.__fr = undefined;
+  }
+
+  // An element mixing words and child elements ("<b>A</b> is on the line") is matched as one template.
+  function templateOf(el) {
+    let hasText = false, hasEl = false, i = 0, s = "";
+    for (const c of el.childNodes) {
+      if (c.nodeType === 3) { s += c.nodeValue; if (/[A-Za-z]/.test(c.nodeValue)) hasText = true; }
+      else if (c.nodeType === 1) { s += "{" + i++ + "}"; hasEl = true; }
+    }
+    return hasText && hasEl ? norm(s) : null;
+  }
+  function doTemplate(el) {
+    if (el.__frNodes && el.__frNodes.length === el.childNodes.length && el.__frNodes.every((c, i) => c === el.childNodes[i])) return true;
+    el.__frNodes = null;
+    const key = templateOf(el);
+    if (!key) return false;
+    let fr = dict[key];
+    if (fr == null) {
+      const nums = key.match(NUM), t = nums && dict[key.replace(NUM, "{n}")];
+      if (t != null) { let i = 0; fr = t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
+      else {
+        for (const [re, out] of res) { const m = key.match(re); if (m) { fr = out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; }); break; } }
+        if (fr == null) return false;
+      }
+    }
+    const orig = [...el.childNodes];
+    const kids = orig.filter(c => c.nodeType === 1);
+    const out = [];
+    fr.split(/(\{\d+\})/).forEach(part => {
+      const m = part.match(/^\{(\d+)\}$/);
+      if (m) { if (kids[+m[1]]) out.push(kids[+m[1]]); }
+      else if (part) out.push(document.createTextNode(part));
+    });
+    const first = orig.find(c => c.nodeType === 3), last = [...orig].reverse().find(c => c.nodeType === 3);
+    if (out[0] && out[0].nodeType === 3 && first) out[0].nodeValue = first.nodeValue.match(/^\s*/)[0] + out[0].nodeValue.replace(/^\s+/, "");
+    const e = out[out.length - 1];
+    if (e && e.nodeType === 3 && last) e.nodeValue = e.nodeValue.replace(/\s+$/, "") + last.nodeValue.match(/\s*$/)[0];
+    el.__enNodes = orig;
+    el.replaceChildren(...out);
+    el.__frNodes = [...el.childNodes];
+    kids.forEach(walk);
+    return true;
+  }
+  function undoTemplate(el) {
+    if (!el.__enNodes) return;
+    if (el.__frNodes && el.__frNodes.length === el.childNodes.length && el.__frNodes.every((c, i) => c === el.childNodes[i])) el.replaceChildren(...el.__enNodes);
+    el.__enNodes = el.__frNodes = null;
+  }
+
+  function doAttrs(el) {
+    for (const a of ATTRS) {
+      if (!el.hasAttribute(a)) continue;
+      const v = el.getAttribute(a);
+      const mine = el.__frAttr && el.__frAttr[a];
+      if (mine !== undefined && v === mine) continue;
+      const t = tr(v);
+      if (t == null) continue;
+      (el.__enAttr ||= {})[a] = v;
+      (el.__frAttr ||= {})[a] = t;
+      el.setAttribute(a, t);
+    }
+    if (el.tagName === "INPUT" && (el.type === "button" || el.type === "submit") && el.value) {
+      const t = tr(el.value);
+      if (t != null && el.value !== t) { el.__enVal = el.value; el.value = t; }
+    }
+  }
+  function undoAttrs(el) {
+    if (el.__frAttr) for (const a in el.__frAttr) if (el.getAttribute(a) === el.__frAttr[a]) el.setAttribute(a, el.__enAttr[a]);
+    el.__frAttr = el.__enAttr = null;
+    if (el.__enVal !== undefined) { el.value = el.__enVal; el.__enVal = undefined; }
+  }
+
+  function walk(node) {
+    if (node.nodeType === 3) { doText(node); return; }
+    if (node.nodeType !== 1 || node.id === "lang-switch") return;
+    if (SKIP.has(node.tagName)) { if (node.tagName === "TEXTAREA") doAttrs(node); return; } // a text box's label, never what is typed
+    doAttrs(node);
+    if (doTemplate(node)) return;
+    for (const c of [...node.childNodes]) walk(c);
+  }
+  function unwalk(node) {
+    if (node.nodeType === 3) { undoText(node); return; }
+    if (node.nodeType !== 1) return;
+    undoAttrs(node);
+    if (SKIP.has(node.tagName)) return;
+    undoTemplate(node);
+    for (const c of [...node.childNodes]) unwalk(c);
+  }
+
+  // Watch for text the page writes later (readouts, feedback, new rows) while French is on.
+  let busy = false;
+  const mo = new MutationObserver(recs => {
+    if (busy || lang !== "fr") return;
+    busy = true;
+    const seen = new Set();
+    for (const r of recs) {
+      const t = r.type === "characterData" ? r.target : r.type === "attributes" ? r.target : r.target;
+      if (r.type === "childList") { seen.add(r.target); r.addedNodes.forEach(n => seen.add(n)); }
+      else seen.add(t.nodeType === 3 && t.parentNode && t.parentNode.__enNodes ? t.parentNode : t);
+    }
+    seen.forEach(n => { if (n.isConnected) walk(n); });
+    mo.takeRecords();
+    busy = false;
+  });
+  const watch = () => mo.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+
+  // Canvas drawings: translate words passed to fillText / strokeText.
+  const C2D = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (C2D) ["fillText", "strokeText", "measureText"].forEach(fn => {
+    const orig = C2D[fn];
+    C2D[fn] = function (s, ...rest) { if (lang === "fr" && typeof s === "string") { const t = tr(s); if (t != null) s = t; } return orig.call(this, s, ...rest); };
+  });
+
+  let titleEn = document.title;
+  function apply() {
+    busy = true;
+    document.documentElement.lang = lang;
+    if (lang === "fr") { titleEn = document.title; const t = tr(titleEn); if (t != null) document.title = t; walk(document.body); }
+    else { unwalk(document.body); document.title = titleEn; }
+    mo.takeRecords();
+    busy = false;
+    sw.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    window.dispatchEvent(new CustomEvent("langchange", { detail: lang }));
+  }
+
+  // The switch: a small pill at the top centre of the page, in its own strip above the content.
+  const st = document.createElement("style");
+  st.textContent =
+    // Room is kept above each page so the switch never sits on a title; fit-the-window pages shrink by the same amount.
+    "body{padding-top:40px}@media (min-width:861px) and (min-height:520px){html body .wrap{height:calc(100vh - 40px);height:calc(100dvh - 40px)}}" +
+    "#lang-switch{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;gap:2px;padding:3px;" +
+    "background:var(--sheet,#fff);border:2px solid var(--grid-major,#b9c9d8);border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.12)}" +
+    "#lang-switch button{font:700 .85rem var(--font-body,system-ui,sans-serif);letter-spacing:.04em;border:0;border-radius:999px;" +
+    "padding:3px 12px;min-height:26px;background:transparent;color:var(--muted,#5b6b7a);cursor:pointer}" +
+    "#lang-switch button[aria-pressed=true]{background:var(--pt,#2f5fd0);color:var(--sheet,#fff)}" +
+    "#lang-switch button:focus-visible{outline:3px solid var(--pt,#2f5fd0);outline-offset:2px}" +
+    "@media print{#lang-switch{display:none}}";
+  document.head.appendChild(st);
+  const sw = document.createElement("div");
+  sw.id = "lang-switch";
+  sw.setAttribute("role", "group");
+  sw.setAttribute("aria-label", "Language / Langue");
+  sw.innerHTML = '<button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="fr" lang="fr" title="Français">FR</button>';
+  sw.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.lang === lang) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem(KEY, lang); } catch (err) {}
+    apply();
+  });
+  document.body.appendChild(sw);
+
+  window.I18N = { tr: s => (lang === "fr" ? tr(s) ?? s : s), get lang() { return lang; } };
+  watch();
+  if (lang === "fr") apply();
+  else sw.querySelector('[data-lang="en"]').setAttribute("aria-pressed", "true"), sw.querySelector('[data-lang="fr"]').setAttribute("aria-pressed", "false");
+  // Another tab switched language: follow it.
+  window.addEventListener("storage", e => { if (e.key === KEY && (e.newValue === "fr" ? "fr" : "en") !== lang) { lang = e.newValue === "fr" ? "fr" : "en"; apply(); } });
+})();
+</script>
+</body>
+</html>
