@@ -239,13 +239,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .cell { stroke: #1b2733; stroke-width: 1.5; filter: url(#wb-sunk); }
 .thin { stroke: #1b2733; stroke-opacity: 0.28; stroke-width: 1; pointer-events: none; }
 .outline { fill: none; stroke: #1b2733; stroke-width: 3; pointer-events: none; }
-.split { stroke: var(--warn); stroke-width: 4; stroke-dasharray: 12 8; }
 /* Frame lines (Shawn 2026-10-20): the factors along the edges stay apart from the area inside. */
-.frame { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; pointer-events: none; }
+.frame { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; pointer-events: none; }
 .part { font-family: var(--font-num); font-weight: 700; font-size: 30px; fill: var(--pt); text-anchor: middle; dominant-baseline: central; }
-.brace { stroke: var(--pt); stroke-width: 3; fill: none; }
-.prod-bg { fill: var(--sheet); fill-opacity: 0.94; stroke: var(--ink); stroke-width: 2; }
-.prod { font-family: var(--font-num); font-weight: 700; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
 .how { margin: 0 0 12px; text-align: center; font-size: 1.35rem; font-weight: 700; color: var(--muted); }
 .factors { display: flex; align-items: center; justify-content: center; gap: 12px; font-family: var(--font-num); font-weight: 700; font-size: 2.3rem; }
 .factors input { flex: 1 1 0; min-width: 0; max-width: 5.6em; font: inherit; text-align: center; color: var(--pt); background: var(--sheet); border: 3px solid var(--grid-major); border-radius: 10px; padding: 4px 6px; }
@@ -453,7 +449,7 @@ const Workbench = (() => {
   };
   const S = 36, G = 6;          // one unit and the gap between loose tiles
   const XP = 158;               // length of x: deliberately not a whole number of units
-  const LM = 112, TM = 76, PAD = 16;
+  const LM = 16 + 84 + S + 16, TM = 16 + 50 + S + 16, PAD = 16;   // room for the edge tiles and their labels
   const MAXX = 5, MAXN = 20;    // largest x coefficient and number, either sign
   // Shawn's rule: every positive tile is green and every negative tile is red (same in dark mode).
   const GREEN = [92, 191, 122], RED = [239, 107, 107];
@@ -563,7 +559,9 @@ const Workbench = (() => {
     regions = [];
     const tile = (x, y, w, h, neg, kind) => {
       // Thick glossy plastic tiles from the shared workbench kit; negatives are red with stripes.
-      Workbench.tile(el("g", { transform: `translate(${x + G / 2},${y + G / 2})` }, tiles), { w: w - G, h: h - G, neg });
+      // Labelled like the Distributive Property tool: x, −x, x², −x².
+      const label = (neg ? MINUS : "") + (kind === "x2" ? "x²" : "x");
+      Workbench.tile(el("g", { transform: `translate(${x + G / 2},${y + G / 2})` }, tiles), { w: w - G, h: h - G, neg, label, fs: Math.min(34, (Math.min(w, h) - G) * 0.62, (Math.max(w, h) - G) * 0.36) });
       tileCount[(neg ? "n" : "") + kind]++;
     };
     pb.forEach((q, qi) => pa.forEach((p, pi) => {
@@ -591,37 +589,39 @@ const Workbench = (() => {
       for (let c = 1; c < R.A; c++) el("line", { class: "thin", x1: R.ox + c * S, y1: R.oy, x2: R.ox + c * S, y2: R.oy + R.B * S }, thin);
       for (let r = 1; r < R.B; r++) el("line", { class: "thin", x1: R.ox, y1: R.oy + r * S, x2: R.ox + R.A * S, y2: R.oy + r * S }, thin);
     });
+    // Negative ones carry the same dark stripes as every other negative piece.
+    regions.forEach(R => { if (R.neg) el("rect", { x: R.ox, y: R.oy, width: R.A * S, height: R.B * S, fill: "url(#wb-stripe)", "pointer-events": "none" }, thin); });
     outlines = el("g", {}, svg);
     drawOutlines(1);
 
-    // Parts along each side, split lines, and each region's product.
-    const fx = el("g", {}, svg);
+    // The factors as tiles along the edges (like the Distributive Property tool): the width's tiles along the top,
+    // the height's tiles down the left, each part labelled outside them.
+    const fx = el("g", {}, svg), edge = el("g", {}, svg);
+    const eTile = (x, y, w, h, neg, label) =>
+      Workbench.tile(el("g", { transform: `translate(${x + G / 2},${y + G / 2})` }, edge), { w: w - G, h: h - G, neg, label, fs: Math.min(30, (Math.min(w, h) - G) * 0.62, (Math.max(w, h) - G) * 0.36) });
+    const xLab = neg => (neg ? MINUS : "") + "x";
+    pa.forEach(p => {
+      const x = LM + p.pos, y = TM - 14 - S, neg = p.v < 0;
+      for (let i = 0; i < Math.abs(p.v); i++) {
+        if (p.x) eTile(x + i * XP, y, XP, S, neg, xLab(neg)); else eTile(x + i * S, y, S, S, neg, "");
+      }
+    });
+    // One label per typed term (12 is one label even though its tiles split into 10 and 2).
+    const termLabels = (parts, terms, at) => terms.forEach((t, ti) => {
+      const ps = parts.filter(p => p.term === ti);
+      if (ps.length) at(ps[0].pos, ps[ps.length - 1].pos + ps[ps.length - 1].len, term(t.v, t.x ? 1 : 0));
+    });
+    termLabels(pa, P, (a, b, txt) => { el("text", { class: "part", x: LM + (a + b) / 2, y: TM - 14 - S - 26 }, fx).textContent = txt; });
+    termLabels(pb, Q, (a, b, txt) => { el("text", { class: "part", x: (LM - 14 - S) / 2 + 2, y: TM + (a + b) / 2 }, fx).textContent = txt; });
+    pb.forEach(q => {
+      const x = LM - 14 - S, y = TM + q.pos, neg = q.v < 0;
+      for (let i = 0; i < Math.abs(q.v); i++) {
+        if (q.x) eTile(x, y + i * XP, S, XP, neg, xLab(neg)); else eTile(x, y + i * S, S, S, neg, "");
+      }
+    });
     // Two frame lines cross at the top-left corner: the width above, the height to the left, the area inside.
-    el("line", { class: "frame", x1: 8, y1: TM - 7, x2: LM + RW, y2: TM - 7 }, fx);
-    el("line", { class: "frame", x1: LM - 7, y1: 8, x2: LM - 7, y2: TM + RH }, fx);
-    pa.forEach((p, i) => {
-      const x = LM + p.pos;
-      el("path", { class: "brace", d: `M${x + 3},${TM - 14} v-12 H${x + p.len - 3} v12` }, fx);
-      el("text", { class: "part", x: x + p.len / 2, y: TM - 48 }, fx).textContent = term(p.v, p.x ? 1 : 0);
-      const n = pa[i + 1];
-      if (n) { const xb = (x + p.len + LM + n.pos) / 2; el("line", { class: "split", x1: xb, y1: TM - 7, x2: xb, y2: TM + RH + 8 }, fx); }
-    });
-    pb.forEach((q, i) => {
-      const y = TM + q.pos;
-      el("path", { class: "brace", d: `M${LM - 14},${y + 3} h-12 V${y + q.len - 3} h12` }, fx);
-      el("text", { class: "part", x: LM - 62, y: y + q.len / 2 }, fx).textContent = term(q.v, q.x ? 1 : 0);
-      const n = pb[i + 1];
-      if (n) { const yb = (y + q.len + TM + n.pos) / 2; el("line", { class: "split", x1: LM - 7, y1: yb, x2: LM + RW + 8, y2: yb }, fx); }
-    });
-    pb.forEach(q => pa.forEach(p => {
-      const x0 = LM + p.pos, y0 = TM + q.pos, w = p.len, h = q.len;
-      const txt = term(p.v * q.v, (p.x ? 1 : 0) + (q.x ? 1 : 0));
-      // Labels may spill past a one-unit-wide region so they stay readable.
-      const fs = Math.min(34, (Math.max(w, 70) - 4) / (txt.length * 0.62 + 0.4), (Math.max(h, 40) - 4) / 1.25);
-      const bw = txt.length * fs * 0.62 + fs * 0.4, bh = fs * 1.25;
-      el("rect", { class: "prod-bg", x: x0 + w / 2 - bw / 2, y: y0 + h / 2 - bh / 2, width: bw, height: bh, rx: 6 }, fx);
-      setTerm(el("text", { class: "prod", x: x0 + w / 2, y: y0 + h / 2 + 1, "font-size": fs }, fx), txt);
-    }));
+    el("line", { class: "frame", x1: 8, y1: TM - 7, x2: LM + RW + 6, y2: TM - 7 }, fx);
+    el("line", { class: "frame", x1: LM - 7, y1: 8, x2: LM - 7, y2: TM + RH + 6 }, fx);
     countBlocks();
     snapLabel();
   }
