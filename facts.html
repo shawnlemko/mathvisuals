@@ -146,94 +146,303 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
 </style>
 <style>
-:root { --bad: #c8323c; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bad: #ff6b74; } }
-:root[data-theme="dark"] { --bad: #ff6b74; }
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
+:root { --bad: #c8323c; --gold: #f2b705; }
+/* Math Fact Practice, 2026-12-13 (Shawn: build all five research ideas; the move from figuring a fact out to
+   just knowing it is the top priority). Every fact climbs three steps, shown on the fact chart:
+   blue = figuring it out, gold = quick once, green = just know it (quick on two different days). */
 
-/* Choice buttons: every option looks like a big button; the chosen one is filled blue with a check mark. */
-.pick { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; min-height: 58px; padding: 0.35em 0.9em; background: var(--sheet); color: var(--ink); border: 3px solid var(--grid-major); border-radius: 14px; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.2rem, 2.8vh, 1.7rem); line-height: 1.15; }
-.pick:hover { border-color: var(--pt); background: var(--sheet); }
-.pick[aria-pressed="true"] { background: var(--pt); border-color: var(--pt); color: var(--sheet); box-shadow: 0 3px 0 color-mix(in srgb, var(--pt) 55%, var(--ink)); }
+/* Choice buttons: big press-down buttons; the chosen one is filled blue with a check mark. */
+.pick { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; min-height: 56px; padding: 0.3em 0.9em; background: #fffaf0; color: var(--ink); border: 3px solid #c9b48f; border-radius: 14px; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.1rem, 2.6vh, 1.45rem); box-shadow: 0 4px 0 #c9b48f; cursor: pointer; transition: transform 0.08s, box-shadow 0.08s; }
+.pick:hover { border-color: var(--pt); }
+.pick:active { transform: translateY(3px); box-shadow: 0 1px 0 #c9b48f; }
+.pick[aria-pressed="true"] { background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border-color: #1d3f94; color: #fff; box-shadow: 0 4px 0 #1d3f94; }
 .pick[aria-pressed="true"]::before { content: "✓"; }
-.pick .sym { font-family: var(--font-body); font-size: 1.25em; word-spacing: -0.1em; }
+.pick .sym { font-family: var(--font-body); font-size: 1.2em; word-spacing: -0.1em; }
 .group { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 
-.stage { display: grid; background: var(--sheet); border: 1px solid var(--grid-major); border-radius: 12px; padding: clamp(14px, 2.5vh, 28px) clamp(14px, 2vw, 32px); }
-.stage > section { min-width: 0; }
+.stage { display: grid; padding: clamp(12px, 2.2vh, 24px) clamp(14px, 2vw, 30px); }
+.stage > section { min-width: 0; min-height: 0; }
 
-/* Setup: kind of facts across the top; numbers, count and Start on the left; the strategy list down the right. */
-.setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto minmax(0, 1fr); gap: clamp(12px, 2.5vh, 28px) clamp(16px, 3vw, 48px); }
+/* Header extras: today's quick answers ring and the My facts button. */
+.hright { display: flex; align-items: center; gap: 14px; }
+.today { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; color: var(--muted); }
+.today svg { width: 46px; height: 46px; transform: rotate(-90deg); }
+.today .bg { fill: none; stroke: #e7dcc6; stroke-width: 6; }
+.today .fg { fill: none; stroke: var(--gold); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.6s cubic-bezier(.3,.7,.3,1), stroke 0.3s; }
+.today.met .fg { stroke: #1f7a5a; }
+.today b { font-family: var(--font-num); color: var(--ink); font-size: 1.25rem; }
+.hright .wb-btn { font-size: 1.1rem; padding: 10px 16px; }
+
+/* Setup */
+.setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto minmax(0, 1fr); gap: clamp(10px, 2.2vh, 26px) clamp(16px, 3vw, 48px); }
 @media (max-width: 860px) { .setup { grid-template-columns: 1fr; } }
-.top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px 40px; justify-content: center; padding-bottom: clamp(10px, 2vh, 22px); border-bottom: 2px dashed var(--grid); }
-.left { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: clamp(14px, 4vh, 40px); text-align: center; min-height: 0; }
+.top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px 40px; justify-content: center; padding-bottom: clamp(8px, 1.8vh, 20px); border-bottom: 2px dashed #d9c9a8; }
+.left { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: clamp(12px, 3.6vh, 36px); text-align: center; min-height: 0; }
 .right { display: flex; flex-direction: column; min-height: 0; }
-.setup h2 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.25rem, 2.8vh, 1.6rem); margin: 0 0 10px; }
+.setup h2 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.2rem, 2.7vh, 1.55rem); margin: 0 0 10px; }
 .list { display: grid; gap: clamp(5px, 1vh, 10px); grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); min-height: 0; }
-.item { display: grid; grid-template-columns: 1.7em minmax(0, 1fr) auto; align-items: center; gap: 0.6em; text-align: left; padding: 0.15em 0.7em; min-height: clamp(44px, 6.6vh, 64px); background: var(--sheet); color: var(--ink); border: 3px solid var(--grid-major); border-radius: 12px; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.1rem, 2.6vh, 1.55rem); line-height: 1.1; }
-.item:hover { border-color: var(--pt); background: var(--sheet); }
-.item .n { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--chip); font-family: var(--font-num); font-size: 0.8em; }
+.item { display: grid; grid-template-columns: 1.7em minmax(0, 1fr) auto; align-items: center; gap: 0.6em; text-align: left; padding: 0.15em 0.7em; min-height: clamp(42px, 6.2vh, 62px); background: #fffaf0; color: var(--ink); border: 3px solid #c9b48f; border-radius: 12px; font-family: var(--font-display); font-weight: 800; font-size: clamp(1rem, 2.4vh, 1.3rem); box-shadow: 0 3px 0 #c9b48f; cursor: pointer; }
+.item:hover { border-color: var(--pt); }
+.item .n { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: #efe3cc; font-family: var(--font-num); font-size: 0.8em; }
 .item .ex { word-spacing: -0.3em; font-family: var(--font-num); font-weight: 700; color: var(--muted); font-size: 0.9em; white-space: nowrap; }
-.item[aria-pressed="true"] { background: var(--pt); border-color: var(--pt); color: var(--sheet); }
-.item[aria-pressed="true"] .n { background: var(--sheet); color: var(--pt); }
+.item[aria-pressed="true"] { background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border-color: #1d3f94; color: #fff; box-shadow: 0 3px 0 #1d3f94; }
+.item[aria-pressed="true"] .n { background: #fff; color: var(--pt); }
 .item[aria-pressed="true"] .n::before { content: "✓"; font-family: var(--font-display); }
 .item[aria-pressed="true"] .n span { display: none; }
-.item[aria-pressed="true"] .ex { color: var(--sheet); }
-.go { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.8rem, 4.5vh, 2.6rem); padding: 0.4em 1.6em; border-radius: 16px; background: var(--green); border: 3px solid var(--green); color: var(--sheet); box-shadow: 0 4px 0 color-mix(in srgb, var(--green) 55%, var(--ink)); }
-.go:hover { background: var(--sheet); color: var(--green); border-color: var(--green); }
+.item[aria-pressed="true"] .ex { color: #fff; }
+.go-big { font-size: clamp(1.7rem, 4.4vh, 2.5rem) !important; padding: 0.35em 1.5em !important; }
 
 /* Practice */
 .play { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(16px, 2.5vw, 40px); align-items: stretch; }
 @media (max-width: 860px) { .play { grid-template-columns: 1fr; } }
-.qcard { display: flex; flex-direction: column; min-height: 0; }
-.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-.prog { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; margin-right: auto; }
-.prog b { font-family: var(--font-num); }
-.topbar button { font-family: var(--font-display); font-size: 1.2rem; padding: 10px 20px; border: 3px solid var(--grid-major); border-radius: 12px; background: var(--sheet); }
-.timer { font-family: var(--font-num); font-weight: 700; font-size: 1.8rem; color: var(--pt); min-width: 4ch; }
-.qbox { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; min-height: 0; }
-.q { word-spacing: -0.3em; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 0.3em; font-family: var(--font-num); font-weight: 700; font-size: clamp(3.4rem, min(16vh, 9vw), 10rem); line-height: 1.1; white-space: nowrap; }
-.ans { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2ch; padding: 0 0.15em; border: 6px solid var(--grid-major); border-radius: 0.18em; color: var(--pt); background: var(--paper); }
-.ans:empty::before { content: "?"; color: var(--grid-major); }
+.qcard { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 16px); min-height: 0; }
+.topbar { display: flex; align-items: center; gap: 16px; }
+.pips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pips i { width: var(--pip, 18px); height: var(--pip, 18px); border-radius: 50%; background: #efe3cc; box-shadow: inset 0 1px 2px rgba(60,30,10,.25); transition: background 0.3s, transform 0.3s; }
+.pips i.now { outline: 3px solid var(--pt); outline-offset: 2px; }
+.pips i.fast { background: radial-gradient(circle at 35% 30%, #fff3b8, #f2b705 60%, #c98f00); transform: scale(1.15); }
+.pips i.ok { background: radial-gradient(circle at 35% 30%, #8fe0b5, #1f7a5a 70%); }
+.pips i.miss { background: repeating-linear-gradient(45deg, #e0636b 0 3px, #b3262f 3px 6px); }
+.topbar .wb-btn { font-size: 1.05rem; padding: 8px 16px; }
+
+.card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1.4vh, 14px); padding: clamp(10px, 2vh, 24px) 20px; transition: box-shadow 0.3s; }
+.card.glow { box-shadow: 0 0 0 5px var(--gold), 0 0 34px 6px rgba(242, 183, 5, 0.55); }
+.q { word-spacing: -0.3em; display: flex; align-items: center; justify-content: center; gap: 0 0.3em; font-family: var(--font-num); font-weight: 700; font-size: clamp(3.4rem, min(15vh, 9vw), 9.5rem); line-height: 1.1; white-space: nowrap; transition: font-size 0.35s cubic-bezier(.3,.7,.3,1); }
+.play.teach .q { font-size: clamp(2.2rem, min(8vh, 6vw), 4.6rem); }
+.ans { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2ch; padding: 0 0.15em; border: 5px solid #c9b48f; border-radius: 0.18em; color: var(--pt); background: #fff; box-shadow: inset 0 3px 6px rgba(60,30,10,.18); transition: border-color 0.2s, transform 0.2s; }
+.ans:empty::before { content: "?"; color: #c9b48f; }
 .ans.typing { border-color: var(--pt); }
 .ans.right { border-color: var(--green); color: var(--green); }
+.ans.fast { border-color: var(--gold); color: #8a6200; transform: scale(1.08); }
 .ans.wrong { border-color: var(--bad); color: var(--bad); text-decoration: line-through; text-decoration-thickness: 0.08em; }
-.fb { min-height: 1.3em; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.6rem, 6vh, 3.4rem); text-align: center; }
+.ans.copy { border-color: var(--orange); animation: nudge 1.4s ease-in-out infinite; }
+@keyframes nudge { 50% { box-shadow: inset 0 3px 6px rgba(60,30,10,.18), 0 0 0 6px rgba(194, 87, 26, 0.25); } }
+/* The gold bar drains while a question waits. Answer before it empties and you just knew it. Slow answers still count. */
+.quick { width: min(70%, 520px); height: 12px; border-radius: 6px; background: #efe3cc; box-shadow: inset 0 1px 3px rgba(60,30,10,.3); overflow: hidden; }
+.quick i { display: block; height: 100%; width: 100%; border-radius: 6px; background: linear-gradient(180deg, #ffe27a, #f2b705); }
+.play.teach .quick { visibility: hidden; }
+.fb { min-height: 1.25em; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 5vh, 3rem); text-align: center; }
 .fb.right { color: var(--green); }
+.fb.fast { color: #b07d00; animation: pop 0.45s cubic-bezier(.34,1.56,.64,1); }
 .fb.wrong { color: var(--ink); }
-.fb.wrong b { color: var(--green); font-family: var(--font-num); }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } }
+.play.teach .fb { display: none; }
 
-.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(6px, 1.2vh, 12px); align-self: center; width: clamp(240px, 26vw, 400px); }
-.pad button { font-family: var(--font-num); font-size: clamp(1.6rem, 5vh, 2.8rem); padding: 0; height: clamp(54px, 12vh, 104px); border-radius: 12px; background: var(--paper); }
-.pad button:hover { background: var(--chip); }
-.pad .ok { background: var(--green); border-color: var(--green); color: var(--sheet); font-family: var(--font-display); font-size: clamp(1.1rem, 3vh, 1.7rem); }
-.pad .ok:hover { background: var(--sheet); color: var(--green); }
-/* Tablets held upright: the keypad sits centred under the question, wide enough for small fingers. */
-@media (max-width: 860px) { .pad { justify-self: center; width: min(100%, 440px); } .pad button { height: clamp(54px, 9vh, 96px); } }
-.pad button { touch-action: manipulation; }
+/* The strategy picture: shown on a miss, on Show me, and the first time a new fact appears in Learn these 3. */
+.wb .wb-board .pic { display: none; width: 100%; flex: 1 1 auto; min-height: 0; background: none; }
+.wb .wb-board .play.teach .pic { display: block; }
+.cap { display: none; font-family: var(--font-num); font-weight: 700; text-align: center; font-size: clamp(1.4rem, min(5vh, 3.4vw), 2.6rem); line-height: 1.3; word-spacing: -0.25em; }
+.play.teach .cap { display: block; }
+.cap .muted { color: var(--muted); }
+.cap span { opacity: 0; transition: opacity 0.4s; }
+.cap span.on { opacity: 1; }
+.mlist { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15em 0.55em; color: #b3a183; font-weight: 500; }
+.mlist span { transition: color 0.3s, transform 0.3s; }
+.mlist span.lit { color: #c2571a; font-weight: 700; }
+.mlist span.hit { color: #fff; background: var(--green); font-weight: 800; border-radius: 0.2em; padding: 0 0.25em; transform: scale(1.18); }
+.cap .b { color: #2f5fd0; } .cap .o { color: #c2571a; } .cap .g { color: var(--green); }
+.pic .dot { transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: 0; transition: transform 0.38s cubic-bezier(.34,1.56,.64,1), opacity 0.2s; }
+.pic .dot.on { transform: scale(1); opacity: 1; }
+.pic .dot.gone { transform: scale(0.72); opacity: 0.28; }
+.pic .fade { opacity: 0; transition: opacity 0.4s; }
+.pic .fade.on { opacity: 1; }
+.pic .frame.full rect.fr { stroke: #1f7a5a; stroke-width: 7; }
+.pic .lbl { font-family: var(--font-num); font-weight: 700; }
+
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(6px, 1.1vh, 12px); align-self: center; width: clamp(240px, 25vw, 380px); }
+.pad button { font-family: var(--font-num); font-weight: 700; font-size: clamp(1.6rem, 4.8vh, 2.7rem); padding: 0; height: clamp(50px, 10.5vh, 96px); border-radius: 14px; border: 0; color: #23170c; cursor: pointer; touch-action: manipulation;
+  background: linear-gradient(180deg, #fffdf7, #efe3cc); box-shadow: 0 5px 0 #c9b48f, 0 7px 10px rgba(40,20,5,.18), inset 0 2px 0 #fff; transition: transform 0.07s, box-shadow 0.07s; }
+.pad button:active, .pad button.press { transform: translateY(4px); box-shadow: 0 1px 0 #c9b48f, inset 0 2px 0 #fff; }
+.pad .ok { color: #fff; font-family: var(--font-display); font-size: clamp(1.1rem, 3vh, 1.6rem); background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 10px rgba(40,20,5,.18); }
+.pad .ok:active { box-shadow: 0 1px 0 #125240; }
+.pad .help { grid-column: 1 / -1; height: clamp(44px, 7.5vh, 70px); color: #fff; font-family: var(--font-display); font-size: clamp(1.1rem, 2.8vh, 1.5rem); background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 10px rgba(40,20,5,.18); }
+.pad .help:active { box-shadow: 0 1px 0 #8a3a0d; }
+.pad button:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 860px) { .pad { justify-self: center; width: min(100%, 440px); } .pad button { height: clamp(48px, 8vh, 90px); } }
 
 /* Results */
-.done { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 2.4vh, 26px); text-align: center; }
-.cheer { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.2rem, 8vh, 4.4rem); color: var(--green); }
-.score { display: flex; align-items: baseline; justify-content: center; gap: 0.2em; font-family: var(--font-num); font-weight: 700; font-size: clamp(3rem, 14vh, 8rem); line-height: 1; }
-.score b { color: var(--green); }
-.score small { font-family: var(--font-display); font-size: 0.4em; color: var(--muted); }
-.rate { display: flex; align-items: baseline; justify-content: center; gap: 0.3em; font-family: var(--font-num); font-weight: 700; font-size: clamp(1.6rem, 6vh, 3.4rem); color: var(--pt); }
-.rate small { font-family: var(--font-display); font-size: 0.6em; color: var(--muted); }
-.miss { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; max-width: 60rem; }
-.miss h2 { width: 100%; margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
-.miss span { font-family: var(--font-num); font-weight: 700; font-size: 1.4rem; background: var(--chip); border-radius: 8px; padding: 4px 12px; }
+.done { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(16px, 3vw, 44px); align-items: center; }
+@media (max-width: 860px) { .done { grid-template-columns: 1fr; } }
+.res { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2.2vh, 24px); text-align: center; }
+.cheer { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 7vh, 4rem); color: var(--green); }
+.tally { display: flex; gap: clamp(16px, 3vw, 40px); justify-content: center; }
+.tally div { display: flex; flex-direction: column; align-items: center; font-family: var(--font-display); font-weight: 800; color: var(--muted); font-size: clamp(1rem, 2.4vh, 1.3rem); }
+.tally b { font-family: var(--font-num); font-size: clamp(2.6rem, 10vh, 5.6rem); line-height: 1; color: var(--ink); }
+.tally .k b { color: #b07d00; }
+.tally .r b { color: var(--green); }
+.tally small { font-family: var(--font-num); font-size: 0.5em; color: var(--muted); }
+.miss { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; max-width: 34rem; }
+.miss h2 { width: 100%; margin: 0; font-family: var(--font-display); font-size: 1.2rem; }
+.miss span { font-family: var(--font-num); font-weight: 700; font-size: 1.3rem; background: #efe3cc; border-radius: 8px; padding: 3px 11px; word-spacing: -0.25em; }
 .btns { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
-.btns button { font-family: var(--font-display); font-size: 1.3rem; padding: 12px 24px; border-radius: 12px; }
-.btns .go { align-self: auto; font-size: 1.5rem; padding: 12px 32px; }
+
+/* The fact chart: one tile per fact, climbing blue, gold, green. Turnarounds (3 × 7, 7 × 3) share a colour. */
+.chartbox { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 0; }
+.chart { display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); gap: 3px; width: min(100%, calc(100dvh - 330px), 640px); aspect-ratio: 1; }
+.chart > div { display: grid; place-items: center; border-radius: 5px; font-family: var(--font-num); font-weight: 700; font-size: clamp(0.55rem, calc(28vh / var(--n)), 1.15rem); color: #a8957a; background: #fffaf0; box-shadow: inset 0 0 0 1px #e7dcc6; min-width: 0; min-height: 0; }
+.chart > .h { background: none; box-shadow: none; color: var(--ink); font-size: clamp(0.6rem, calc(30vh / var(--n)), 1.2rem); }
+.chart > .out { opacity: 0.32; }
+.chart > .s1 { background: #d6e4ff; box-shadow: inset 0 0 0 2px #4d7ce6; color: #1d3f94; }
+.chart > .s2 { background: linear-gradient(180deg, #ffe27a, #f2b705); box-shadow: inset 0 -2px 0 #c98f00; color: #4a3500; }
+.chart > .s3 { background: linear-gradient(180deg, #4fc489, #1f7a5a); box-shadow: inset 0 -2px 0 #125240; color: #fff; }
+.chart > .up { animation: up 0.6s cubic-bezier(.34,1.56,.64,1) both; animation-delay: var(--d, 0s); }
+@keyframes up { 0% { transform: scale(1); } 45% { transform: scale(1.55); z-index: 2; } 100% { transform: scale(1); } }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-family: var(--font-display); font-weight: 800; font-size: clamp(0.95rem, 2.2vh, 1.15rem); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 20px; height: 20px; border-radius: 5px; }
+.legend .arrow { color: var(--muted); }
+.knowcount { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.1rem, 2.8vh, 1.5rem); }
+.knowcount b { font-family: var(--font-num); color: var(--green); }
+
+.mine { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.6vh, 16px); min-height: 0; }
+.mine .row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+.mine .wb-btn.small { font-size: 1rem; padding: 8px 14px; }
+
+/* Garbage (Shawn 2026-12-13): the classic card game played with facts. Each player has a row of spots labelled
+   with answers, each holding a face-down card. Draw a fact card and put it on its answer; the card that was there
+   flips up and is your next card. A card with no open spot is garbage and the turn passes. Fill every spot to win. */
+.garbage { position: relative; min-height: 0; }
+.gtable { position: absolute; inset: 0; }
+.gtop { position: absolute; z-index: 30; top: 0; right: 0; display: flex; gap: 10px; align-items: center; }
+.gtop .pick { min-height: 44px; font-size: 1.05rem; }
+.gband { position: absolute; border-radius: 16px; background: rgba(185, 123, 67, 0.12); box-shadow: inset 0 0 0 2px rgba(122, 74, 34, 0.18); transition: box-shadow 0.3s, background 0.3s; }
+.gband.active { background: rgba(242, 183, 5, 0.14); box-shadow: inset 0 0 0 4px #f2b705, 0 0 22px rgba(242, 183, 5, 0.35); }
+.gslot { position: absolute; border-radius: 10px; border: 3px dashed #c9b48f; transition: box-shadow 0.25s; }
+.gslot.hint { box-shadow: 0 0 0 6px #f2b705, 0 0 26px 6px rgba(242, 183, 5, 0.7); }
+.gans { position: absolute; display: grid; place-items: center; font-family: var(--font-num); font-weight: 700; color: var(--ink); line-height: 1; letter-spacing: -0.04em; }
+.gans.done { color: #1f7a5a; }
+.gname { position: absolute; font-family: var(--font-display); font-weight: 800; font-size: clamp(1rem, 2.6vh, 1.4rem); color: var(--muted); white-space: nowrap; }
+.gname b { font-family: var(--font-num); color: var(--ink); }
+.gpile { position: absolute; border-radius: 12px; border: 3px dashed #c9b48f; display: grid; place-items: end center; font-family: var(--font-display); font-weight: 800; color: var(--muted); font-size: clamp(0.9rem, 2.2vh, 1.2rem); padding-bottom: 4px; cursor: pointer; }
+.gpile span { position: absolute; bottom: -1.6em; left: 0; right: 0; text-align: center; }
+.gpile.go { box-shadow: 0 0 0 5px rgba(47, 95, 208, 0.35); animation: nudge2 1.4s ease-in-out infinite; }
+@keyframes nudge2 { 50% { box-shadow: 0 0 0 9px rgba(47, 95, 208, 0.18); } }
+.gcard { position: absolute; z-index: 5; perspective: 900px; transition: left 0.45s cubic-bezier(.3,.7,.3,1), top 0.45s cubic-bezier(.3,.7,.3,1), width 0.45s cubic-bezier(.3,.7,.3,1), height 0.45s cubic-bezier(.3,.7,.3,1); touch-action: none; }
+.gcard.lift { z-index: 20; }
+.gcard.drag { transition: none; z-index: 25; cursor: grabbing; }
+.gcard:not(.hand) { pointer-events: none; }
+.gcard.hand { cursor: grab; }
+.gans { cursor: pointer; }
+.gcard .in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(.3,.7,.3,1); }
+.gcard.down .in { transform: rotateY(180deg); }
+.gcard .face { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 3px 0 rgba(60,30,10,.25), 0 6px 12px rgba(40,20,5,.22); }
+.gcard .front { background: linear-gradient(180deg, #fffdf7, #f3e8d2); border: 2px solid #c9b48f; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-num); font-weight: 700; color: #23170c; line-height: 1.1; word-spacing: -0.25em; white-space: nowrap; }
+.gcard .back { transform: rotateY(180deg); border: 4px solid #fffaf0; background: repeating-linear-gradient(45deg, #2f5fd0 0 6px, #2a54b8 6px 12px); box-shadow: inset 0 0 0 3px #1d3f94, 0 3px 0 rgba(60,30,10,.25), 0 6px 12px rgba(40,20,5,.22); }
+.gcard.placed .front { border-color: #1f7a5a; box-shadow: inset 0 0 0 2px #1f7a5a, 0 3px 0 rgba(60,30,10,.25); }
+.gcard.quick .front { border-color: #f2b705; box-shadow: inset 0 0 0 3px #f2b705, 0 0 18px rgba(242,183,5,.6); }
+.gcard.shake { animation: shake 0.4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-10px) rotate(-3deg); } 40%, 80% { transform: translateX(10px) rotate(3deg); } }
+.gcard .box { display: inline-block; width: 0.8em; height: 0.9em; border: 0.09em solid currentColor; border-radius: 0.12em; vertical-align: -0.1em; }
+.gbar { position: absolute; height: 10px; border-radius: 5px; background: #efe3cc; overflow: hidden; box-shadow: inset 0 1px 3px rgba(60,30,10,.3); }
+.gbar i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(180deg, #ffe27a, #f2b705); }
+.gflash { position: absolute; z-index: 40; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.4rem, 4vh, 2.2rem); color: #b07d00; pointer-events: none; animation: rise 0.9s ease-out forwards; }
+@keyframes rise { from { transform: translateY(0) scale(0.6); opacity: 0; } 25% { transform: translateY(-10px) scale(1.1); opacity: 1; } to { transform: translateY(-46px); opacity: 0; } }
+.gover { position: absolute; z-index: 50; inset: 0; display: grid; place-items: center; background: rgba(255, 250, 240, 0.78); backdrop-filter: blur(2px); }
+.gover > div { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 28px 40px; }
+.gover h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.2rem, 8vh, 4.2rem); color: var(--green); }
+.gover p { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; color: #b07d00; }
+
+@media (prefers-reduced-motion: reduce) { .pic *, .chart > *, .fb, .q, .ans { transition: none !important; animation: none !important; } }
 </style>
 
-<div class="wrap">
+<div class="wrap wb">
   <header>
     <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
     <h1>Math Fact Practice</h1></div>
+    <div class="hright">
+      <div class="today" id="today" title="Quick answers today">
+        <svg viewBox="0 0 46 46" aria-hidden="true"><circle class="bg" cx="23" cy="23" r="19"/><circle class="fg" id="ringFg" cx="23" cy="23" r="19"/></svg>
+        <span>⚡ <b id="todayN">0</b> today</span>
+      </div>
+      <button type="button" class="wb-btn" id="mineBtn">My facts</button>
+    </div>
   </header>
 
-  <div class="stage">
+  <div class="stage wb-board paper">
     <section class="setup" id="setup">
       <div class="top">
         <div class="group" id="fam" role="group" aria-label="Kind of facts"></div>
@@ -242,7 +451,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
       <div class="left">
         <div id="sizeRow"><h2 id="sizeName">Numbers up to</h2><div class="group" id="size" role="group" aria-labelledby="sizeName"></div></div>
         <div><h2 id="countName">How many questions?</h2><div class="group" id="count" role="group" aria-labelledby="countName"></div></div>
-        <button type="button" class="go" id="start">Start ▶</button>
+        <button type="button" class="wb-btn go go-big" id="start">Start ▶</button>
+        <button type="button" class="wb-btn warm" id="gstart">🃏 Play Garbage</button>
       </div>
       <div class="right">
         <h2 id="stratName">Pick a strategy</h2>
@@ -253,13 +463,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     <section class="play" id="play" hidden>
       <div class="qcard">
         <div class="topbar">
-          <span class="prog">Question <b id="qNum">1</b> of <b id="qTot">20</b></span>
-          <span class="timer" id="timer" hidden aria-live="off">0:00</span>
-          <button type="button" id="timerBtn">Show timer</button>
-          <button type="button" id="stop">Stop</button>
+          <div class="pips" id="pips" aria-label="Progress"></div>
+          <button type="button" class="wb-btn dark" id="stop">Stop</button>
         </div>
-        <div class="qbox">
-          <div class="q" aria-live="polite"><span id="qText"></span><span>=</span><span class="ans" id="ans"></span></div>
+        <div class="card wb-card" id="card">
+          <div class="q" id="q" aria-live="polite"></div>
+          <div class="quick" aria-hidden="true"><i id="bar"></i></div>
+          <svg class="pic" id="pic" aria-hidden="true"></svg>
+          <div class="cap" id="cap" aria-live="polite"></div>
           <div class="fb" id="fb"></div>
         </div>
       </div>
@@ -267,38 +478,268 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     </section>
 
     <section class="done" id="done" hidden>
-      <p class="cheer" id="cheer"></p>
-      <div class="score"><b id="right"></b> <small>right</small> / <span id="outOf"></span></div>
-      <div class="rate"><span id="rate"></span> <small id="rateUnit">seconds</small> / 1 <small>question</small></div>
-      <div class="miss" id="miss"></div>
-      <div class="btns">
-        <button type="button" class="go" id="again">Practice again</button>
-        <button type="button" id="change">Change practice</button>
+      <div class="res">
+        <p class="cheer" id="cheer"></p>
+        <div class="tally">
+          <div class="k"><b id="nFast"></b><span>⚡ just knew it</span></div>
+          <div class="r"><b id="nRight"></b><span>✓ right <small id="outOf"></small></span></div>
+        </div>
+        <div class="miss" id="miss"></div>
+        <div class="btns">
+          <button type="button" class="wb-btn warm" id="learn">Learn these 3 ▶</button>
+          <button type="button" class="wb-btn go" id="again">Practice again</button>
+          <button type="button" class="wb-btn" id="change">Change practice</button>
+        </div>
       </div>
+      <div class="chartbox"><div class="chart" id="doneChart"></div><div class="legend" id="doneLegend"></div></div>
+    </section>
+
+    <section class="mine" id="mine" hidden>
+      <div class="row"><div class="group" id="mineOp" role="group" aria-label="Which facts"></div></div>
+      <div class="knowcount" id="mineCount"></div>
+      <div class="chart" id="mineChart"></div>
+      <div class="legend" id="mineLegend"></div>
+      <div class="row">
+        <button type="button" class="wb-btn go" id="mineBack">◀ Back</button>
+        <button type="button" class="wb-btn dark small" id="wipe">Start over</button>
+      </div>
+    </section>
+
+    <section class="garbage" id="garbage" hidden>
+      <div class="gtable" id="gtable"></div>
+      <div class="gtop">
+        <div class="group" id="gwho" role="group" aria-label="Who are you playing"></div>
+        <button type="button" class="wb-btn dark" id="gstop">Stop</button>
+      </div>
+      <div class="gover" id="gover" hidden><div>
+        <h2 id="gwin"></h2>
+        <p id="gfast"></p>
+        <div class="btns"><button type="button" class="wb-btn go" id="gagain">Play again</button><button type="button" class="wb-btn" id="gchange">Change practice</button></div>
+      </div></div>
     </section>
   </div>
 </div>
 
 <script>
+/* Workbench: shared physical pieces for the manipulative tools (Shawn 2026-11-27: "more analog, like a game").
+   One set of pieces so every tool matches: a wooden tray (same wood as the puzzles' game board),
+   a cream paper work mat, and thick glossy plastic algebra tiles and chips.
+   Green positive, red negative with dark stripes (so they still read when printed in black and white).
+
+   Workbench.defs(svg)                       adds the shared gradients, stripes, textures and shadows (once per svg)
+   Workbench.tile(g, {w, h, neg, label, fs}) draws one plastic tile into group g (clears g first); label may end in ²
+   Workbench.chip(g, {cx, cy, r, neg, label, fs}) draws one round counter
+   Workbench.wood(parent, {x, y, w, h, rx}) and Workbench.paper(parent, {...}) draw a tray or a work mat
+   Fixed colours, the same in light and dark mode, like the puzzles. */
+const Workbench = (() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const INK = "#14261b", INK_NEG = "#3a0d0a";
+
+  function defs(svg) {
+    if (svg.querySelector(":scope > defs.wb-defs")) return;
+    const d = el("defs", { class: "wb-defs" });
+    svg.insertBefore(d, svg.firstChild);
+    const grad = (id, stops, x2 = 0, y2 = 1) => {
+      const g = el("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, d);
+      stops.forEach(([o, c, a = 1]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g));
+    };
+    // Plastic: lit from above, a little darker at the bottom edge.
+    grad("wb-pos", [[0, "#6fe09d"], [0.55, "#3fbf74"], [1, "#24924f"]]);
+    grad("wb-neg", [[0, "#ff8f86"], [0.55, "#ec564c"], [1, "#bf2f27"]]);
+    grad("wb-gloss", [[0, "#ffffff", 0.55], [1, "#ffffff", 0]]);
+    grad("wb-shade", [[0, "#000000", 0], [0.6, "#000000", 0], [1, "#000000", 0.18]]);
+    grad("wb-wood", [[0, "#dcab70"], [1, "#b97b43"]]);
+    grad("wb-paper", [[0, "#fffaf0"], [1, "#f6ecd8"]]);
+    grad("wb-brass", [[0, "#f3dc8a"], [0.5, "#d2ab45"], [1, "#9a7b2f"]]);
+    grad("wb-walnut", [[0, "#a86d3a"], [1, "#82512a"]]);
+    // Glass marbles: one shading layer over any colour (light top-left, dark rim).
+    const rg = el("radialGradient", { id: "wb-ball", cx: "38%", cy: "32%", r: "72%" }, d);
+    [[0, "#fff", 0.6], [0.28, "#fff", 0], [0.72, "#000", 0], [1, "#000", 0.42]].forEach(([o, c, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, rg));
+    // Push-pin heads for graph points: glossy blue, lit from the top left.
+    const pin = el("radialGradient", { id: "wb-pin", cx: "35%", cy: "30%", r: "75%" }, d);
+    [[0, "#b9ccff"], [0.35, "#4f7fe8"], [1, "#1a3a8f"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, pin));
+    // Burlap for cloth bags: a woven tan pattern.
+    const bp = el("pattern", { id: "wb-burlap", width: 8, height: 8, patternUnits: "userSpaceOnUse" }, d);
+    el("rect", { width: 8, height: 8, fill: "#d9bd8c" }, bp);
+    el("path", { d: "M0 2H8M0 6H8", stroke: "#b8955c", "stroke-width": 1.6, "stroke-opacity": 0.55 }, bp);
+    el("path", { d: "M2 0V8M6 0V8", stroke: "#f0dcb4", "stroke-width": 1.2, "stroke-opacity": 0.5 }, bp);
+    // Dark stripes on every negative piece (Shawn 2026-10-23, for black-and-white printing).
+    const st = el("pattern", { id: "wb-stripe", width: 14, height: 14, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, d);
+    el("rect", { x: 0, y: 0, width: 5, height: 14, fill: "#5a0f0a", "fill-opacity": 0.28 }, st);
+    // Wood grain and paper fibre come from noise, so no image files are needed.
+    const tex = (id, freq, opacity, tint) => {
+      const f = el("filter", { id, x: 0, y: 0, width: 1, height: 1, "color-interpolation-filters": "sRGB" }, d);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: freq, numOctaves: 3, seed: 7, result: "n" }, f);
+      el("feColorMatrix", { in: "n", type: "matrix", values: `0 0 0 0 ${tint[0]}  0 0 0 0 ${tint[1]}  0 0 0 0 ${tint[2]}  0 0 0 ${opacity} 0`, result: "c" }, f);
+      el("feComposite", { in: "c", in2: "SourceGraphic", operator: "in", result: "t" }, f);
+      const m = el("feMerge", {}, f);
+      el("feMergeNode", { in: "SourceGraphic" }, m);
+      el("feMergeNode", { in: "t" }, m);
+    };
+    tex("wb-grain", "0.006 0.18", 0.55, [0.32, 0.17, 0.05]);
+    tex("wb-fibre", "0.9", 0.12, [0.45, 0.35, 0.2]);
+    // A paper mat or a tray sitting on the wooden frame: the texture plus a soft shadow under it.
+    const sit = (id, from) => {
+      const f = el("filter", { id, x: "-5%", y: "-5%", width: "110%", height: "115%", "color-interpolation-filters": "sRGB" }, d);
+      [...d.querySelector("#" + from).children].forEach(c => f.appendChild(c.cloneNode(true)));
+      const m = f.querySelector("feMerge");
+      el("feDropShadow", { in: "SourceAlpha", dx: 0, dy: 6, stdDeviation: 7, "flood-color": "#2b1606", "flood-opacity": 0.45, result: "s" }, f);
+      f.insertBefore(f.lastChild, m);
+      m.insertBefore(el("feMergeNode", { in: "s" }), m.firstChild);
+    };
+    sit("wb-mat", "wb-fibre");
+    sit("wb-tray", "wb-grain");
+    // Soft shadow under a piece; a bigger one while it is being carried.
+    const sh = (id, dy, blur, a) => {
+      const f = el("filter", { id, x: "-20%", y: "-20%", width: "140%", height: "150%" }, d);
+      el("feDropShadow", { dx: 0, dy, stdDeviation: blur, "flood-color": "#2b1606", "flood-opacity": a }, f);
+    };
+    sh("wb-shadow", 3, 2.5, 0.35);
+    sh("wb-lift", 12, 8, 0.3);
+    sh("wb-sunk", 1, 1.5, 0.25);
+  }
+
+  // A label like "x²" is drawn with a raised 2 (the font's ² glyph reads as a separate character).
+  function text(parent, x, y, label, fs, fill) {
+    const t = el("text", { x, y, "font-size": fs, fill, "text-anchor": "middle", "dominant-baseline": "central", class: "wb-label" }, parent);
+    if (!label.endsWith("²")) { t.textContent = label; return t; }
+    t.textContent = label.slice(0, -1);
+    el("tspan", { dy: "-0.42em", "font-size": "0.62em" }, t).textContent = "2";
+    return t;
+  }
+
+  function tile(g, { w, h, neg, label, fs, color }) {
+    g.replaceChildren();
+    const body = el("g", { class: "wb-body" }, g);
+    const r = Math.min(9, Math.min(w, h) * 0.16), lip = Math.max(3, Math.min(6, Math.min(w, h) * 0.09));
+    // Thick edge (the side of the tile), then the top face, then the shine.
+    if (color) {
+      // Any colour: the edge is the same colour darkened, the face is lit from above.
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: color, class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: "#000", "fill-opacity": 0.3, "pointer-events": "none" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: color }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-shade)", "pointer-events": "none" }, body);
+    } else {
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    }
+    if (neg) el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-stripe)" }, body);
+    el("rect", { x: 3, y: 3, width: w - 6, height: Math.min(h * 0.42, 70), rx: Math.max(2, r - 2), fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("rect", { x: 1, y: 1, width: w - 2, height: h - lip - 2, rx: r, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, w / 2, (h - lip) / 2 + 1, label, fs, neg ? INK_NEG : INK);
+  }
+
+  function chip(g, { cx, cy, r, neg, label, fs }) {
+    const body = el("g", { class: "wb-body" }, g);
+    const lip = Math.max(3, r * 0.12);
+    el("circle", { cx, cy: cy + lip / 2, r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    if (neg) el("circle", { cx, cy: cy - lip / 2, r, fill: "url(#wb-stripe)" }, body);
+    el("ellipse", { cx, cy: cy - lip / 2 - r * 0.42, rx: r * 0.62, ry: r * 0.36, fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r: r - 1, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, cx, cy - lip / 2 + 1, label, fs || r, neg ? INK_NEG : INK);
+  }
+
+  // A glass marble of any colour, centred at 0, 0.
+  function marble(g, { r, color }) {
+    const body = el("g", { class: "wb-body" }, g);
+    el("circle", { r, fill: color }, body);
+    el("circle", { r, fill: "url(#wb-ball)" }, body);
+    el("ellipse", { cx: -r * 0.36, cy: -r * 0.42, rx: r * 0.26, ry: r * 0.17, fill: "#fff", "fill-opacity": 0.85, transform: `rotate(-30 ${-r * 0.36} ${-r * 0.42})` }, body);
+    return body;
+  }
+
+  // A wooden tray with a darker rim, like the puzzles' game board.
+  function wood(parent, { x, y, w, h, rx = 14 }) {
+    const g = el("g", { class: "wb-wood" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-wood)", filter: "url(#wb-grain)" }, g);
+    el("rect", { x: x + 3, y: y + 3, width: w - 6, height: h - 6, rx: rx - 2, fill: "none", stroke: "#7a4a22", "stroke-width": 6 }, g);
+    el("rect", { x: x + 7, y: y + 7, width: w - 14, height: h - 14, rx: rx - 5, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.18, "stroke-width": 2 }, g);
+    return g;
+  }
+
+  // A cream paper work mat with a faint fibre texture.
+  function paper(parent, { x, y, w, h, rx = 10 }) {
+    const g = el("g", { class: "wb-paper" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-paper)", filter: "url(#wb-fibre)" }, g);
+    return g;
+  }
+
+  // One hidden page-wide copy of the defs, so pages that clear and redraw their SVG keep the shared materials.
+  function pageDefs() {
+    if (document.querySelector("svg.wb-page-defs")) return;
+    const s = el("svg", { class: "wb-page-defs", width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;width:0;height:0;overflow:hidden" });
+    document.body.appendChild(s);
+    defs(s);
+  }
+  if (document.body) pageDefs(); else document.addEventListener("DOMContentLoaded", pageDefs);
+
+  return { defs, tile, chip, marble, wood, paper, text, pageDefs };
+})();
+</script>
+<script>
 (() => {
   const $ = id => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const BOX = "☐";
 
-  const FAMS = [["as", "+ −", "Add & Subtract"], ["md", "× ÷", "Multiply & Divide"]];
-  const OPS = { as: [["add", "+", "Add"], ["sub", "−", "Subtract"], ["mix", "+ −", "Mix"]], md: [["mul", "×", "Multiply"], ["div", "÷", "Divide"], ["mix", "× ÷", "Mix"]] };
-  // Addition strategy progression (subtraction uses the same one), with a sample fact for + and for −.
+  // Division is written as a missing factor (6 × ☐ = 24), never with the ÷ sign (house rule).
+  const FAMS = [["as", "+ −", "Add & Subtract"], ["md", "×", "Multiply & Divide"]];
+  const OPS = { as: [["add", "+", "Add"], ["sub", "−", "Subtract"], ["mix", "+ −", "Mix"]], md: [["mul", "×", "Multiply"], ["div", "", "Divide"], ["mix", "", "Mix"]] };
   const ADD_STRATS = [["five", "Facts to five", "2 + 3", "5 − 3"], ["ten", "Facts to ten", "6 + 4", "10 − 4"], ["on", "Counting on", "7 + 2", "9 − 2"], ["dbl", "Doubles", "4 + 4", "8 − 4"], ["near", "Near doubles", "4 + 5", "9 − 5"], ["nine", "Fast nines", "9 + 6", "15 − 9"], ["tricky", "Tricky ones", "7 + 5", "12 − 5"], ["mix", "Mixed", "", ""]];
-  // Times tables in teaching order (division uses the same one).
-  const MUL_STRATS = [["01", "1 and 0", "1 × 7", "7 ÷ 1"], ...[2, 10, 5, 3, 4, 6, 8, 9, 7, 11, 12].map(n => [String(n), n + "s", `${n} × 3`, `${n * 3} ÷ ${n}`]), ["mix", "Mixed", "", ""]];
+  const MUL_STRATS = [["01", "1 and 0", "1 × 7", `1 × ${BOX} = 7`], ...[2, 10, 5, 3, 4, 6, 8, 9, 7, 11, 12].map(n => [String(n), n + "s", `${n} × 3`, `${n} × ${BOX} = ${n * 3}`]), ["mix", "Mixed", "", ""]];
   const SIZES = [10, 12, 20];
   const COUNTS = [10, 20, 30, 50];
+  const GOAL = 20; // quick answers a day fill the ring
 
-  const st = { fam: "as", op: "add", strat: { as: "five", md: "01" }, size: 10, count: 20, showTimer: false };
+  const st = { fam: "as", op: "add", strat: { as: "five", md: "01" }, size: 10, count: 20 };
 
+  // ---------- Saved progress (this device only, no logins) ----------
+  const KEY = "mv-facts-v1";
+  const day = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  let store;
+  try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; }
+  store.f = store.f || {}; store.t = store.t || { d: "", n: 0 };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+  // 0 not tried, 1 figuring it out, 2 quick once, 3 just know it (quick on two different days).
+  function stage(key) {
+    const r = store.f[key];
+    if (!r) return 0;
+    if (r.m) return 1;
+    return r.d.length >= 2 ? 3 : r.d.length === 1 ? 2 : 1;
+  }
+  function record(key, how) {
+    const r = store.f[key] || (store.f[key] = { d: [], m: false });
+    // A quick answer on the same day as a miss is short-term memory, so it does not count as a quick day.
+    if (how === "miss") { r.m = true; r.md = day(); r.d = []; }
+    else if (how === "fast") { r.m = false; if (r.md !== day() && !r.d.includes(day())) r.d = [...r.d, day()].slice(-3); }
+    else if (how === "ok") r.m = false;
+    else if (how === "seen" && !store.f[key]) r.m = true;
+    if (how === "fast") { if (store.t.d !== day()) store.t = { d: day(), n: 0 }; store.t.n++; drawToday(); }
+    save();
+  }
+  function drawToday() {
+    const n = store.t.d === day() ? store.t.n : 0, C = 2 * Math.PI * 19;
+    $("todayN").textContent = n;
+    const fg = $("ringFg");
+    fg.style.strokeDasharray = C; fg.style.strokeDashoffset = C * (1 - Math.min(1, n / GOAL));
+    $("today").classList.toggle("met", n >= GOAL);
+  }
+
+  // ---------- Setup controls ----------
   function pickRow(box, items, current, pick) {
     box.replaceChildren(...items.map(([v, sym, word]) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "pick";
-      if (word) b.append(Object.assign(document.createElement("span"), { className: "sym", textContent: sym }), " " + word);
+      if (word) { if (sym) b.append(Object.assign(document.createElement("span"), { className: "sym", textContent: sym }), " "); b.append(word); }
       else b.textContent = sym;
       b.setAttribute("aria-pressed", String(v === current));
       b.onclick = () => pick(v);
@@ -329,7 +770,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     pickRow($("count"), COUNTS.map(n => [n, String(n)]), st.count, v => { st.count = v; drawControls(); });
   }
 
-  // ---------- Fact pools ----------
+  // ---------- Facts ----------
+  // A fact: op, a, b, ans, key (turnarounds share a key for + and ×), cell [row, col] on the chart, show = what is written.
+  function fact(op, a, b) {
+    if (op === "add") return { op, a, b, ans: a + b, key: `add:${Math.min(a, b)},${Math.max(a, b)}`, cell: [a, b], show: [a, "+", b, "=", BOX] };
+    if (op === "sub") return { op, a, b, ans: b, key: `sub:${a},${b}`, cell: [a, b], show: [a + b, "−", a, "=", BOX] };
+    if (op === "mul") return { op, a, b, ans: a * b, key: `mul:${Math.min(a, b)},${Math.max(a, b)}`, cell: [a, b], show: [a, "×", b, "=", BOX] };
+    return { op, a, b, ans: b, key: `div:${a},${b}`, cell: [a, b], show: [a, "×", BOX, "=", a * b] }; // a × ☐ = a·b
+  }
+  const factText = f => f.show.map(t => t === BOX ? f.ans : t).join(" ");
+
   function addPairs(strat, N) {
     const out = [];
     const lim = strat === "five" ? 5 : strat === "ten" ? 10 : strat === "tricky" ? 8 : N;
@@ -337,12 +787,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     for (let a = 0; a <= lim; a++) for (let b = 0; b <= lim; b++) {
       const s = a + b;
       const ok = {
-        five: s <= 5,
-        ten: s <= 10,
-        on: on(a, b),
-        dbl: a === b,
-        near: Math.abs(a - b) === 1,
-        nine: a === 9 || b === 9,
+        five: s <= 5, ten: s <= 10, on: on(a, b), dbl: a === b, near: Math.abs(a - b) === 1, nine: a === 9 || b === 9,
         // Shawn: sums 11 to 14 whose numbers differ by 2 to 5, no nines: 7 & 4, 8 & 3, 7 & 5, 8 & 4, 8 & 5, 8 & 6.
         tricky: s >= 11 && s <= 14 && Math.abs(a - b) >= 2 && Math.abs(a - b) <= 5,
         mix: true,
@@ -357,23 +802,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     for (const t of tables) for (let k = 0; k <= N; k++) out.push([t, k]);
     return out;
   }
+  const opsNow = () => st.op === "mix" ? (st.fam === "as" ? ["add", "sub"] : ["mul", "div"]) : [st.op];
   function pool() {
-    const facts = new Map();
-    const put = (text, ans) => facts.set(text, { text, ans });
-    const doAdd = st.op === "add" || st.op === "mix", doSub = st.op === "sub" || st.op === "mix";
-    const doMul = st.op === "mul" || st.op === "mix", doDiv = st.op === "div" || st.op === "mix";
+    const facts = new Map(), ops = opsNow();
+    const put = f => facts.set(f.show.join(" "), f);
     if (st.fam === "as") {
       for (const [a, b] of addPairs(st.strat.as, st.size)) {
-        if (doAdd) put(`${a} + ${b}`, a + b);
-        if (doSub) { put(`${a + b} − ${a}`, b); put(`${a + b} − ${b}`, a); }
+        if (ops.includes("add")) put(fact("add", a, b));
+        if (ops.includes("sub")) { put(fact("sub", a, b)); put(fact("sub", b, a)); }
       }
     } else {
       for (const [t, k] of mulPairs(st.strat.md, st.size)) {
-        if (doMul) { put(`${t} × ${k}`, t * k); put(`${k} × ${t}`, t * k); }
-        if (doDiv) {
-          if (t !== 0) put(`${t * k} ÷ ${t}`, k);
-          if (k !== 0) put(`${t * k} ÷ ${k}`, t);
-        }
+        if (ops.includes("mul")) { put(fact("mul", t, k)); put(fact("mul", k, t)); }
+        if (ops.includes("div")) { if (t !== 0) put(fact("div", t, k)); if (k !== 0) put(fact("div", k, t)); }
       }
     }
     return [...facts.values()];
@@ -386,97 +827,770 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
       if (out.length && s.length > 1 && s[0] === out[out.length - 1]) s.push(s.shift());
       out.push(...s);
     }
-    return out.slice(0, n);
+    return out.slice(0, n).map(f => ({ f }));
+  }
+  // Learn these 3: each new fact comes back with growing gaps (incremental rehearsal), between facts already known.
+  function learnDeck(focus) {
+    const slots = [];
+    focus.forEach((f, j) => [0, 2, 5, 9].forEach((gap, i) => {
+      let p = j * 3 + gap;
+      while (slots[p]) p++;
+      slots[p] = { f, watch: i === 0 };
+    }));
+    const keys = new Set(focus.map(f => f.key));
+    const p = pool().filter(f => !keys.has(f.key));
+    const known = shuffle(p.filter(f => stage(f.key) >= 2)), rest = shuffle(p.filter(f => stage(f.key) < 2));
+    const fill = known.length >= 4 ? known : known.concat(rest);
+    let k = 0;
+    for (let i = 0; i < slots.length; i++) if (!slots[i]) slots[i] = fill.length ? { f: fill[k++ % fill.length] } : null;
+    return slots.filter(Boolean);
   }
 
   // ---------- Screens ----------
-  const screens = ["setup", "play", "done"];
-  const show = id => screens.forEach(s => { $(s).hidden = s !== id; });
-  function toSetup() { stopClock(); game = null; drawControls(); show("setup"); }
+  const screens = ["setup", "play", "done", "mine", "garbage"];
+  let current = "setup", before = "setup";
+  const show = id => { if (id === "mine") before = current; current = id; screens.forEach(s => { $(s).hidden = s !== id; }); $("mineBtn").hidden = id === "mine" || id === "play" || id === "garbage"; };
+  function toSetup() { clearTimers(); game = null; drawControls(); show("setup"); }
 
-  let game = null;
-  // The clock only runs while a question is waiting for an answer, so the rate is thinking time.
-  let clockMs = 0, clockFrom = 0, tick = 0;
-  const elapsed = () => clockMs + (clockFrom ? performance.now() - clockFrom : 0);
-  const fmt = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-  function runClock() { if (!clockFrom) clockFrom = performance.now(); if (!tick) tick = setInterval(drawClock, 250); }
-  function pauseClock() { if (clockFrom) { clockMs += performance.now() - clockFrom; clockFrom = 0; } }
-  function stopClock() { pauseClock(); clearInterval(tick); tick = 0; }
-  const drawClock = () => { $("timer").textContent = fmt(elapsed()); };
-  function drawTimerBtn() { $("timer").hidden = !st.showTimer; $("timerBtn").textContent = st.showTimer ? "Hide timer" : "Show timer"; }
+  let game = null, timers = [];
+  const later = (ms, fn) => { timers.push(setTimeout(fn, calm ? Math.min(ms, 60) : ms)); };
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+  const quickMs = f => f.ans < 10 ? 3000 : f.ans < 100 ? 4000 : 5000;
 
-  function start() {
-    game = { qs: deck(st.count), i: 0, right: 0, missed: [], typed: "", busy: false };
-    clockMs = 0; clockFrom = 0;
-    $("qTot").textContent = st.count;
-    drawTimerBtn(); drawClock();
+  function start(qs) {
+    game = { qs, n: qs.length, i: 0, fast: 0, right: 0, res: new Map(), typed: "", lock: true, mode: "ask", t0: 0, snap: new Map() };
+    for (const f of pool()) game.snap.set(f.key, stage(f.key));
+    for (const q of qs) game.snap.set(q.f.key, stage(q.f.key));
+    const pips = $("pips");
+    pips.style.setProperty("--pip", game.n > 30 ? "11px" : game.n > 20 ? "14px" : "18px");
+    pips.replaceChildren(...qs.map(() => document.createElement("i")));
     show("play");
     ask();
   }
-  function ask() {
-    const q = game.qs[game.i];
-    game.typed = ""; game.busy = false;
-    $("qNum").textContent = game.i + 1;
-    $("qText").textContent = q.text;
-    $("ans").textContent = ""; $("ans").className = "ans";
-    $("fb").textContent = ""; $("fb").className = "fb";
-    runClock();
+  function setPip(cls) { const p = $("pips").children[game.i]; if (p) p.className = cls; }
+  function drawQ(f) {
+    const q = $("q");
+    q.replaceChildren(...f.show.map(t => {
+      const s = document.createElement("span");
+      if (t === BOX) { s.className = "ans"; s.id = "ans"; } else s.textContent = t;
+      return s;
+    }));
   }
+  function ask() {
+    clearTimers();
+    const item = game.qs[game.i], f = item.f;
+    game.typed = ""; game.mode = "ask"; game.slow = false;
+    [...$("pips").children].forEach((p, i) => p.classList.toggle("now", i === game.i));
+    drawQ(f);
+    $("fb").textContent = ""; $("fb").className = "fb";
+    $("card").classList.remove("glow");
+    $("play").classList.remove("teach");
+    if (item.watch) { game.mode = "watch"; record(f.key, "seen"); return teach(f); }
+    runBar(f);
+  }
+  function runBar(f) {
+    const bar = $("bar");
+    bar.style.transition = "none"; bar.style.width = "100%";
+    void bar.offsetWidth;
+    bar.style.transition = `width ${quickMs(f)}ms linear`; bar.style.width = "0%";
+    game.t0 = performance.now(); game.lock = false;
+    lockPad(false);
+  }
+  function stopBar() { const bar = $("bar"), w = getComputedStyle(bar).width; bar.style.transition = "none"; bar.style.width = w; }
+  function lockPad(on) { $("pad").querySelectorAll("button").forEach(b => { b.disabled = on && !b.classList.contains("help"); }); $("pad").querySelector(".help").disabled = on || game.mode !== "ask"; }
+
   function type(k) {
-    if (!game || game.busy) return;
+    if (!game || game.lock) return;
+    if (k === "help") return game.mode === "ask" ? miss(true) : null;
     if (k === "back") game.typed = game.typed.slice(0, -1);
     else if (k === "ok") return check();
     else if (game.typed.length < 3) game.typed = (game.typed === "0" ? "" : game.typed) + k;
-    $("ans").textContent = game.typed;
-    $("ans").classList.toggle("typing", game.typed !== "");
+    const a = $("ans");
+    a.textContent = game.typed;
+    a.className = "ans" + (game.mode !== "ask" ? " copy" : "") + (game.typed ? " typing" : "");
   }
   function check() {
     if (game.typed === "") return;
-    pauseClock();
-    game.busy = true;
-    const q = game.qs[game.i], ok = Number(game.typed) === q.ans;
-    $("ans").className = "ans " + (ok ? "right" : "wrong");
-    const fb = $("fb");
-    fb.className = "fb " + (ok ? "right" : "wrong");
-    if (ok) { game.right++; fb.textContent = "✓ Yes!"; }
-    else {
-      game.missed.push(q);
-      fb.replaceChildren(`${q.text} = `, Object.assign(document.createElement("b"), { textContent: q.ans }));
+    const item = game.qs[game.i], f = item.f, ok = Number(game.typed) === f.ans, a = $("ans"), fb = $("fb");
+    if (game.mode === "copy" || game.mode === "watch") {
+      // After the picture: type the answer to move on. Nothing is scored here.
+      if (!ok) { a.className = "ans wrong"; game.lock = true; later(650, () => { game.typed = ""; a.textContent = ""; a.className = "ans copy"; game.lock = false; }); return; }
+      a.className = "ans right"; game.lock = true;
+      if (game.mode === "watch") { setPip("ok"); game.res.set(f.key, { f, r: "slow" }); }
+      later(800, next);
+      return;
     }
-    setTimeout(next, ok ? 700 : 1800);
+    const dt = performance.now() - game.t0;
+    stopBar();
+    if (!ok) return miss(false);
+    game.lock = true; lockPad(true);
+    game.right++;
+    if (dt <= quickMs(f)) {
+      game.fast++;
+      a.className = "ans fast"; fb.className = "fb fast"; fb.textContent = "⚡ Just knew it!";
+      $("card").classList.add("glow");
+      setPip("fast"); record(f.key, "fast");
+      const was = game.res.get(f.key);
+      // In Learn these 3 the new facts are expected to turn quick by the end; elsewhere an earlier miss stays.
+      game.res.set(f.key, { f, r: !game.learn && was && was.r !== "fast" ? was.r : "fast" });
+      later(750, next);
+    } else {
+      a.className = "ans right"; fb.className = "fb right"; fb.textContent = "✓ Right";
+      setPip("ok"); record(f.key, "ok");
+      const had = game.res.get(f.key);
+      game.res.set(f.key, { f, r: had && had.r === "miss" ? "miss" : "slow" });
+      // Figured out but not yet known: it comes back once soon, to try remembering it straight away.
+      if (!item.again) again(f, [4]);
+      later(850, next);
+    }
+  }
+  function miss(asked) {
+    const f = game.qs[game.i].f, a = $("ans");
+    game.lock = true; lockPad(true); stopBar();
+    setPip("miss"); record(f.key, "miss");
+    game.res.set(f.key, { f, r: "miss" });
+    again(f, [3, 7]);
+    if (asked) return teach(f);
+    a.className = "ans wrong";
+    later(700, () => teach(f));
+  }
+  // Put a fact back into this round a few questions later (the round keeps its length).
+  function again(f, gaps) {
+    for (const g of gaps) {
+      const at = game.i + g;
+      if (at < game.n) game.qs.splice(at, 0, { f, again: true });
+    }
+    game.qs.length = game.n;
   }
   function next() {
     if (!game) return;
     game.i++;
-    if (game.i < game.qs.length) return ask();
-    stopClock();
+    if (game.i < game.n) return ask();
     finish();
   }
-  function finish() {
-    const n = game.qs.length, r = game.right, frac = r / n;
-    $("cheer").textContent = frac === 1 ? "Perfect! 🎉" : frac >= 0.8 ? "Great job!" : frac >= 0.5 ? "Nice work!" : "Keep practicing!";
-    $("right").textContent = r; $("outOf").textContent = n;
-    const per = Math.round(elapsed() / 1000 / n * 10) / 10;
-    $("rate").textContent = per;
-    $("rateUnit").textContent = per === 1 ? "second" : "seconds";
-    const miss = $("miss");
-    const uniq = [...new Map(game.missed.map(q => [q.text, q])).values()];
-    miss.replaceChildren();
-    if (uniq.length) {
-      miss.append(Object.assign(document.createElement("h2"), { textContent: "Practice these" }));
-      for (const q of uniq.slice(0, 12)) miss.append(Object.assign(document.createElement("span"), { textContent: `${q.text} = ${q.ans}` }));
+
+  // ---------- Strategy pictures ----------
+  function teach(f) {
+    const play = $("play");
+    if (game.mode === "ask") game.mode = "copy";
+    play.classList.add("teach");
+    const a = $("ans"); a.textContent = ""; a.className = "ans copy";
+    game.typed = ""; game.lock = true; lockPad(true);
+    const pic = $("pic"), cap = $("cap");
+    pic.replaceChildren(); cap.replaceChildren();
+    Workbench.defs(pic);
+    const d = mk("defs", {}, pic);
+    for (const [id, c1, c2] of [["fp-b", "#8fb2ff", "#2f5fd0"], ["fp-o", "#ffbe85", "#d2601a"]]) {
+      const g = mk("radialGradient", { id, cx: "38%", cy: "32%", r: "70%" }, d);
+      mk("stop", { offset: 0, "stop-color": c1 }, g); mk("stop", { offset: 1, "stop-color": c2 }, g);
     }
-    show("done");
+    const plan = f.op === "add" || f.op === "sub" ? addPic(f, pic) : f.op === "mul" ? mulPic(f, pic) : divPic(f, pic);
+    // Caption: each part fades in at its time; lines read top to bottom.
+    for (const line of plan.cap) {
+      const div = document.createElement("div");
+      for (const [t, text, cls] of line) {
+        const s = document.createElement("span");
+        s.textContent = text; if (cls) s.className = cls;
+        div.append(s);
+        later(t, () => s.classList.add("on"));
+      }
+      cap.append(div);
+    }
+    if (plan.list) {
+      // The table's multiples: each lights up as its group appears; the answer ends bold.
+      const row = document.createElement("div"); row.className = "mlist";
+      const spans = plan.list.nums.map(n => { const s = document.createElement("span"); s.textContent = n; s.className = "on"; row.append(s); return s; });
+      plan.list.times.forEach((t, k) => later(t, () => spans[k].classList.add("lit")));
+      later(plan.list.t, () => spans[plan.list.hit].classList.add("hit"));
+      cap.append(row);
+    }
+    for (const [t, fn] of plan.steps) later(t, fn);
+    later(plan.end + 250, () => { game.lock = false; lockPad(false); });
+  }
+  const on = el => () => el.classList.add("on");
+  function dot(parent, x, y, r, color) {
+    const g = mk("g", { class: "dot" }, parent);
+    mk("circle", { cx: x, cy: y + r * 0.1, r, fill: color === "o" ? "#9c4512" : "#1d3f94" }, g);
+    mk("circle", { cx: x, cy: y - r * 0.05, r: r * 0.96, fill: `url(#fp-${color})`, filter: "url(#wb-shadow)" }, g);
+    mk("ellipse", { cx: x - r * 0.18, cy: y - r * 0.42, rx: r * 0.5, ry: r * 0.28, fill: "#fff", "fill-opacity": 0.45 }, g);
+    return g;
+  }
+  function label(parent, x, y, text, size, fill, anchor = "middle") {
+    const t = mk("text", { x, y, "font-size": size, fill, "text-anchor": anchor, "dominant-baseline": "central", class: "lbl fade" }, parent);
+    t.textContent = text;
+    return t;
   }
 
-  // Keypad and keyboard
+  // Addition and subtraction: ten frames. The bigger part is blue, then the orange part fills up to the next ten.
+  // Subtraction thinks addition: 13 − 8 is 8 + ? = 13. Doubles and near doubles use two matching rows.
+  function addPic(f, svg) {
+    const sub = f.op === "sub";
+    const A = f.a, B = f.b, s = A + B;
+    const [L, S] = sub ? [A, B] : A >= B ? [A, B] : [B, A];
+    const steps = [], cap = [];
+    const near = !sub && Math.abs(A - B) === 1 && S >= 2, dbl = A === B && A >= 2;
+    if (dbl || near) {
+      const cs = 60, w = (L + 1) * cs + 40, h = 2 * cs + 60;
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const rowA = [], rowB = [];
+      for (let i = 0; i < S; i++) rowA.push(dot(svg, 40 + i * cs + cs / 2, 30 + cs / 2, cs * 0.4, "b"));
+      for (let i = 0; i < L; i++) rowB.push(dot(svg, 40 + i * cs + cs / 2, 30 + cs * 1.5, cs * 0.4, "o"));
+      rowA.forEach((d, i) => steps.push([150 + i * 60, on(d)]));
+      const t1 = 150 + S * 60 + 300;
+      rowB.forEach((d, i) => steps.push([t1 + i * 60, on(d)]));
+      const end = t1 + L * 60 + 500;
+      let extra = null;
+      if (near) { const x = 40 + S * cs + cs / 2, y = 30 + cs * 1.5; extra = mk("circle", { cx: x, cy: y, r: cs * 0.5, fill: "none", stroke: "#c2571a", "stroke-width": 4, "stroke-dasharray": "6 5", class: "fade" }, svg); steps.push([end - 200, on(extra)]); }
+      if (sub) cap.push([[0, `${A} + ? = ${s}`, "muted"]], [[end, `${A} + ${A} = ${s}`], [end + 500, `  so  ${s} − ${A} = ${B}`, "g"]]);
+      else if (dbl) cap.push([[0, `${A} + ${B}`], [t1, " = double " + A], [end, ` = ${s}`, "g"]]);
+      else cap.push([[0, `${A} + ${B}`], [t1, ` = ${S} + ${S} + 1`], [end, ` = ${s}`, "g"]]);
+      return { steps, cap, end: end + (sub ? 500 : 0) };
+    }
+    const nF = Math.max(1, Math.ceil(s / 10)), cs = 58, fw = 5 * cs, gap = 30, pad = 24;
+    const w = pad * 2 + nF * fw + (nF - 1) * gap, h = pad * 2 + 2 * cs + 46;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const frames = [];
+    for (let k = 0; k < nF; k++) {
+      const g = mk("g", { class: "frame" }, svg), x = pad + k * (fw + gap), y = pad + 40;
+      mk("rect", { x, y, width: fw, height: 2 * cs, rx: 8, fill: "#fffdf7", stroke: "#7a4a22", "stroke-width": 4, class: "fr", filter: "url(#wb-shadow)" }, g);
+      for (let c = 1; c < 5; c++) mk("line", { x1: x + c * cs, y1: y, x2: x + c * cs, y2: y + 2 * cs, stroke: "#c9b48f", "stroke-width": 2 }, g);
+      mk("line", { x1: x, y1: y + cs, x2: x + fw, y2: y + cs, stroke: "#c9b48f", "stroke-width": 2 }, g);
+      frames.push(g);
+    }
+    const pos = i => { const k = Math.floor(i / 10), j = i % 10; return [pad + k * (fw + gap) + (j % 5) * cs + cs / 2, pad + 40 + Math.floor(j / 5) * cs + cs / 2]; };
+    let t = 150;
+    for (let i = 0; i < L; i++) { const d = dot(svg, ...pos(i), cs * 0.38, "b"); steps.push([t, on(d)]); t += L > 10 ? 20 : 40; }
+    t += 350;
+    const tO = t, nextTen = Math.ceil(L / 10) * 10, cross = L % 10 !== 0 && s > nextTen;
+    let tTen = 0;
+    const each = S > 10 ? 90 : 170;
+    for (let k = 0; k < S; k++) {
+      const i = L + k, [x, y] = pos(i), d = dot(svg, x, y, cs * 0.38, "o");
+      steps.push([t, on(d)]);
+      if (sub && B <= 10 || (!sub && S <= 3 && !cross)) { const l = label(svg, x, y + 1, String(sub ? k + 1 : i + 1), cs * 0.36, "#fff"); steps.push([t, on(l)]); }
+      t += each;
+      if ((i + 1) % 10 === 0) { const fr = frames[Math.floor(i / 10)]; steps.push([t, () => fr.classList.add("full")]); if (cross && i + 1 === nextTen) { tTen = t; t += 450; } }
+    }
+    const end = t + 300;
+    if (sub) {
+      cap.push([[0, `${A} + ? = ${s}`, "muted"]]);
+      cap.push([[end, `${A} + ${B} = ${s}`], [end + 500, `  so  ${s} − ${A} = ${B}`, "g"]]);
+      return { steps, cap, end: end + 500 };
+    }
+    if (cross) {
+      const fill = nextTen - L, rest = S - fill;
+      cap.push([[0, `${A} + ${B}`], [tO, ` = ${L} + ${fill} + ${rest}`], [tTen, ` = ${nextTen} + ${rest}`], [end, ` = ${s}`, "g"]]);
+    } else if (B === 0 || A === 0) cap.push([[0, `${A} + ${B}`], [end, ` = ${s}`, "g"]], [[end + 300, "Adding 0 changes nothing.", "muted"]]);
+    else cap.push([[0, `${A} + ${B}`], [end, ` = ${s}`, "g"]]);
+    return { steps, cap, end };
+  }
+
+  // Multiplication and missing factors (Shawn 2026-12-13): no calculations. Each table has its own picture of equal
+  // groups, the groups appear one at a time, and the list of that table's multiples lights up in step until the
+  // answer, which ends bold. 0s empty plates, 1s one row, 2s doubles, 5s a clock, 10s rods, 11s the digit twice,
+  // 3s tricycles, 4s cars, 6s egg cartons, 7s calendar weeks, 8s spiders, 9s rows of 10 missing one, 12s dozens.
+  function tableOf(f) {
+    if (f.op === "div") return [f.a, f.b];               // a × ☐ = n: groups of a, the answer counts them
+    const A = f.a, B = f.b, pick = st.strat.md;
+    let t;
+    if (/^\d+$/.test(pick) && (A === +pick || B === +pick)) t = +pick;
+    else if (pick === "01" && (A <= 1 || B <= 1)) t = A === 0 || B === 0 ? 0 : 1;
+    else t = [0, 1, 10, 11, 5, 2].find(n => A === n || B === n);
+    if (t === undefined) t = B;
+    return [t, t === A ? B : A];
+  }
+  function mulPic(f, svg) {
+    const [t, c] = tableOf(f), ans = t * c, steps = [];
+    let theme = { 0: "plates", 1: "one", 2: "dbl", 3: "trike", 4: "car", 5: "clock", 6: "egg6", 7: "cal", 8: "spider", 9: "nine", 10: "rods", 11: c <= 9 ? "twin" : "rods11", 12: "egg12" }[t] || "dots";
+    if (c > 12 && theme !== "one" && theme !== "dbl") theme = "dots";
+    const n = Math.max(12, c), list = Array.from({ length: n + 1 }, (_, i) => i * t);
+    let times = [];                                      // times[k] = when group k + 1 appears
+    const step = c > 9 ? 420 : 560;
+    for (let k = 0; k < c; k++) times.push(350 + k * step);
+    const end = (times[c - 1] || 300) + 500;
+    if (c === 0 && theme !== "plates") { svg.setAttribute("viewBox", "0 0 600 140"); const l = label(svg, 300, 70, `0 groups of ${t}`, 44, "#6b5a48"); steps.push([150, on(l)]); }
+    else if (theme === "clock") clockPic(svg, c, times, steps);
+    else if (theme === "twin") twinPic(svg, c, times, steps);
+    else if (theme === "cal") calPic(svg, c, times, steps);
+    else if (theme === "plates") platePic(svg, c, times, steps);
+    else iconPic(svg, theme, t, c, times, steps);
+    return { steps, cap: [], end, list: { nums: t === 0 ? [0] : list.slice(c === 0 ? 0 : 1), times: t === 0 ? [] : times, hit: c === 0 || t === 0 ? 0 : c - 1, t: end } };
+  }
+  const divPic = mulPic;
+
+  // Icons laid out in rows of up to 6 (or one long row for the 1s and 2s).
+  function iconPic(svg, theme, t, c, times, steps) {
+    if (theme === "one" || theme === "dbl" || theme === "dots") {
+      // 1s: one row of dots. 2s: two matching rows, one pair at a time. Big numbers: rows of t dots.
+      const rowsN = theme === "one" ? 1 : theme === "dbl" ? 2 : c, colsN = theme === "dots" ? t : c, cs = Math.min(64, 900 / Math.max(colsN, 6));
+      svg.setAttribute("viewBox", `0 0 ${colsN * cs + 40} ${rowsN * cs + 40}`);
+      for (let k = 0; k < c; k++) {
+        const ds = [];
+        if (theme === "dots") for (let j = 0; j < t; j++) ds.push(dot(svg, 20 + j * cs + cs / 2, 20 + k * cs + cs / 2, cs * 0.38, "b"));
+        else for (let r = 0; r < rowsN; r++) ds.push(dot(svg, 20 + k * cs + cs / 2, 20 + r * cs + cs / 2, cs * 0.38, r ? "o" : "b"));
+        steps.push([times[k], () => ds.forEach(on2)]);
+      }
+      return;
+    }
+    const per = c <= 6 ? c : Math.ceil(c / 2), rowsN = Math.ceil(c / per), W = 150, H = theme === "nine" ? 70 : 150;
+    if (theme === "nine" || theme === "rods" || theme === "rods11") return stripPic(svg, theme, c, times, steps);
+    svg.setAttribute("viewBox", `0 0 ${per * W} ${rowsN * H}`);
+    for (let k = 0; k < c; k++) {
+      const g = mk("g", { class: "dot" }, svg);
+      const inner = mk("g", { transform: `translate(${(k % per) * W + W / 2} ${Math.floor(k / per) * H + H / 2})` }, g);
+      ({ trike: trike, car: car, egg6: e => eggs(e, 3), egg12: e => eggs(e, 6), spider: spider })[theme](inner);
+      steps.push([times[k], on(g)]);
+    }
+  }
+  const P = (parent, d, attrs) => mk("path", Object.assign({ d }, attrs), parent);
+  const C = (parent, cx, cy, r, attrs) => mk("circle", Object.assign({ cx, cy, r }, attrs), parent);
+  function wheel(g, x, y, r) { C(g, x, y, r, { fill: "#2b2b2b" }); C(g, x, y, r * 0.55, { fill: "#cfd6de" }); C(g, x, y, r * 0.18, { fill: "#555" }); }
+  function trike(g) {
+    P(g, "M-38 22 L-10 -8 L30 -8 M-10 -8 L18 26 M18 26 L42 26", { stroke: "#d2601a", "stroke-width": 7, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" });
+    P(g, "M-38 22 L-44 -30 M-54 -30 L-34 -30", { stroke: "#7a4a22", "stroke-width": 6, fill: "none", "stroke-linecap": "round" });
+    P(g, "M18 -12 h24 a5 5 0 0 1 0 8 h-24 z", { fill: "#2f5fd0" });
+    wheel(g, -38, 26, 24); wheel(g, 12, 34, 15); wheel(g, 44, 34, 15);
+  }
+  function car(g) {
+    // Seen from above, so all 4 wheels show.
+    for (const [x, y] of [[-30, -34], [30, -34], [-30, 34], [30, 34]]) mk("rect", { x: x - 9, y: y - 15, width: 18, height: 30, rx: 5, fill: "#2b2b2b" }, g);
+    mk("rect", { x: -28, y: -58, width: 56, height: 116, rx: 22, fill: "#c8323c", filter: "url(#wb-shadow)" }, g);
+    mk("rect", { x: -20, y: -34, width: 40, height: 22, rx: 6, fill: "#bfe0f5" }, g);
+    mk("rect", { x: -20, y: 18, width: 40, height: 16, rx: 6, fill: "#bfe0f5" }, g);
+    mk("ellipse", { cx: -8, cy: -48, rx: 10, ry: 4, fill: "#fff", "fill-opacity": 0.35 }, g);
+  }
+  function eggs(g, cols) {
+    const cw = cols === 3 ? 36 : 22, w = cols * cw + 10, h = 2 * (cols === 3 ? 36 : 30) + 10, rh = (h - 10) / 2;
+    mk("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: 8, fill: "#b9a586", filter: "url(#wb-shadow)" }, g);
+    for (let r = 0; r < 2; r++) for (let q = 0; q < cols; q++) {
+      const x = -w / 2 + 5 + q * cw + cw / 2, y = -h / 2 + 5 + r * rh + rh / 2;
+      mk("ellipse", { cx: x, cy: y + 2, rx: cw * 0.42, ry: rh * 0.42, fill: "#9a8566" }, g);
+      mk("ellipse", { cx: x, cy: y, rx: cw * 0.34, ry: rh * 0.38, fill: "#fff8ea" }, g);
+      mk("ellipse", { cx: x - cw * 0.1, cy: y - rh * 0.13, rx: cw * 0.1, ry: rh * 0.1, fill: "#fff" }, g);
+    }
+  }
+  function spider(g) {
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const y = -14 + i * 10, kx = s * (30 + (i % 2) * 4), ky = y - 18 + i * 6, fx = s * 52, fy = y + 6 + i * 8;
+      P(g, `M${s * 8} ${y} Q${kx} ${ky - 6} ${kx} ${ky} T${fx} ${fy}`, { stroke: "#3a2a1e", "stroke-width": 4.5, fill: "none", "stroke-linecap": "round" });
+    }
+    mk("ellipse", { cx: 0, cy: 14, rx: 20, ry: 24, fill: "#4a3424", filter: "url(#wb-shadow)" }, g);
+    C(g, 0, -14, 13, { fill: "#5a4230" });
+    for (const s of [-1, 1]) { C(g, s * 5, -17, 4.5, { fill: "#fff" }); C(g, s * 5, -16, 2.2, { fill: "#111" }); }
+  }
+  // 9s: rows of 10 where the last one fades away. 10s: rods. 11s past 9: a rod and one cube.
+  function stripPic(svg, theme, c, times, steps) {
+    if (theme === "nine") {
+      const cs = 52, W = 10 * cs + 40, H = c * cs + 30;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      for (let k = 0; k < c; k++) {
+        const ds = [];
+        for (let j = 0; j < 10; j++) ds.push(dot(svg, 20 + j * cs + cs / 2, 15 + k * cs + cs / 2, cs * 0.38, "b"));
+        steps.push([times[k], () => ds.forEach(on2)]);
+        steps.push([times[k] + 260, () => ds[9].classList.add("gone")]);
+      }
+      return;
+    }
+    const s = 24, rodH = 10 * s, gap = 22, extra = theme === "rods11" ? 1 : 0, colW = s + (extra ? s + 6 : 0) + gap;
+    svg.setAttribute("viewBox", `0 0 ${c * colW + 30} ${rodH + 30}`);
+    for (let k = 0; k < c; k++) {
+      const g = mk("g", { class: "dot" }, svg), x = 15 + k * colW;
+      for (let j = 0; j < 10; j++) mk("rect", { x, y: 15 + j * s, width: s, height: s, rx: 3, fill: "#3fbf74", stroke: "#16703b", "stroke-width": 2 }, g);
+      if (extra) mk("rect", { x: x + s + 6, y: 15 + rodH - s, width: s, height: s, rx: 3, fill: "#f2b705", stroke: "#a87a00", "stroke-width": 2 }, g);
+      steps.push([times[k], on(g)]);
+    }
+  }
+  // 7s: a calendar page; each week is one row of 7 days.
+  function calPic(svg, c, times, steps) {
+    const cs = 58, W = 7 * cs + 40, H = 60 + c * cs + 20;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    mk("rect", { x: 10, y: 10, width: W - 20, height: H - 20, rx: 10, fill: "#fffdf7", stroke: "#c9b48f", "stroke-width": 2, filter: "url(#wb-shadow)" }, svg);
+    mk("rect", { x: 10, y: 10, width: W - 20, height: 40, rx: 10, fill: "#c8323c" }, svg);
+    "SMTWTFS".split("").forEach((d, i) => { const l = label(svg, 20 + i * cs + cs / 2, 30, d, 20, "#fff"); l.classList.add("on"); });
+    for (let k = 0; k < c; k++) {
+      const g = mk("g", { class: "fade" }, svg);
+      for (let j = 0; j < 7; j++) {
+        const x = 20 + j * cs, y = 56 + k * cs;
+        mk("rect", { x: x + 2, y: y + 2, width: cs - 4, height: cs - 4, rx: 5, fill: j === 6 ? "#ffe9b0" : "#f6ecd8" }, g);
+        const l = mk("text", { x: x + cs / 2, y: y + cs / 2 + 1, "font-size": 20, fill: "#6b5a48", "text-anchor": "middle", "dominant-baseline": "central", class: "lbl" }, g);
+        l.textContent = k * 7 + j + 1;
+      }
+      steps.push([times[k], on(g)]);
+    }
+  }
+  // 0s: empty plates (groups of nothing).
+  function platePic(svg, c, times, steps) {
+    const n = Math.max(c, 1), per = Math.min(n, 6), W = 150, H = 110;
+    svg.setAttribute("viewBox", `0 0 ${per * W} ${Math.ceil(n / per) * H}`);
+    if (!c) { const l = label(svg, W / 2, H / 2, "0", 50, "#6b5a48"); steps.push([150, on(l)]); return; }
+    for (let k = 0; k < c; k++) {
+      const g = mk("g", { class: "dot" }, svg), x = (k % per) * W + W / 2, y = Math.floor(k / per) * H + H / 2;
+      mk("ellipse", { cx: x, cy: y + 4, rx: 58, ry: 36, fill: "#d9cbb0" }, g);
+      mk("ellipse", { cx: x, cy: y, rx: 58, ry: 36, fill: "#fff", stroke: "#c9b48f", "stroke-width": 2, filter: "url(#wb-shadow)" }, g);
+      mk("ellipse", { cx: x, cy: y, rx: 38, ry: 22, fill: "none", stroke: "#e7dcc6", "stroke-width": 3 }, g);
+      steps.push([150 + k * 200, on(g)]);
+    }
+  }
+  // 5s: a clock. The minute hand jumps one number at a time; the minutes (5, 10, 15 ...) sit around the outside.
+  function clockPic(svg, c, times, steps) {
+    svg.setAttribute("viewBox", "-230 -215 460 430");
+    C(svg, 0, 0, 150, { fill: "#fffdf7", stroke: "#7a4a22", "stroke-width": 10, filter: "url(#wb-shadow)" });
+    const wedge = P(svg, "", { fill: "#f2b705", "fill-opacity": 0.28 });
+    const outer = [];
+    for (let i = 1; i <= 12; i++) {
+      const a = i * Math.PI / 6;
+      mk("line", { x1: 138 * Math.sin(a), y1: -138 * Math.cos(a), x2: 126 * Math.sin(a), y2: -126 * Math.cos(a), stroke: "#7a4a22", "stroke-width": 4 }, svg);
+      const n = mk("text", { x: 104 * Math.sin(a), y: -104 * Math.cos(a), "font-size": 28, fill: "#23170c", "text-anchor": "middle", "dominant-baseline": "central", class: "lbl" }, svg);
+      n.textContent = i;
+      const m = mk("text", { x: 186 * Math.sin(a), y: -186 * Math.cos(a), "font-size": 30, fill: "#c9b48f", "text-anchor": "middle", "dominant-baseline": "central", class: "lbl" }, svg);
+      m.textContent = i * 5; outer.push(m);
+    }
+    const hand = mk("g", { style: `transform: rotate(0deg); transition: transform ${calm ? 0 : 0.42}s cubic-bezier(.3,.7,.3,1)` }, svg);
+    mk("line", { x1: 0, y1: 12, x2: 0, y2: -118, stroke: "#2f5fd0", "stroke-width": 9, "stroke-linecap": "round" }, hand);
+    C(svg, 0, 0, 11, { fill: "#2f5fd0" });
+    for (let k = 0; k < c; k++) steps.push([times[k], () => {
+      const deg = (k + 1) * 30, a = deg * Math.PI / 180, big = deg > 180 ? 1 : 0;
+      hand.style.transform = `rotate(${deg}deg)`;
+      wedge.setAttribute("d", deg >= 360 ? "M0 -132 A132 132 0 1 1 -0.01 -132 Z" : `M0 0 L0 -132 A132 132 0 ${big} 1 ${132 * Math.sin(a)} ${-132 * Math.cos(a)} Z`);
+      outer[k].setAttribute("fill", "#c2571a");
+    }]);
+  }
+  // 11s up to 11 × 9: the number just shows up twice (11 × 7 is two 7s: 77).
+  function twinPic(svg, c, times, steps) {
+    svg.setAttribute("viewBox", "0 0 400 220");
+    const a = label(svg, 150, 110, String(c), 170, "#2f5fd0"), b = label(svg, 250, 110, String(c), 170, "#c2571a");
+    steps.push([350, on(a)]);
+    steps.push([350 + Math.max(1, c - 1) * (c > 9 ? 420 : 560), on(b)]);
+  }
+  function on2(d) { d.classList.add("on"); }
+
+  // ---------- Results ----------
+  function finish() {
+    clearTimers();
+    const n = game.n, fast = game.fast, r = game.right;
+    const frac = fast / n;
+    $("cheer").textContent = frac === 1 ? "Lightning! ⚡" : r === n ? "Perfect! 🎉" : r / n >= 0.8 ? "Great job!" : "Nice work!";
+    $("nFast").textContent = fast; $("nRight").textContent = r; $("outOf").textContent = "/ " + n;
+    // Not yet: facts missed or only figured out this round (even if a later repeat was quick: that was short-term memory).
+    const notYet = [...game.res.values()].filter(x => x.r !== "fast").sort((x, y) => (x.r === "miss" ? 0 : 1) - (y.r === "miss" ? 0 : 1)).map(x => x.f);
+    game.notYet = notYet;
+    const miss = $("miss");
+    miss.replaceChildren();
+    if (notYet.length) {
+      miss.append(Object.assign(document.createElement("h2"), { textContent: "Not quick yet" }));
+      for (const f of notYet.slice(0, 12)) miss.append(Object.assign(document.createElement("span"), { textContent: factText(f) }));
+    }
+    $("learn").hidden = !notYet.length;
+    $("learn").textContent = notYet.length >= 3 ? "Learn these 3 ▶" : notYet.length === 2 ? "Learn these 2 ▶" : "Learn this one ▶";
+    show("done");
+    drawChart($("doneChart"), $("doneLegend"), st.op, game.snap);
+  }
+
+  // ---------- The fact chart ----------
+  function chartSize() { return st.fam === "as" ? (fixedSize() ? (st.strat.as === "five" ? 5 : 10) : Math.min(st.size, 12)) : Math.min(st.size, 12); }
+  function drawChart(box, legend, op, snap) {
+    const G = chartSize(), fam = st.fam, ops = op === "mix" ? (fam === "as" ? ["add", "sub"] : ["mul", "div"]) : [op];
+    const inSet = new Set(pool().map(f => f.key));
+    box.style.setProperty("--n", G + 2);
+    const cells = [];
+    const head = t => Object.assign(document.createElement("div"), { className: "h", textContent: t });
+    cells.push(head(fam === "as" ? "+" : "×"));
+    for (let c = 0; c <= G; c++) cells.push(head(c));
+    let up = 0, known = 0, total = 0;
+    for (let r = 0; r <= G; r++) {
+      cells.push(head(r));
+      for (let c = 0; c <= G; c++) {
+        const keys = ops.map(o => fact(o, r, c)).filter(f => !(f.op === "div" && f.a === 0)).map(f => f.key);
+        const cell = document.createElement("div");
+        cell.textContent = fam === "as" ? r + c : r * c;
+        const has = keys.some(k => inSet.has(k));
+        if (!keys.length) { cell.className = "out"; cells.push(cell); continue; }
+        const s = Math.min(...keys.map(stage));
+        cell.className = (has ? "" : "out ") + (s ? "s" + s : "");
+        if (has) { total++; if (s === 3) known++; }
+        if (snap && has) {
+          const was = Math.min(...keys.map(k => snap.has(k) ? snap.get(k) : stage(k)));
+          if (s > was) { cell.classList.add("up"); cell.style.setProperty("--d", (0.3 + up++ * 0.08) + "s"); }
+        }
+        cells.push(cell);
+      }
+    }
+    box.replaceChildren(...cells);
+    legend.replaceChildren();
+    const item = (cls, text) => { const s = document.createElement("span"); const i = document.createElement("i"); i.className = cls; s.append(i, text); return s; };
+    const sw = cls => { const d = document.createElement("div"); d.className = cls; return d; };
+    // Legend reads as the path every fact takes: figuring it out → quick once → just know it.
+    const arrow = () => Object.assign(document.createElement("span"), { className: "arrow", textContent: "→" });
+    const li = (cls, text) => { const s = item("", text); s.firstChild.style.cssText = { s1: "background:#d6e4ff;box-shadow:inset 0 0 0 2px #4d7ce6", s2: "background:linear-gradient(180deg,#ffe27a,#f2b705)", s3: "background:linear-gradient(180deg,#4fc489,#1f7a5a)" }[cls]; return s; };
+    legend.append(li("s1", "Figuring it out"), arrow(), li("s2", "Quick once"), arrow(), li("s3", "Just know it"));
+    return { known, total };
+  }
+
+  // ---------- My facts ----------
+  let mineOp = null;
+  function openMine() { mineOp = st.op; drawMine(); show("mine"); }
+  function drawMine() {
+    pickRow($("mineOp"), OPS[st.fam], mineOp, v => { mineOp = v; drawMine(); });
+    const prev = st.op; st.op = mineOp;
+    const { known, total } = drawChart($("mineChart"), $("mineLegend"), mineOp, null);
+    st.op = prev;
+    const c = $("mineCount");
+    c.replaceChildren("Just know it: ", Object.assign(document.createElement("b"), { textContent: known }), ` / ${total}`);
+  }
+  let wipeArmed = 0;
+  $("wipe").onclick = () => {
+    const b = $("wipe");
+    if (!wipeArmed) { b.textContent = "Tap again to erase"; wipeArmed = setTimeout(() => { wipeArmed = 0; b.textContent = "Start over"; }, 3000); return; }
+    clearTimeout(wipeArmed); wipeArmed = 0; b.textContent = "Start over";
+    store = { f: {}, t: { d: "", n: 0 } }; save(); drawToday(); drawMine();
+  };
+
+  // ---------- Garbage: the card game ----------
+  const G = { who: "cpu" };
+  let gm = null;
+  const gTimers = [];
+  const gLater = (ms, fn) => gTimers.push(setTimeout(fn, calm ? Math.min(ms, 80) : ms));
+  const gClear = () => { gTimers.forEach(clearTimeout); gTimers.length = 0; };
+  const cardText = f => f.show[f.show.length - 1] === BOX ? f.show.slice(0, -2) : f.show;
+
+  function gNew() {
+    gClear();
+    const p = pool(), byAns = new Map();
+    for (const f of p) { if (!byAns.has(f.ans)) byAns.set(f.ans, []); byAns.get(f.ans).push(f); }
+    const answers = shuffle([...byAns.keys()]).slice(0, 10).sort((x, y) => x - y);
+    const deck = [];
+    for (const a of answers) { const fs = shuffle(byAns.get(a).slice()); for (let i = 0; i < 4; i++) deck.push(fs[i % fs.length]); }
+    const junk = shuffle(p.filter(f => !answers.includes(f.ans))).slice(0, 8);
+    deck.push(...junk);
+    shuffle(deck);
+    const table = $("gtable");
+    table.replaceChildren();
+    gm = { answers, deck: [], trash: [], players: [], turn: 0, hand: null, phase: "busy", fast: 0, t0: 0, tries: 0, over: false };
+    const mkCard = f => {
+      const el = document.createElement("div");
+      el.className = "gcard down";
+      const inn = document.createElement("div"); inn.className = "in";
+      const front = document.createElement("div"); front.className = "face front";
+      const t = cardText(f), lines = f.op === "div" ? [t.slice(0, 3), t.slice(3)] : [t];
+      for (const line of lines) {
+        const d = document.createElement("div");
+        for (const tok of line) { if (tok === BOX) d.append(Object.assign(document.createElement("span"), { className: "box" })); else d.append(String(tok)); d.append(" "); }
+        front.append(d);
+      }
+      const back = document.createElement("div"); back.className = "face back";
+      inn.append(front, back); el.append(inn); table.append(el);
+      return { f, el };
+    };
+    for (let k = 0; k < 2; k++) {
+      const band = document.createElement("div"); band.className = "gband"; table.prepend(band);
+      const name = document.createElement("div"); name.className = "gname"; table.append(name);
+      gm.players.push({ band, name, spots: answers.map(ans => {
+        const slot = document.createElement("div"); slot.className = "gslot";
+        const lab = document.createElement("div"); lab.className = "gans"; lab.textContent = ans;
+        table.append(slot, lab);
+        for (const e of [slot, lab]) e.addEventListener("click", () => gChoose(k, answers.indexOf(ans)));
+        return { ans, slot, lab, down: null, up: null };
+      }) });
+    }
+    const deckEl = document.createElement("div"); deckEl.className = "gpile"; deckEl.innerHTML = "<span>Deck</span>";
+    const trashEl = document.createElement("div"); trashEl.className = "gpile"; trashEl.innerHTML = "<span>Garbage</span>";
+    const bar = document.createElement("div"); bar.className = "gbar"; bar.innerHTML = "<i></i>";
+    table.append(deckEl, trashEl, bar);
+    deckEl.addEventListener("click", () => { if (gm.phase === "draw" && gHuman()) gDraw(); });
+    trashEl.addEventListener("click", () => gChoose(gm.turn, "trash"));
+    Object.assign(gm, { deckEl, trashEl, bar });
+    const cards = deck.map(mkCard);
+    // Deal: one face-down card on every spot, the rest is the deck.
+    for (const pl of gm.players) for (const s of pl.spots) s.down = cards.pop();
+    gm.deck = cards;
+    $("gover").hidden = true;
+    gLayout();
+    gTurn(0);
+  }
+  const gHuman = () => G.who === "friend" || gm.turn === 0;
+  const names = () => G.who === "cpu" ? ["You", "Computer"] : ["Player 1", "Player 2"];
+
+  // Positions: the player at the bottom (0) gets the biggest cards; against the computer its row is smaller.
+  function gLayout() {
+    if (!gm) return;
+    const box = $("gtable").getBoundingClientRect(), W = box.width, H = box.height, n = gm.answers.length, gap = Math.max(6, W * 0.008);
+    const fr = G.who === "cpu" ? [0.22, 0.36, 0.42] : [0.33, 0.30, 0.37];
+    const rows = [];
+    let y = 0;
+    for (const f of fr) { rows.push([y, f * H]); y += f * H; }
+    const rowFor = k => k === 0 ? rows[2] : rows[0];
+    gm.geo = {};
+    gm.players.forEach((pl, k) => {
+      const [ry, rh] = rowFor(k), labH = Math.min(46, rh * 0.24), pad = 8;
+      const ch = rh - labH - pad * 2, cw = Math.min(ch * 0.72, (W - 40 - (n + 1) * gap) / n), h = cw / 0.72;
+      const x0 = (W - (n * cw + (n - 1) * gap)) / 2, top = ry + pad + (rh - labH - pad * 2 - h) / 2;
+      Object.assign(pl.band.style, { left: x0 - 10 + "px", top: ry + 2 + "px", width: n * cw + (n - 1) * gap + 20 + "px", height: rh - 4 + "px" });
+      pl.geo = pl.spots.map((s, i) => ({ x: x0 + i * (cw + gap), y: top, w: cw, h }));
+      pl.spots.forEach((s, i) => {
+        const g = pl.geo[i];
+        Object.assign(s.slot.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: g.h + "px" });
+        Object.assign(s.lab.style, { left: g.x + "px", top: g.y + g.h + 2 + "px", width: g.w + "px", height: labH + "px", fontSize: Math.min(labH * 0.8, g.w * 0.42) + "px" });
+        if (s.down) gPut(s.down, g, true);
+        if (s.up) gPut(s.up, g, false);
+      });
+      pl.name.style.left = "4px";
+      pl.name.style.top = (k === 0 ? rows[1][0] + rows[1][1] - 30 : rows[1][0] + 4) + "px";
+    });
+    const [my, mh] = rows[1], hh = Math.min(mh * 0.86, 300), hw = hh * 0.72, cx = W / 2;
+    Object.assign($("garbage").querySelector(".gtop").style, { top: my + 6 + "px" });
+    gm.geo.hand = { x: cx - hw / 2, y: my + (mh - hh) / 2 - 6, w: hw, h: hh };
+    const sw = hw * 0.62, sh = hh * 0.62, sy = my + (mh - sh) / 2 - 8;
+    gm.geo.deck = { x: cx - hw / 2 - 40 - sw, y: sy, w: sw, h: sh };
+    gm.geo.trash = { x: cx + hw / 2 + 40, y: sy, w: sw, h: sh };
+    for (const [el, g] of [[gm.deckEl, gm.geo.deck], [gm.trashEl, gm.geo.trash]]) Object.assign(el.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: g.h + "px" });
+    Object.assign(gm.bar.style, { left: gm.geo.hand.x + 10 + "px", top: gm.geo.hand.y + hh + 8 + "px", width: hw - 20 + "px" });
+    gm.deck.forEach((c, i) => gPut(c, gm.geo.deck, true, Math.min(i, 6) * -1.5));
+    gm.trash.forEach(c => gPut(c, gm.geo.trash, false));
+    if (gm.hand) gPut(gm.hand, gm.geo.hand, false);
+    gNames();
+  }
+  function gPut(c, g, down, off = 0) {
+    Object.assign(c.el.style, { left: g.x + off + "px", top: g.y + off + "px", width: g.w + "px", height: g.h + "px" });
+    c.el.classList.toggle("down", down);
+    c.el.querySelector(".front").style.fontSize = g.w * (c.f.op === "div" ? 0.2 : c.f.show.length > 4 && String(c.f.show[0]).length + String(c.f.show[2]).length > 3 ? 0.19 : 0.24) + "px";
+  }
+  function gNames() {
+    const nm = names();
+    gm.players.forEach((pl, k) => {
+      const done = pl.spots.filter(s => s.up).length;
+      pl.name.replaceChildren(nm[k] + " ", Object.assign(document.createElement("b"), { textContent: `${done}/${pl.spots.length}` }));
+      pl.band.classList.toggle("active", gm.turn === k && !gm.over);
+    });
+  }
+  function gTurn(k) {
+    gm.turn = k; gm.phase = "draw"; gNames();
+    gm.deckEl.classList.toggle("go", gHuman());
+    if (!gHuman()) gLater(700, gDraw);
+  }
+  function gDraw() {
+    if (!gm.deck.length) { // Shuffle the garbage back into the deck.
+      const keep = gm.trash.pop();
+      gm.deck = shuffle(gm.trash); gm.trash = keep ? [keep] : [];
+      gm.deck.forEach(c => { gPut(c, gm.geo.deck, true); });
+    }
+    if (!gm.deck.length) return;
+    gm.deckEl.classList.remove("go");
+    gTake(gm.deck.pop());
+  }
+  // A card becomes the card in hand: it flies to the middle and turns face up.
+  function gTake(c) {
+    gm.hand = c; gm.tries = 0; gm.phase = "busy";
+    c.el.classList.add("lift");
+    gPut(c, gm.geo.hand, false);
+    gLater(480, () => {
+      c.el.classList.remove("lift");
+      gm.phase = "place"; gm.t0 = performance.now();
+      if (gHuman()) { gBar(c.f); gDrag(c); }
+      else gLater(900, gCpu);
+    });
+  }
+  function gBar(f) {
+    const i = gm.bar.firstChild;
+    i.style.transition = "none"; i.style.width = "100%"; void i.offsetWidth;
+    i.style.transition = `width ${quickMs(f)}ms linear`; i.style.width = "0%";
+  }
+  function gStopBar() { const i = gm.bar.firstChild; i.style.transition = "none"; i.style.width = "0%"; }
+  const gFits = (k, f) => gm.players[k].spots.findIndex(s => s.ans === f.ans && !s.up);
+  function gCpu() { const i = gFits(1, gm.hand.f); gChoose(1, i < 0 ? "trash" : i); }
+
+  function gChoose(k, target) {
+    if (!gm || gm.phase !== "place" || k !== gm.turn) return;
+    if (!gHuman() && k === 0) return;
+    const c = gm.hand, fit = gFits(k, c.f), pl = gm.players[k];
+    const right = target === "trash" ? fit < 0 : target === fit;
+    if (!right) {
+      gm.tries++;
+      if (gm.tries === 1) record(c.f.key, "miss");
+      c.el.classList.remove("shake"); void c.el.offsetWidth; c.el.classList.add("shake");
+      // After two wrong tries the right place glows.
+      if (gm.tries >= 2) (fit < 0 ? gm.trashEl : pl.spots[fit].slot).classList.add("hint");
+      gPut(c, gm.geo.hand, false);
+      return;
+    }
+    gStopBar();
+    document.querySelectorAll(".hint").forEach(e => e.classList.remove("hint"));
+    const quick = gHuman() && gm.tries === 0 && performance.now() - gm.t0 <= quickMs(c.f);
+    if (gHuman() && gm.tries === 0) record(c.f.key, quick ? "fast" : "ok");
+    c.el.classList.remove("hand");
+    gm.hand = null; gm.phase = "busy";
+    if (target === "trash") {
+      gm.trash.push(c); gPut(c, gm.geo.trash, false);
+      c.el.style.zIndex = 5 + gm.trash.length;
+      gLater(650, () => gTurn(1 - gm.turn));
+      return;
+    }
+    const s = pl.spots[target], under = s.down;
+    s.up = c; s.down = null;
+    c.el.classList.add("placed", "lift");
+    if (quick) { gm.fast++; c.el.classList.add("quick"); gFlash(pl.geo[target]); }
+    gPut(c, pl.geo[target], false);
+    s.lab.classList.add("done");
+    gNames();
+    gLater(460, () => {
+      c.el.classList.remove("lift");
+      if (pl.spots.every(x => x.up)) return gWin(k);
+      gTake(under);
+    });
+  }
+  function gFlash(g) {
+    const f = document.createElement("div"); f.className = "gflash"; f.textContent = "⚡";
+    Object.assign(f.style, { left: g.x + g.w / 2 - 12 + "px", top: g.y - 10 + "px" });
+    $("gtable").append(f); setTimeout(() => f.remove(), 950);
+  }
+  function gWin(k) {
+    gm.over = true; gNames();
+    const nm = names();
+    $("gwin").textContent = G.who === "cpu" ? (k === 0 ? "You win! 🎉" : "Computer wins!") : `${nm[k]} wins! 🎉`;
+    $("gfast").textContent = gm.fast ? `⚡ ${gm.fast} just knew it` : "";
+    gLater(500, () => { $("gover").hidden = false; });
+  }
+  // Drag the card in hand onto a spot or the garbage pile (a tap on a spot works too).
+  function gDrag(c) {
+    const el = c.el;
+    el.classList.add("hand");
+    el.onpointerdown = e => {
+      if (gm.hand !== c || gm.phase !== "place" || !gHuman()) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect(), tb = $("gtable").getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      let moved = false;
+      el.setPointerCapture(e.pointerId);
+      el.classList.add("drag");
+      el.onpointermove = m => { moved = true; el.style.left = m.clientX - tb.left - dx + "px"; el.style.top = m.clientY - tb.top - dy + "px"; };
+      el.onpointerup = u => {
+        el.onpointermove = el.onpointerup = null;
+        el.classList.remove("drag");
+        if (!moved) return gPut(c, gm.geo.hand, false);
+        const x = u.clientX - tb.left, y = u.clientY - tb.top, inside = g => x >= g.x - 8 && x <= g.x + g.w + 8 && y >= g.y - 8 && y <= g.y + g.h + 8;
+        const pl = gm.players[gm.turn];
+        const i = pl.geo.findIndex(inside);
+        if (i >= 0) return gChoose(gm.turn, i);
+        if (inside(gm.geo.trash)) return gChoose(gm.turn, "trash");
+        gPut(c, gm.geo.hand, false);
+      };
+    };
+  }
+  function drawWho() { pickRow($("gwho"), [["cpu", "", "vs Computer"], ["friend", "", "vs a Friend"]], G.who, v => { if (v === G.who) return; G.who = v; gNew(); drawWho(); }); }
+  function gStart() { show("garbage"); drawWho(); gNew(); }
+  addEventListener("resize", () => { if (current === "garbage") gLayout(); });
+  $("gstop").onclick = () => { gClear(); gm = null; toSetup(); };
+  $("gchange").onclick = () => { gClear(); gm = null; toSetup(); };
+  $("gagain").onclick = gNew;
+  $("gstart").onclick = gStart;
+
+  // ---------- Keypad and keyboard ----------
   const pad = $("pad");
-  for (const k of ["7", "8", "9", "4", "5", "6", "1", "2", "3", "back", "0", "ok"]) {
+  for (const k of ["7", "8", "9", "4", "5", "6", "1", "2", "3", "back", "0", "ok", "help"]) {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = k === "back" ? "⌫" : k === "ok" ? "Check" : k;
+    b.textContent = k === "back" ? "⌫" : k === "ok" ? "Check" : k === "help" ? "💡 Show me" : k;
     if (k === "back") b.setAttribute("aria-label", "Erase");
     if (k === "ok") b.className = "ok";
+    if (k === "help") b.className = "help";
     b.onclick = () => type(k);
     pad.append(b);
   }
@@ -485,17 +1599,20 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     if (/^[0-9]$/.test(e.key)) type(e.key);
     else if (e.key === "Backspace") type("back");
     else if (e.key === "Enter") { e.preventDefault(); type("ok"); }
+    else if (e.key === "?") type("help");
     else return;
     if (e.key !== "Enter") e.preventDefault();
   });
 
-  $("start").onclick = start;
-  $("again").onclick = start;
+  $("start").onclick = () => start(deck(st.count));
+  $("again").onclick = () => start(deck(st.count));
+  $("learn").onclick = () => { start(learnDeck(game.notYet.slice(0, 3))); game.learn = true; };
   $("change").onclick = toSetup;
   $("stop").onclick = toSetup;
-  $("timerBtn").onclick = () => { st.showTimer = !st.showTimer; drawTimerBtn(); drawClock(); };
+  $("mineBtn").onclick = openMine;
+  $("mineBack").onclick = () => { if (before === "done" && game) { show("done"); } else toSetup(); };
 
-  drawControls();
+  drawControls(); drawToday();
 })();
 </script>
 
@@ -612,16 +1729,61 @@ window.I18N_PAGE = {
  "Tricky ones": "Les difficiles",
  "Mixed": "Mélangé",
  "Question {0} of {1}": "Question {0} sur {1}",
- "Show timer": "Afficher le chronomètre",
  "Number keys": "Touches numériques",
  "Erase": "Effacer",
- "right": "bonnes",
- "seconds": "secondes",
- "question": "question",
  "Practice again": "Pratiquer encore",
  "Change practice": "Changer la pratique",
  "Pick a times table": "Choisis une table",
- "1 and 0": "1 et 0"
+ "1 and 0": "1 et 0",
+ "Divide": "Division",
+ "Mix": "Mélange",
+ "My facts": "Mes faits",
+ "⚡ {0} today": "⚡ {0} aujourd’hui",
+ "💡 Show me": "💡 Montre-moi",
+ "⚡ Just knew it!": "⚡ Je le savais!",
+ "✓ Right": "✓ Bonne réponse",
+ "Lightning! ⚡": "Comme l’éclair! ⚡",
+ "Perfect! 🎉": "Parfait! 🎉",
+ "⚡ just knew it": "⚡ je le savais",
+ "✓ right {0}": "✓ bonnes {0}",
+ "Not quick yet": "Pas encore rapide",
+ "Learn these 3 ▶": "Apprendre ces 3 ▶",
+ "Learn these 2 ▶": "Apprendre ces 2 ▶",
+ "Learn this one ▶": "Apprendre celui-ci ▶",
+ "Figuring it out": "Je réfléchis",
+ "Quick once": "Rapide une fois",
+ "Just know it": "Je le sais",
+ "Just know it: {0} / {n}": "Je le sais : {0} / {n}",
+ "◀ Back": "◀ Retour",
+ "Start over": "Recommencer",
+ "Tap again to erase": "Touche encore pour effacer",
+ "Adding 0 changes nothing.": "Ajouter 0 ne change rien.",
+ "Anything times 0 is 0.": "Tout nombre fois 0 donne 0.",
+ "~Count by (\\d+)s:": "Compte par bonds de $1 :",
+ "~(\\d+) groups of (\\d+)": "$1 groupes de $2",
+ "~1 group of (\\d+)": "1 groupe de $1",
+ "~(\\d+) rows of (\\d+) = (\\d+)": "$1 rangées de $2 = $3",
+ "~1 row of (\\d+) = (\\d+)": "1 rangée de $1 = $2",
+ "~0 rows of (\\d+) make 0": "0 rangée de $1 donne 0",
+ "~= double (\\d+)": "= le double de $1",
+ "~so (.+)": "donc $1",
+ "🃏 Play Garbage": "🃏 Jouer à Poubelle",
+ "Deck": "Paquet",
+ "Garbage": "Poubelle",
+ "vs Computer": "contre l’ordinateur",
+ "vs a Friend": "contre un ami",
+ "You {0}": "Toi {0}",
+ "Computer {0}": "Ordinateur {0}",
+ "Player 1 {0}": "Joueur 1 {0}",
+ "Player 2 {0}": "Joueur 2 {0}",
+ "You win! 🎉": "Tu gagnes! 🎉",
+ "Computer wins!": "L’ordinateur gagne!",
+ "~Player (\\d) wins! 🎉": "Le joueur $1 gagne! 🎉",
+ "~⚡ (\\d+) just knew it": "⚡ $1 je le savais",
+ "Play again": "Rejouer",
+ "~0 groups of (\\d+)": "0 groupe de $1",
+ "Progress": "Progrès",
+ "Which facts": "Quels faits"
 };
 </script>
 <script>
