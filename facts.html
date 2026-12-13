@@ -387,13 +387,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
    flips up and is your next card. A card with no open spot is garbage and the turn passes. Fill every spot to win. */
 .garbage { position: relative; min-height: 0; }
 .gtable { position: absolute; inset: 0; }
+.grule { position: absolute; z-index: 30; left: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 10px; }
+.grule b { font-family: var(--font-num); font-weight: 700; font-size: clamp(2.4rem, 8vh, 4.4rem); color: #2f5fd0; letter-spacing: -0.05em; white-space: nowrap; }
+.grule .wb-btn { font-size: 1rem; padding: 8px 12px; }
 .gtop { position: absolute; z-index: 30; top: 0; right: 0; display: flex; gap: 10px; align-items: center; }
 .gtop .pick { min-height: 44px; font-size: 1.05rem; }
 .gband { position: absolute; border-radius: 16px; background: rgba(185, 123, 67, 0.12); box-shadow: inset 0 0 0 2px rgba(122, 74, 34, 0.18); transition: box-shadow 0.3s, background 0.3s; }
 .gband.active { background: rgba(242, 183, 5, 0.14); box-shadow: inset 0 0 0 4px #f2b705, 0 0 22px rgba(242, 183, 5, 0.35); }
 .gslot { position: absolute; border-radius: 10px; border: 3px dashed #c9b48f; transition: box-shadow 0.25s; }
 .gslot.hint { box-shadow: 0 0 0 6px #f2b705, 0 0 26px 6px rgba(242, 183, 5, 0.7); }
-.gans { position: absolute; display: grid; place-items: center; font-family: var(--font-num); font-weight: 700; color: var(--ink); line-height: 1; letter-spacing: -0.04em; }
+.gans { position: absolute; display: grid; place-items: center; font-family: var(--font-num); font-weight: 700; color: #8a7558; line-height: 1; letter-spacing: -0.04em; }
 .gans.done { color: #1f7a5a; }
 .gname { position: absolute; font-family: var(--font-display); font-weight: 800; font-size: clamp(1rem, 2.6vh, 1.4rem); color: var(--muted); white-space: nowrap; }
 .gname b { font-family: var(--font-num); color: var(--ink); }
@@ -507,6 +510,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 
     <section class="garbage" id="garbage" hidden>
       <div class="gtable" id="gtable"></div>
+      <div class="grule" id="grule"><button type="button" class="wb-btn dark" id="gprev" aria-label="Smaller table">◀</button><b id="grt">× 6</b><button type="button" class="wb-btn dark" id="gnext" aria-label="Bigger table">▶</button></div>
       <div class="gtop">
         <div class="group" id="gwho" role="group" aria-label="Who are you playing"></div>
         <button type="button" class="wb-btn dark" id="gstop">Stop</button>
@@ -749,6 +753,7 @@ const Workbench = (() => {
   const fixedSize = () => st.fam === "as" && ["five", "ten", "tricky"].includes(st.strat.as);
 
   function drawControls() {
+    $("gstart").hidden = st.fam !== "md";
     pickRow($("fam"), FAMS, st.fam, v => { if (v === st.fam) return; st.fam = v; st.op = v === "as" ? "add" : "mul"; drawControls(); });
     pickRow($("op"), OPS[st.fam], st.op, v => { st.op = v; drawControls(); });
     const list = st.fam === "as" ? ADD_STRATS : MUL_STRATS, back = st.op === "sub" || st.op === "div";
@@ -1346,50 +1351,48 @@ const Workbench = (() => {
   };
 
   // ---------- Garbage: the card game ----------
-  const G = { who: "cpu" };
+  // Shawn 2026-12-13: multiplication only, one times table per game. Cards show only a product (48). Spots are
+  // numbered 1 to 10, so in the × 6 game 48 goes on spot 8: students link each product to its place in the table.
+  const G = { who: "cpu", t: 6 };
   let gm = null;
   const gTimers = [];
   const gLater = (ms, fn) => gTimers.push(setTimeout(fn, calm ? Math.min(ms, 80) : ms));
   const gClear = () => { gTimers.forEach(clearTimeout); gTimers.length = 0; };
-  const cardText = f => f.show[f.show.length - 1] === BOX ? f.show.slice(0, -2) : f.show;
 
   function gNew() {
     gClear();
-    const p = pool(), byAns = new Map();
-    for (const f of p) { if (!byAns.has(f.ans)) byAns.set(f.ans, []); byAns.get(f.ans).push(f); }
-    const answers = shuffle([...byAns.keys()]).slice(0, 10).sort((x, y) => x - y);
-    const deck = [];
-    for (const a of answers) { const fs = shuffle(byAns.get(a).slice()); for (let i = 0; i < 4; i++) deck.push(fs[i % fs.length]); }
-    const junk = shuffle(p.filter(f => !answers.includes(f.ans))).slice(0, 8);
-    deck.push(...junk);
-    shuffle(deck);
+    const t = G.t, idx = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const vals = [];
+    for (const i of idx) for (let r = 0; r < 4; r++) vals.push({ v: t * i, i });
+    // Garbage cards: products past spot 10, and numbers that are not in this table.
+    const junk = new Set([11 * t, 12 * t]);
+    const lo = t + 1, hi = 10 * t - 1, others = [];
+    for (let v = lo; v <= hi; v++) if (v % t) others.push(v);
+    for (const v of shuffle(others)) { if (junk.size >= 8) break; junk.add(v); }
+    for (let v = 13 * t; junk.size < 8; v += t) junk.add(v);
+    for (const v of junk) vals.push({ v, i: 0 });
+    shuffle(vals);
     const table = $("gtable");
     table.replaceChildren();
-    gm = { answers, deck: [], trash: [], players: [], turn: 0, hand: null, phase: "busy", fast: 0, t0: 0, tries: 0, over: false };
-    const mkCard = f => {
+    gm = { deck: [], trash: [], players: [], turn: 0, hand: null, phase: "busy", fast: 0, t0: 0, tries: 0, over: false };
+    const mkCard = ({ v, i }) => {
       const el = document.createElement("div");
       el.className = "gcard down";
       const inn = document.createElement("div"); inn.className = "in";
-      const front = document.createElement("div"); front.className = "face front";
-      const t = cardText(f), lines = f.op === "div" ? [t.slice(0, 3), t.slice(3)] : [t];
-      for (const line of lines) {
-        const d = document.createElement("div");
-        for (const tok of line) { if (tok === BOX) d.append(Object.assign(document.createElement("span"), { className: "box" })); else d.append(String(tok)); d.append(" "); }
-        front.append(d);
-      }
+      const front = document.createElement("div"); front.className = "face front"; front.textContent = v;
       const back = document.createElement("div"); back.className = "face back";
       inn.append(front, back); el.append(inn); table.append(el);
-      return { f, el };
+      return { v, i, f: i ? fact("mul", t, i) : null, el };
     };
     for (let k = 0; k < 2; k++) {
       const band = document.createElement("div"); band.className = "gband"; table.prepend(band);
       const name = document.createElement("div"); name.className = "gname"; table.append(name);
-      gm.players.push({ band, name, spots: answers.map(ans => {
+      gm.players.push({ band, name, spots: idx.map((i, j) => {
         const slot = document.createElement("div"); slot.className = "gslot";
-        const lab = document.createElement("div"); lab.className = "gans"; lab.textContent = ans;
+        const lab = document.createElement("div"); lab.className = "gans"; lab.textContent = i;
         table.append(slot, lab);
-        for (const e of [slot, lab]) e.addEventListener("click", () => gChoose(k, answers.indexOf(ans)));
-        return { ans, slot, lab, down: null, up: null };
+        for (const e of [slot, lab]) e.addEventListener("click", () => gChoose(k, j));
+        return { i, slot, lab, down: null, up: null };
       }) });
     }
     const deckEl = document.createElement("div"); deckEl.className = "gpile"; deckEl.innerHTML = "<span>Deck</span>";
@@ -1399,21 +1402,21 @@ const Workbench = (() => {
     deckEl.addEventListener("click", () => { if (gm.phase === "draw" && gHuman()) gDraw(); });
     trashEl.addEventListener("click", () => gChoose(gm.turn, "trash"));
     Object.assign(gm, { deckEl, trashEl, bar });
-    const cards = deck.map(mkCard);
-    // Deal: one face-down card on every spot, the rest is the deck.
+    const cards = vals.map(mkCard);
     for (const pl of gm.players) for (const s of pl.spots) s.down = cards.pop();
     gm.deck = cards;
     $("gover").hidden = true;
+    drawRule();
     gLayout();
     gTurn(0);
   }
   const gHuman = () => G.who === "friend" || gm.turn === 0;
   const names = () => G.who === "cpu" ? ["You", "Computer"] : ["Player 1", "Player 2"];
+  const gQuick = c => c.f ? quickMs(c.f) : 3000;
 
-  // Positions: the player at the bottom (0) gets the biggest cards; against the computer its row is smaller.
   function gLayout() {
     if (!gm) return;
-    const box = $("gtable").getBoundingClientRect(), W = box.width, H = box.height, n = gm.answers.length, gap = Math.max(6, W * 0.008);
+    const box = $("gtable").getBoundingClientRect(), W = box.width, H = box.height, n = 10, gap = Math.max(6, W * 0.008);
     const fr = G.who === "cpu" ? [0.22, 0.36, 0.42] : [0.33, 0.30, 0.37];
     const rows = [];
     let y = 0;
@@ -1421,7 +1424,7 @@ const Workbench = (() => {
     const rowFor = k => k === 0 ? rows[2] : rows[0];
     gm.geo = {};
     gm.players.forEach((pl, k) => {
-      const [ry, rh] = rowFor(k), labH = Math.min(46, rh * 0.24), pad = 8;
+      const [ry, rh] = rowFor(k), labH = Math.min(36, rh * 0.2), pad = 8;
       const ch = rh - labH - pad * 2, cw = Math.min(ch * 0.72, (W - 40 - (n + 1) * gap) / n), h = cw / 0.72;
       const x0 = (W - (n * cw + (n - 1) * gap)) / 2, top = ry + pad + (rh - labH - pad * 2 - h) / 2;
       Object.assign(pl.band.style, { left: x0 - 10 + "px", top: ry + 2 + "px", width: n * cw + (n - 1) * gap + 20 + "px", height: rh - 4 + "px" });
@@ -1429,7 +1432,7 @@ const Workbench = (() => {
       pl.spots.forEach((s, i) => {
         const g = pl.geo[i];
         Object.assign(s.slot.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: g.h + "px" });
-        Object.assign(s.lab.style, { left: g.x + "px", top: g.y + g.h + 2 + "px", width: g.w + "px", height: labH + "px", fontSize: Math.min(labH * 0.8, g.w * 0.42) + "px" });
+        Object.assign(s.lab.style, { left: g.x + "px", top: g.y + g.h + 2 + "px", width: g.w + "px", height: labH + "px", fontSize: Math.min(labH * 0.75, g.w * 0.3) + "px" });
         if (s.down) gPut(s.down, g, true);
         if (s.up) gPut(s.up, g, false);
       });
@@ -1438,6 +1441,7 @@ const Workbench = (() => {
     });
     const [my, mh] = rows[1], hh = Math.min(mh * 0.86, 300), hw = hh * 0.72, cx = W / 2;
     Object.assign($("garbage").querySelector(".gtop").style, { top: my + 6 + "px" });
+    Object.assign($("grule").style, { top: my + mh / 2 + "px" });
     gm.geo.hand = { x: cx - hw / 2, y: my + (mh - hh) / 2 - 6, w: hw, h: hh };
     const sw = hw * 0.62, sh = hh * 0.62, sy = my + (mh - sh) / 2 - 8;
     gm.geo.deck = { x: cx - hw / 2 - 40 - sw, y: sy, w: sw, h: sh };
@@ -1452,13 +1456,13 @@ const Workbench = (() => {
   function gPut(c, g, down, off = 0) {
     Object.assign(c.el.style, { left: g.x + off + "px", top: g.y + off + "px", width: g.w + "px", height: g.h + "px" });
     c.el.classList.toggle("down", down);
-    c.el.querySelector(".front").style.fontSize = g.w * (c.f.op === "div" ? 0.2 : c.f.show.length > 4 && String(c.f.show[0]).length + String(c.f.show[2]).length > 3 ? 0.19 : 0.24) + "px";
+    c.el.querySelector(".front").style.fontSize = g.w * (String(c.v).length >= 3 ? 0.34 : 0.46) + "px";
   }
   function gNames() {
     const nm = names();
     gm.players.forEach((pl, k) => {
       const done = pl.spots.filter(s => s.up).length;
-      pl.name.replaceChildren(nm[k] + " ", Object.assign(document.createElement("b"), { textContent: `${done}/${pl.spots.length}` }));
+      pl.name.replaceChildren(nm[k] + " ", Object.assign(document.createElement("b"), { textContent: `${done}/10` }));
       pl.band.classList.toggle("active", gm.turn === k && !gm.over);
     });
   }
@@ -1468,7 +1472,7 @@ const Workbench = (() => {
     if (!gHuman()) gLater(700, gDraw);
   }
   function gDraw() {
-    if (!gm.deck.length) { // Shuffle the garbage back into the deck.
+    if (!gm.deck.length) {
       const keep = gm.trash.pop();
       gm.deck = shuffle(gm.trash); gm.trash = keep ? [keep] : [];
       gm.deck.forEach(c => { gPut(c, gm.geo.deck, true); });
@@ -1477,7 +1481,6 @@ const Workbench = (() => {
     gm.deckEl.classList.remove("go");
     gTake(gm.deck.pop());
   }
-  // A card becomes the card in hand: it flies to the middle and turns face up.
   function gTake(c) {
     gm.hand = c; gm.tries = 0; gm.phase = "busy";
     c.el.classList.add("lift");
@@ -1485,37 +1488,36 @@ const Workbench = (() => {
     gLater(480, () => {
       c.el.classList.remove("lift");
       gm.phase = "place"; gm.t0 = performance.now();
-      if (gHuman()) { gBar(c.f); gDrag(c); }
+      if (gHuman()) { gBar(c); gDrag(c); }
       else gLater(900, gCpu);
     });
   }
-  function gBar(f) {
+  function gBar(c) {
     const i = gm.bar.firstChild;
     i.style.transition = "none"; i.style.width = "100%"; void i.offsetWidth;
-    i.style.transition = `width ${quickMs(f)}ms linear`; i.style.width = "0%";
+    i.style.transition = `width ${gQuick(c)}ms linear`; i.style.width = "0%";
   }
   function gStopBar() { const i = gm.bar.firstChild; i.style.transition = "none"; i.style.width = "0%"; }
-  const gFits = (k, f) => gm.players[k].spots.findIndex(s => s.ans === f.ans && !s.up);
-  function gCpu() { const i = gFits(1, gm.hand.f); gChoose(1, i < 0 ? "trash" : i); }
+  const gFits = (k, c) => c.i ? gm.players[k].spots.findIndex(s => s.i === c.i && !s.up) : -1;
+  function gCpu() { const i = gFits(1, gm.hand); gChoose(1, i < 0 ? "trash" : i); }
 
   function gChoose(k, target) {
     if (!gm || gm.phase !== "place" || k !== gm.turn) return;
     if (!gHuman() && k === 0) return;
-    const c = gm.hand, fit = gFits(k, c.f), pl = gm.players[k];
+    const c = gm.hand, fit = gFits(k, c), pl = gm.players[k];
     const right = target === "trash" ? fit < 0 : target === fit;
     if (!right) {
       gm.tries++;
-      if (gm.tries === 1) record(c.f.key, "miss");
+      if (gm.tries === 1 && c.f && gHuman()) record(c.f.key, "miss");
       c.el.classList.remove("shake"); void c.el.offsetWidth; c.el.classList.add("shake");
-      // After two wrong tries the right place glows.
       if (gm.tries >= 2) (fit < 0 ? gm.trashEl : pl.spots[fit].slot).classList.add("hint");
       gPut(c, gm.geo.hand, false);
       return;
     }
     gStopBar();
     document.querySelectorAll(".hint").forEach(e => e.classList.remove("hint"));
-    const quick = gHuman() && gm.tries === 0 && performance.now() - gm.t0 <= quickMs(c.f);
-    if (gHuman() && gm.tries === 0) record(c.f.key, quick ? "fast" : "ok");
+    const quick = gHuman() && gm.tries === 0 && performance.now() - gm.t0 <= gQuick(c);
+    if (gHuman() && gm.tries === 0 && c.f) record(c.f.key, quick ? "fast" : "ok");
     c.el.classList.remove("hand");
     gm.hand = null; gm.phase = "busy";
     if (target === "trash") {
@@ -1533,7 +1535,7 @@ const Workbench = (() => {
     gNames();
     gLater(460, () => {
       c.el.classList.remove("lift");
-      if (pl.spots.every(x => x.up)) return gWin(k);
+      if (pl.spots.every(x => x.up)) { if (under) { gm.deck.push(under); gPut(under, gm.geo.deck, true); } return gWin(k); }
       gTake(under);
     });
   }
@@ -1549,7 +1551,6 @@ const Workbench = (() => {
     $("gfast").textContent = gm.fast ? `⚡ ${gm.fast} just knew it` : "";
     gLater(500, () => { $("gover").hidden = false; });
   }
-  // Drag the card in hand onto a spot or the garbage pile (a tap on a spot works too).
   function gDrag(c) {
     const el = c.el;
     el.classList.add("hand");
@@ -1574,8 +1575,16 @@ const Workbench = (() => {
       };
     };
   }
+  // The table being played, big at the left of the middle; the arrows change it and deal a new game.
+  function drawRule() { $("grt").textContent = "× " + G.t; }
+  $("gprev").onclick = () => { G.t = G.t <= 2 ? 12 : G.t - 1; gNew(); };
+  $("gnext").onclick = () => { G.t = G.t >= 12 ? 2 : G.t + 1; gNew(); };
   function drawWho() { pickRow($("gwho"), [["cpu", "", "vs Computer"], ["friend", "", "vs a Friend"]], G.who, v => { if (v === G.who) return; G.who = v; gNew(); drawWho(); }); }
-  function gStart() { show("garbage"); drawWho(); gNew(); }
+  function gStart() {
+    const t = Number(st.strat.md);
+    if (t >= 2 && t <= 12) G.t = t;
+    show("garbage"); drawWho(); gNew();
+  }
   addEventListener("resize", () => { if (current === "garbage") gLayout(); });
   $("gstop").onclick = () => { gClear(); gm = null; toSetup(); };
   $("gchange").onclick = () => { gClear(); gm = null; toSetup(); };
