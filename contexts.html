@@ -749,6 +749,14 @@ const Workbench = (() => {
     { s: "A quiz starts you at 20 points. You lose 2 points for each wrong answer, up to 10 wrong.", x: "Wrong answers", y: "Points", t: "d", b: 20, m: -2, x0: 0, x1: 10, half: "Can you get 2½ answers wrong?" },
     { s: "A snail starts 3 cm from a rock. It crawls away 1 cm each minute for 9 minutes.", x: "Time (minutes)", y: "Distance (cm)", t: "c", b: 3, m: 1, x0: 0, x1: 9, half: "Is the snail somewhere at 2½ minutes?" }
   ];
+  // Stories 1 to 3 stay in order (discrete, continuous, discrete); the rest are shuffled on every visit so the
+  // type can't be guessed from the order (Shawn 2026-12-14). Never more than 3 of one type in a row.
+  for (let tries = 0; tries < 200; tries++) {
+    const rest = S.slice(3);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    const all = S.slice(0, 3).concat(rest);
+    if (all.every((q, i) => i < 3 || !(all[i - 1].t === q.t && all[i - 2].t === q.t && all[i - 3].t === q.t))) { S.splice(0, S.length, ...all); break; }
+  }
   S.forEach(q => {
     q.pts = []; for (let x = q.x0; x <= q.x1; x++) q.pts.push([x, q.b + q.m * x]);
     const ys = q.pts.map(p => p[1]);
@@ -845,11 +853,11 @@ const Workbench = (() => {
   learnDraw();
 
   // ---------- Practice ----------
-  const KEY = "mv-discont-v1";
+  const KEY = "mv-discont-v2"; // progress is saved per story (its English text), since the order changes each visit
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
-  let cur = Math.max(0, S.findIndex((q, i) => !saved[i]));
+  let cur = Math.max(0, S.findIndex((q, i) => !saved[S[i].s]));
   let q, G, pick, done, shown, dots, ends, dragI = -1, hover = null;
   const k = (x, y) => x + "," + y;
   const svg = $("grid");
@@ -865,8 +873,8 @@ const Workbench = (() => {
     const segs = $("psegs").children;
     let n = 0;
     S.forEach((_, i) => {
-      segs[i].className = "ps" + (saved[i] === "ok" ? " on" : saved[i] === "shown" ? " shown" : "") + (i === cur ? " cur" : "");
-      if (saved[i] === "ok") n++;
+      segs[i].className = "ps" + (saved[S[i].s] === "ok" ? " on" : saved[S[i].s] === "shown" ? " shown" : "") + (i === cur ? " cur" : "");
+      if (saved[S[i].s] === "ok") n++;
     });
     const c = $("count"); c.textContent = n + "/30";
     if (bump && !reduce) { c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); }
@@ -876,7 +884,7 @@ const Workbench = (() => {
     cur = (i + S.length) % S.length; q = S[cur];
     pick = null; done = false; shown = false; dots = new Map(); ends = []; dragI = -1; hover = null;
     $("qn").textContent = cur + 1;
-    $("qtick").hidden = saved[cur] !== "ok";
+    $("qtick").hidden = saved[S[cur].s] !== "ok";
     $("story").textContent = q.s;
     $("why").textContent = ""; $("why").className = "why";
     $("msg").textContent = ""; $("msg").className = "msg";
@@ -1018,13 +1026,13 @@ const Workbench = (() => {
   function autoCheck() { if (grade().all) win(); }
   function win() {
     done = true;
-    if (!shown) { saved[cur] = "ok"; save(); }
+    if (!shown) { saved[S[cur].s] = "ok"; save(); }
     drawGraph(null, null, true);
     $("msg").className = "msg ok"; $("msg").textContent = shown ? "That's the graph." : "✓ You got it!";
-    $("qtick").hidden = saved[cur] !== "ok";
+    $("qtick").hidden = saved[S[cur].s] !== "ok";
     $("next").classList.add("ready");
     buttons(); drawProg(!shown);
-    if (!shown && S.every((_, i) => saved[i] === "ok")) { const b = $("banner"); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 2600); }
+    if (!shown && S.every((_, i) => saved[S[i].s] === "ok")) { const b = $("banner"); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 2600); }
   }
   $("check").addEventListener("click", () => {
     const r = grade();
@@ -1052,7 +1060,7 @@ const Workbench = (() => {
   $("show").addEventListener("click", () => {
     if (done) return;
     shown = true;
-    if (saved[cur] !== "ok") { saved[cur] = "shown"; save(); }
+    if (saved[S[cur].s] !== "ok") { saved[S[cur].s] = "shown"; save(); }
     if (!pick) choose(true);
     setTable(true);
     drawGraph(null, q.t === "d" ? "pop" : "sweep");
