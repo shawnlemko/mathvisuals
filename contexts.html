@@ -326,6 +326,17 @@ table.tov { border-collapse: collapse; }
 .count.bump { animation: bump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes bump { 40% { transform: scale(1.45); color: #1f9a68; } }
 
+/* Definition bar under the title */
+.defs { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: -4px 0 12px; flex: none; }
+.def { display: flex; align-items: center; gap: 14px; padding: 6px 16px; border-radius: 12px; background: #fffaf0; border: 3px solid; }
+.def.d { border-color: #c2571a; } .def.c { border-color: #2f5fd0; }
+.def svg { width: 76px; height: 26px; flex: none; }
+.def.d svg circle { fill: #c2571a; } .def.c svg line { stroke: #2f5fd0; }
+.def h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; line-height: 1.1; }
+.def.d h2 { color: #c2571a; } .def.c h2 { color: #2f5fd0; }
+.def p { margin: 0; font-weight: 700; font-size: 1.1rem; line-height: 1.25; color: #1b2733; }
+@media (max-height: 800px) and (min-width: 861px) { .def { padding: 3px 14px; } .def h2 { font-size: 1.15rem; } .def p { font-size: 1rem; } .defs { margin-bottom: 8px; } }
+
 /* Learning */
 .learn { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 14px 22px; }
 .learn[hidden] { display: none !important; }
@@ -370,6 +381,12 @@ table.tov { border-collapse: collapse; }
       <button type="button" data-mode="learn" class="on" aria-pressed="true">Learning</button><button type="button" data-mode="practice" aria-pressed="false">Practice</button>
     </div>
   </header>
+
+  <!-- The two words, defined once, always in view (Shawn 2026-12-14): Discrete on the left, Continuous on the right. -->
+  <div class="defs">
+    <div class="def d"><svg viewBox="0 0 110 34" aria-hidden="true"><circle cx="12" cy="28" r="6"/><circle cx="40" cy="21" r="6"/><circle cx="68" cy="14" r="6"/><circle cx="96" cy="7" r="6"/></svg><div><h2>Discrete</h2><p>Countable. Nothing in between. Graph dots.</p></div></div>
+    <div class="def c"><svg viewBox="0 0 110 34" aria-hidden="true"><line x1="10" y1="28" x2="100" y2="6" stroke-width="6" stroke-linecap="round"/></svg><div><h2>Continuous</h2><p>Measured. Every value in between. Graph a line.</p></div></div>
+  </div>
 
   <!-- Learning: one slider, two stories -->
   <div class="learn" id="learn">
@@ -732,6 +749,14 @@ const Workbench = (() => {
     { s: "A quiz starts you at 20 points. You lose 2 points for each wrong answer, up to 10 wrong.", x: "Wrong answers", y: "Points", t: "d", b: 20, m: -2, x0: 0, x1: 10, half: "Can you get 2½ answers wrong?" },
     { s: "A snail starts 3 cm from a rock. It crawls away 1 cm each minute for 9 minutes.", x: "Time (minutes)", y: "Distance (cm)", t: "c", b: 3, m: 1, x0: 0, x1: 9, half: "Is the snail somewhere at 2½ minutes?" }
   ];
+  // Stories 1 to 3 stay in order (discrete, continuous, discrete); the rest are shuffled on every visit so the
+  // type can't be guessed from the order (Shawn 2026-12-14). Never more than 3 of one type in a row.
+  for (let tries = 0; tries < 200; tries++) {
+    const rest = S.slice(3);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    const all = S.slice(0, 3).concat(rest);
+    if (all.every((q, i) => i < 3 || !(all[i - 1].t === q.t && all[i - 2].t === q.t && all[i - 3].t === q.t))) { S.splice(0, S.length, ...all); break; }
+  }
   S.forEach(q => {
     q.pts = []; for (let x = q.x0; x <= q.x1; x++) q.pts.push([x, q.b + q.m * x]);
     const ys = q.pts.map(p => p[1]);
@@ -828,11 +853,11 @@ const Workbench = (() => {
   learnDraw();
 
   // ---------- Practice ----------
-  const KEY = "mv-discont-v1";
+  const KEY = "mv-discont-v2"; // progress is saved per story (its English text), since the order changes each visit
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
-  let cur = Math.max(0, S.findIndex((q, i) => !saved[i]));
+  let cur = Math.max(0, S.findIndex((q, i) => !saved[S[i].s]));
   let q, G, pick, done, shown, dots, ends, dragI = -1, hover = null;
   const k = (x, y) => x + "," + y;
   const svg = $("grid");
@@ -848,8 +873,8 @@ const Workbench = (() => {
     const segs = $("psegs").children;
     let n = 0;
     S.forEach((_, i) => {
-      segs[i].className = "ps" + (saved[i] === "ok" ? " on" : saved[i] === "shown" ? " shown" : "") + (i === cur ? " cur" : "");
-      if (saved[i] === "ok") n++;
+      segs[i].className = "ps" + (saved[S[i].s] === "ok" ? " on" : saved[S[i].s] === "shown" ? " shown" : "") + (i === cur ? " cur" : "");
+      if (saved[S[i].s] === "ok") n++;
     });
     const c = $("count"); c.textContent = n + "/30";
     if (bump && !reduce) { c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); }
@@ -859,7 +884,7 @@ const Workbench = (() => {
     cur = (i + S.length) % S.length; q = S[cur];
     pick = null; done = false; shown = false; dots = new Map(); ends = []; dragI = -1; hover = null;
     $("qn").textContent = cur + 1;
-    $("qtick").hidden = saved[cur] !== "ok";
+    $("qtick").hidden = saved[S[cur].s] !== "ok";
     $("story").textContent = q.s;
     $("why").textContent = ""; $("why").className = "why";
     $("msg").textContent = ""; $("msg").className = "msg";
@@ -1001,13 +1026,13 @@ const Workbench = (() => {
   function autoCheck() { if (grade().all) win(); }
   function win() {
     done = true;
-    if (!shown) { saved[cur] = "ok"; save(); }
+    if (!shown) { saved[S[cur].s] = "ok"; save(); }
     drawGraph(null, null, true);
     $("msg").className = "msg ok"; $("msg").textContent = shown ? "That's the graph." : "✓ You got it!";
-    $("qtick").hidden = saved[cur] !== "ok";
+    $("qtick").hidden = saved[S[cur].s] !== "ok";
     $("next").classList.add("ready");
     buttons(); drawProg(!shown);
-    if (!shown && S.every((_, i) => saved[i] === "ok")) { const b = $("banner"); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 2600); }
+    if (!shown && S.every((_, i) => saved[S[i].s] === "ok")) { const b = $("banner"); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 2600); }
   }
   $("check").addEventListener("click", () => {
     const r = grade();
@@ -1035,7 +1060,7 @@ const Workbench = (() => {
   $("show").addEventListener("click", () => {
     if (done) return;
     shown = true;
-    if (saved[cur] !== "ok") { saved[cur] = "shown"; save(); }
+    if (saved[S[cur].s] !== "ok") { saved[S[cur].s] = "shown"; save(); }
     if (!pick) choose(true);
     setTable(true);
     drawGraph(null, q.t === "d" ? "pop" : "sweep");
@@ -1144,6 +1169,10 @@ window.I18N_COMMON = {
 /* French for Discrete vs Continuous (contexts.html). */
 window.I18N_PAGE = {
  "Discrete vs Continuous": "Discret ou continu",
+ "Discrete": "Discret",
+ "Continuous": "Continu",
+ "Countable. Nothing in between. Graph dots.": "Se compte. Rien entre les deux. Trace des points.",
+ "Measured. Every value in between. Graph a line.": "Se mesure. Toutes les valeurs entre les deux. Trace une ligne.",
  "Learning": "Apprendre",
  "Practice": "Pratique",
  "Mode": "Mode",
