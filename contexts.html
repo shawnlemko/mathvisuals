@@ -7,7 +7,8 @@
 <script data-goatcounter="https://shawnlemko.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
-<title>Linear Contexts</title>
+<title>Discrete vs Continuous</title>
+<meta name="claude:search" content="A grade 7 functions tool about discrete and continuous graphs. Learning: drag one slider and watch two stories graph at once, tickets leave dots at whole numbers while water filling leaves a solid line. Practice: 30 real-life stories; students choose discrete (dots) or continuous (line), then graph it on a labelled first-quadrant grid by tapping points or placing the two ends of a line. Show me, a table of values toggle and a 30-step progress bar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=Spline+Sans+Mono:wght@500;700&display=swap">
@@ -146,498 +147,909 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
 </style>
 <style>
-/* Linear Contexts: a table of values on the left, plotted as ordered pairs on a first-quadrant grid.
-   Headings are editable (e.g. n and C) and name the axes. Each axis has its own scale and max inputs;
-   the grid grows past the largest value so points never sit on the edge. */
-.wrap { max-width: 1400px; }
-.lc { display: grid; grid-template-columns: minmax(300px, 470px) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 860px) { .lc { grid-template-columns: 1fr; } }
-/* Fit the window: the table scrolls inside its card, Draw line stays in view. */
-@media (min-width: 861px) and (min-height: 520px) { .lc > .card { display: flex; flex-direction: column; overflow: hidden; } .tvs { flex: 1 1 auto; min-height: 0; overflow-y: auto; } .fit { flex: none; } }
-table.tv { width: 100%; border-collapse: collapse; font-family: var(--font-num); }
-.tv th, .tv td { border: 2px solid var(--grid-major); padding: 0; }
-.tv th { background: var(--chip); }
-.tv input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink); text-align: center; padding: 8px 6px; }
-.tv th input { font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 2rem; color: var(--pt); }
-.tv td input { font-family: var(--font-num); font-weight: 700; font-size: 1.7rem; }
-.tv input:focus-visible { outline: 3px solid var(--pt); outline-offset: -3px; }
-.tv input.bad { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
-/* The plot keeps its shape and fits the screen height, so the whole grid shows on a projector. */
-.plot { position: relative; width: min(100%, calc((100vh - 130px) * 860 / 760)); min-width: min(100%, 480px); margin: 0 auto; }
-.scale { position: absolute; display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--muted); font-size: 1.05rem; white-space: nowrap; }
-.scale label { display: flex; align-items: center; gap: 6px; } .scale label + label { margin-left: 10px; }
-.scale input::placeholder { color: var(--muted); opacity: 0.7; }
-#syBox { left: 4px; top: 2px; } #sxBox { right: 4px; bottom: 2px; }
-.scale input { width: 4em; font-family: var(--font-num); font-weight: 700; font-size: 1.3rem; text-align: center; color: var(--ink); background: var(--sheet); border: 2px solid var(--grid-major); border-radius: 6px; padding: 2px 4px; }
-.g-line { stroke: var(--grid); stroke-width: 1; }
-.g-axis { stroke: var(--ink); stroke-width: 3; }
-.g-tick { fill: var(--ink); font-family: var(--font-num); font-size: 22px; font-weight: 700; }
-.g-name { fill: var(--pt); font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 34px; }
-.g-pt { fill: var(--pt); stroke: var(--sheet); stroke-width: 3; }
-.fit { margin-top: 16px; text-align: center; }
-.fit button { width: 100%; font-family: var(--font-display); font-size: 1.4rem; padding: 12px 16px; background: var(--pt); color: var(--sheet); border-color: var(--pt); }
-.fit button:hover { background: var(--sheet); color: var(--pt); }
-.fit p { margin: 12px 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; color: var(--warn); }
-.g-fit { stroke: var(--orange); stroke-width: 4; stroke-linecap: round; }
-.g-pt.hit { fill: var(--green); transform-box: fill-box; transform-origin: center; }
-.g-pair.hit { fill: var(--green); }
-/* Build function: the start value (green) and the rate of change (orange) build y = mx + b one step at a time. */
-.fit button.alt { margin-top: 10px; background: var(--sheet); color: var(--pt); }
-.fit button.alt:hover { background: var(--chip); }
-.fn { margin-top: 12px; text-align: left; }
-.fn-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 2px; }
-.fn-cap { font-weight: 700; color: var(--muted); font-size: 1rem; }
-.fn-val { font-family: var(--font-num); font-weight: 700; font-size: 1.35rem; }
-.fn-row.start .fn-val { color: var(--green); } .fn-row.rate .fn-val { color: var(--orange); }
-.fn-row.bad .fn-val, .fn-row.bad .fn-cap { color: var(--warn); }
-.fn-eq { margin-top: 8px; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; padding: 6px 8px; border: 2px solid var(--grid-major); border-radius: 10px; overflow-wrap: anywhere; }
-.fn-eq.long { font-size: 1.4rem; }
-.fn-eq i { font-style: italic; color: var(--pt); }
-.e-rate { color: var(--orange); } .e-start { color: var(--green); }
-.e-blank { display: inline-block; width: 1.4em; height: 1em; vertical-align: -0.1em; border: 2px dashed var(--muted); border-radius: 6px; }
-.g-run, .g-rise { stroke: var(--orange); stroke-width: 4; stroke-linecap: round; }
-.g-back { stroke: var(--green); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 10 8; }
-.g-run.bad, .g-rise.bad { stroke: var(--warn); }
-.mk-rate { fill: var(--orange); } .mk-back { fill: var(--green); } .mk-bad { fill: var(--warn); }
-.g-dlab { font-family: var(--font-num); font-size: 24px; font-weight: 700; paint-order: stroke; stroke: var(--sheet); stroke-width: 6px; stroke-linejoin: round; }
-.g-dlab.rate { fill: var(--orange); } .g-dlab.back { fill: var(--green); } .g-dlab.bad { fill: var(--warn); }
-.g-start { fill: none; stroke: var(--green); stroke-width: 5; transform-box: fill-box; transform-origin: center; }
-.g-startpt { fill: var(--green); stroke: var(--sheet); stroke-width: 3; }
-/* Development column (Shawn): each row written as start value + rate × input, ending in the equation. */
-.tv th.dev, .tv td.dev { font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; padding: 0 8px; white-space: nowrap; text-align: left; }
-.tv th.dev { font-family: var(--font-display); font-style: italic; font-size: 1.6rem; color: var(--pt); }
-.tv td.dev .s { color: var(--green); } .tv td.dev .r { color: var(--orange); }
-.deq { margin: 10px 0 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; }
-.deq i { color: var(--pt); } .deq .s { color: var(--green); } .deq .r { color: var(--orange); }
-.g-pair { fill: var(--pt); font-family: var(--font-num); font-size: 22px; font-weight: 700; paint-order: stroke; stroke: var(--sheet); stroke-width: 6px; stroke-linejoin: round; }
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
+/* Discrete vs Continuous (Grade 7 Functions; Shawn 2026-12-14, replaces Linear Contexts).
+   Learning: one slider drives two stories. Tickets ($3 each) only exist at whole numbers, so the trail is dots;
+   water (3 L each minute) exists at every time, so the trail is a solid line. The names appear once both reach the end.
+   Practice: 30 stories, each with a start value, a constant rate and an end, so the graph is fully set.
+   Step 1 pick Discrete (dots) or Continuous (line). Step 2 graph it: tap each point, or tap the two ends of the line
+   (drag an end to move it). Every tap snaps to a grid point. A correct graph celebrates at once; Check gives a hint.
+   Grid: first quadrant, counts by 1, every line labelled, sized to each story. */
+.wrap { max-width: 1500px; }
+header .seg-btns { display: inline-flex; border: 2px solid var(--grid-major); border-radius: 10px; overflow: hidden; }
+header .seg-btns button { border: 0; border-radius: 0; background: var(--sheet); color: var(--ink); font-family: var(--font-display); font-size: 1.2rem; min-height: 48px; padding: 6px 20px; cursor: pointer; }
+header .seg-btns button + button { border-left: 2px solid var(--grid-major); }
+header .seg-btns button.on { background: var(--pt); color: var(--sheet); font-weight: 800; }
+
+.stage { display: grid; grid-template-columns: minmax(340px, 0.82fr) minmax(0, 1.18fr); gap: 22px; }
+.stage[hidden] { display: none !important; }
+@media (max-width: 860px) { .stage { grid-template-columns: 1fr; } }
+.stage > * { min-width: 0; }
+@media (min-width: 861px) and (min-height: 520px) { .stage { flex: 1 1 auto; min-height: 0; } .stage > .board { overflow: visible !important; } }
+.board.wb-board { display: flex; flex-direction: column; }
+.board svg { flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; }
+
+/* Grid */
+.g-line { stroke: #b9cbe6; stroke-width: 1.2; }
+.g-axis { stroke: #1b2733; stroke-width: 3; }
+.g-tick { fill: #1b2733; font-family: var(--font-num); font-size: 20px; font-weight: 700; }
+.g-name { fill: #2f5fd0; font-family: var(--font-display); font-weight: 800; font-size: 24px; }
+.pin { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); }
+.pin.good { fill: #1f9a68; stroke: #0f5a3c; }
+.pin.bad { fill: #d13a55; stroke: #7a1528; }
+.pin.end { cursor: grab; }
+.seg { stroke: #2f5fd0; stroke-width: 7; stroke-linecap: round; }
+.seg.good { stroke: #1f9a68; }
+.seg.bad { stroke: #d13a55; }
+.seg.pre { stroke: #2f5fd0; stroke-width: 4; stroke-dasharray: 10 9; opacity: 0.7; }
+.ghost { fill: rgba(47, 95, 208, 0.18); stroke: #2f5fd0; stroke-width: 2; pointer-events: none; }
+.pinlbl { font-family: var(--font-num); font-size: 18px; font-weight: 700; fill: #1b2733; paint-order: stroke; stroke: #fdfcf7; stroke-width: 6px; stroke-linejoin: round; pointer-events: none; }
+svg.tap { cursor: crosshair; }
+.drop { animation: drop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-box: fill-box; transform-origin: center; }
+@keyframes drop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+.hop { animation: hop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-box: fill-box; transform-origin: center; }
+@keyframes hop { 0% { transform: scale(1); } 45% { transform: scale(1.7); } 100% { transform: scale(1); } }
+
+/* Story card (Practice) */
+.card.wb-card { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 14px 26px; min-height: 0; overflow: hidden; }
+.qnum { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; color: #6b5a48; }
+.qnum b { font-family: var(--font-num); color: #1b2733; font-size: 1.3rem; }
+.qnum .tick { color: #1f9a68; font-size: 1.4rem; }
+.story { margin: 0; font-size: 1.55rem; line-height: 1.35; font-weight: 700; color: #1b2733; min-height: 4.1em; }
+.step { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.step h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; }
+.step .n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #2f5fd0; color: #fff; font-family: var(--font-num); font-weight: 700; font-size: 1.15rem; flex: none; }
+.step.off { opacity: 0.4; }
+.step.ok .n { background: #1f9a68; }
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 10px; border-radius: 14px; cursor: pointer;
+  border: 3px solid #c9b48f; background: #fff; color: #1b2733; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem;
+  box-shadow: 0 4px 0 #c9b48f; transition: transform 0.12s, box-shadow 0.12s, background 0.25s, border-color 0.25s; }
+.pick:active { transform: translateY(3px); box-shadow: 0 1px 0 #c9b48f; }
+.pick svg { width: 110px; height: 34px; }
+.pick small { font-family: var(--font-body); font-weight: 700; font-size: 0.95rem; color: #6b5a48; }
+.pick.ok { border-color: #1f9a68; background: #e5f4ec; box-shadow: 0 4px 0 #1f9a68; }
+.pick.no { border-color: #d13a55; background: #fde8ec; box-shadow: 0 4px 0 #d13a55; animation: shake 0.4s; }
+.pick.dim { opacity: 0.45; }
+.pick:disabled { cursor: default; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.why { margin: 0; min-height: 1.5em; font-weight: 700; font-size: 1.15rem; color: #6b5a48; }
+.why.ok { color: #1f7a5a; } .why.no { color: #a3263c; }
+.tblrow { display: flex; align-items: center; gap: 12px; min-height: 46px; }
+.tblbtn { font-size: 1rem; min-height: 40px; padding: 4px 14px; background: #fff; border: 2px solid #c9b48f; color: #1b2733; border-radius: 10px; cursor: pointer; flex: none; }
+.tblbtn[aria-pressed="true"] { background: #efe3cc; }
+table.tov { border-collapse: collapse; }
+.tov th, .tov td { border: 2px solid #8a7656; padding: 2px 6px; text-align: center; font-family: var(--font-num); font-weight: 700; font-size: 1.2rem; min-width: 2.6ch; background: #fff; }
+.tov th { background: #efe3cc; font-family: var(--font-body); font-size: 0.9rem; text-align: left; white-space: nowrap; }
+.tov[hidden] { display: none; }
+.msg { margin: 0; min-height: 2.7em; font-weight: 700; font-size: 1.15rem; color: #6b5a48; }
+.msg.ok { color: #1f7a5a; font-family: var(--font-display); font-size: 1.4rem; } .msg.no { color: #a3263c; }
+.bar { display: flex; align-items: center; gap: 10px; margin-top: auto; }
+.bar .wb-btn { white-space: nowrap; padding-inline: 16px; }
+.bar .wb-btn:disabled { opacity: 0.45; cursor: default; }
+.qnum .sp { flex: 1; }
+.qnum .nav { min-height: 44px; padding: 4px 16px; font-size: 1.1rem; }
+#next.ready { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { filter: brightness(1.18); transform: scale(1.05); } }
+
+/* Progress: 30 segments fill green (grey when Show me was used); tap one to jump to that story. */
+.prog { display: flex; align-items: center; gap: 12px; }
+.psegs { flex: 1; display: flex; gap: 3px; }
+.ps { flex: 1; height: 16px; border-radius: 4px; border: 0; padding: 0; cursor: pointer; background: #e7dcc6; box-shadow: inset 0 2px 3px rgba(60, 30, 10, 0.25); transition: background 0.4s; }
+.ps.on { background: linear-gradient(180deg, #4cd08f, #1f9a68); }
+.ps.shown { background: linear-gradient(180deg, #c9cfd6, #9aa3ad); }
+.ps.cur { outline: 3px solid #2f5fd0; outline-offset: 1px; }
+.count { font-family: var(--font-num); font-weight: 700; font-size: 1.6rem; color: #1b2733; min-width: 5ch; text-align: right; display: inline-block; }
+.count.bump { animation: bump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes bump { 40% { transform: scale(1.45); color: #1f9a68; } }
+
+/* Learning */
+.learn { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 14px 22px; }
+.learn[hidden] { display: none !important; }
+@media (min-width: 861px) and (min-height: 520px) { .learn { flex: 1 1 auto; min-height: 0; } }
+@media (max-width: 860px) { .learn { grid-template-columns: 1fr; } }
+.lcol { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+.lcol .board { flex: 1 1 auto; min-height: 0; }
+.lhead { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 24px; }
+.lhead p { margin: 0; font-size: 1.4rem; font-weight: 700; flex: 1; }
+.name { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; color: #fff; padding: 4px 16px; border-radius: 10px; white-space: nowrap;
+  transform: scale(0); transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.name.on { transform: scale(1); }
+.name.d { background: #c2571a; } .name.c { background: #2f5fd0; }
+.read { margin: 0; text-align: center; font-family: var(--font-num); font-weight: 700; font-size: 1.5rem; min-height: 1.6em; }
+.read .x { color: #a3263c; } .read .v { color: #1f7a5a; }
+.lbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; }
+.lbar label { font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; white-space: nowrap; }
+.lbar input[type=range] { flex: 1; height: 44px; accent-color: #2f5fd0; cursor: pointer; }
+.trail { stroke: #2f5fd0; stroke-width: 7; stroke-linecap: round; fill: none; }
+.tdot { fill: #c2571a; stroke: #7a3510; stroke-width: 1.5; filter: url(#wb-shadow); }
+.mark { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 2; }
+.nogo { fill: none; stroke: #d13a55; stroke-width: 4; stroke-dasharray: 6 5; }
+.nogo-x { stroke: #d13a55; stroke-width: 4; stroke-linecap: round; }
+
+/* Done banner */
+.banner { position: fixed; left: 50%; top: 42%; z-index: 30; transform: translate(-50%, -50%) scale(0.6); opacity: 0; pointer-events: none;
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 4.5vw, 3.6rem); color: #fff; white-space: nowrap;
+  padding: 18px 40px; border-radius: 22px; background: linear-gradient(180deg, #34a873, #1f7a5a);
+  box-shadow: 0 8px 0 #125240, 0 18px 40px rgba(0, 0, 0, 0.3), inset 0 3px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease-out; }
+.banner.on { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+@media (max-width: 1250px) { .cl-pill { display: none !important; } .story { font-size: 1.3rem; } }
+@media (max-height: 800px) and (min-width: 861px) { .story { font-size: 1.3rem; min-height: 3.4em; } .pick { font-size: 1.15rem; padding: 4px 6px 6px; } .pick svg { height: 22px; } .card.wb-card { gap: 5px; padding-top: 10px; padding-bottom: 10px; } .msg { min-height: 1.5em; } .tov th, .tov td { font-size: 1.05rem; } }
+@media (prefers-reduced-motion: reduce) { .drop, .hop, .pick.no, #next.ready, .count.bump { animation: none; } .name, .banner { transition: none; } }
 </style>
 
-<div class="wrap">
+<div class="wrap wb">
   <header>
     <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
-    <h1>Linear Contexts</h1></div>
+    <h1>Discrete vs Continuous</h1></div>
+    <div class="seg-btns" id="mode" role="group" aria-label="Mode">
+      <button type="button" data-mode="learn" class="on" aria-pressed="true">Learning</button><button type="button" data-mode="practice" aria-pressed="false">Practice</button>
+    </div>
   </header>
 
-  <div class="lc">
-    <div class="card">
-      <div class="tvs"><table class="tv">
-        <thead><tr>
-          <th><input id="hx" value="x" maxlength="12" aria-label="First column heading (horizontal axis)"></th>
-          <th><input id="hy" value="y" maxlength="12" aria-label="Second column heading (vertical axis)"></th>
-          <th class="dev" id="hdev">y =</th>
-        </tr></thead>
-        <tbody id="rows"></tbody>
-      </table></div>
-      <div class="deq" id="deq" aria-live="polite" hidden></div>
-      <div class="fit">
-        <button type="button" id="fitBtn" aria-pressed="false">Draw line</button>
-        <p id="fitNote" aria-live="polite" hidden>Not linear</p>
-        <button type="button" id="buildBtn" class="alt">Build function</button>
-        <div class="fn" id="fn" aria-live="polite" hidden></div>
-      </div>
+  <!-- Learning: one slider, two stories -->
+  <div class="learn" id="learn">
+    <div class="lcol">
+      <div class="lhead wb-card"><p>Tickets cost $3 each.</p><span class="name d" id="nameD">Discrete: dots</span></div>
+      <div class="board wb-board graph clip"><svg id="gD" role="img" aria-label="Tickets graph"></svg></div>
+      <p class="read" id="readD"></p>
     </div>
-    <div class="board" id="board">
-      <div class="plot">
-        <svg id="svg" role="img" aria-label="First-quadrant grid showing the table values as ordered pairs"></svg>
-        <div class="scale" id="sxBox"><label>scale <input id="sx" type="number" min="0" step="any" value="1" aria-label="Horizontal axis scale"></label><label>max <input id="mx" type="number" min="0" step="any" aria-label="Horizontal axis maximum (blank fits the values)"></label></div>
-        <div class="scale" id="syBox"><label>scale <input id="sy" type="number" min="0" step="any" value="1" aria-label="Vertical axis scale"></label><label>max <input id="my" type="number" min="0" step="any" aria-label="Vertical axis maximum (blank fits the values)"></label></div>
-      </div>
+    <div class="lcol">
+      <div class="lhead wb-card"><p>A tap fills 3 L each minute.</p><span class="name c" id="nameC">Continuous: line</span></div>
+      <div class="board wb-board graph clip"><svg id="gC" role="img" aria-label="Water graph"></svg></div>
+      <p class="read" id="readC"></p>
+    </div>
+    <div class="lbar">
+      <label for="slide">Drag me</label>
+      <input type="range" id="slide" min="0" max="6" step="0.01" value="0" aria-label="Number of tickets and minutes">
+      <button type="button" class="wb-btn" id="play">▶ Play</button>
+      <button type="button" class="wb-btn dark" id="reset">Reset</button>
     </div>
   </div>
+
+  <!-- Practice: 30 stories -->
+  <div class="stage" id="practice" hidden>
+    <section class="card wb-card">
+      <div class="qnum"><span>Story <b id="qn">1</b> of 30</span> <span class="tick" id="qtick" hidden>✓</span><span class="sp"></span>
+        <button type="button" class="wb-btn dark nav" id="prev" aria-label="Previous story">◀</button>
+        <button type="button" class="wb-btn warm nav" id="next">Next ▶</button></div>
+      <p class="story" id="story"></p>
+      <div class="step" id="s1"><span class="n">1</span><h2>Dots or a line?</h2></div>
+      <div class="picks">
+        <button type="button" class="pick" data-t="d"><svg viewBox="0 0 110 34" aria-hidden="true"><circle cx="12" cy="28" r="6" fill="#c2571a"/><circle cx="40" cy="21" r="6" fill="#c2571a"/><circle cx="68" cy="14" r="6" fill="#c2571a"/><circle cx="96" cy="7" r="6" fill="#c2571a"/></svg>Discrete<small>dots</small></button>
+        <button type="button" class="pick" data-t="c"><svg viewBox="0 0 110 34" aria-hidden="true"><line x1="10" y1="28" x2="100" y2="6" stroke="#2f5fd0" stroke-width="6" stroke-linecap="round"/><circle cx="10" cy="28" r="6" fill="#2f5fd0"/><circle cx="100" cy="6" r="6" fill="#2f5fd0"/></svg>Continuous<small>line</small></button>
+      </div>
+      <p class="why" id="why" aria-live="polite"></p>
+      <div class="step off" id="s2"><span class="n">2</span><h2>Graph it</h2></div>
+      <div class="tblrow" id="tblrow" style="visibility:hidden"><button type="button" class="tblbtn" id="tblbtn" aria-pressed="false">Table</button><table class="tov" id="tov" hidden></table></div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="bar">
+        <button type="button" class="wb-btn go" id="check">Check</button>
+        <button type="button" class="wb-btn" id="show">Show me</button>
+        <button type="button" class="wb-btn dark" id="clear">Clear</button>
+      </div>
+      <div class="prog"><div class="psegs" id="psegs"></div><span class="count" id="count">0/30</span></div>
+    </section>
+    <div class="board wb-board graph clip"><svg id="grid" class="tap" role="img" aria-label="Grid"></svg></div>
+  </div>
 </div>
+<div class="banner" id="banner" aria-live="polite">All 30 done!</div>
 
 <script>
-(() => {
+window.CURLINK = {
+  label: "Grade 7",
+  strand: "Functions",
+  course: "Mathematics (7–9)",
+  note: "Alberta draft curriculum, June 2026",
+  grades: [
+    { grade: "Grade 7 · Functions", outcome: "Students interpret functions through domain and range.",
+      k: ["A function can be discrete or continuous.",
+          "Domain and range can be discrete or continuous, and the maximum and minimum values can be restricted to model a real-world situation.",
+          "The graph of a discrete function is the set of points described by ordered pairs.",
+          "The graph of a continuous function is a line that connects all points described by ordered pairs."],
+      u: ["Domain and range are attributes of a function."],
+      s: ["Distinguish between discrete and continuous functions.",
+          "Describe restrictions on the domain and range of a function that models a real-world situation.",
+          "Graph a function that models a real-world situation, given a table of values."] },
+    { grade: "Grade 7 · Statistics", outcome: "",
+      k: ["Discrete data are countable, specific values within a range, between which other values cannot exist.",
+          "Continuous data are measurable values within a range, between which infinitely many other values can exist."],
+      u: [], s: [] }
+  ]
+};
+</script>
+<script>
+/* Curricular Link (Shawn 2026-12-01): every tool that aligns to Alberta's Career Education and Financial
+   Literacy (7-9) course shows its grade beside the title and a "Curricular Link" button at the top right.
+   The button opens a bubble with the course's KUSP language for that tool, quoted from the June 2026 draft:
+   Knowledge, Understanding, Skills & Procedures, one block per grade.
+
+   Usage: set window.CURLINK before this script, then add a script tag for curlink.js
+   (build.py inlines it).
+     window.CURLINK = {
+       label: "Grade 7",                         shown as a pill beside the h1
+       strand: "Statistics",                     optional word(s) in the pill, default "Financial Literacy"
+       note: "Alberta draft curriculum ...",     optional line under the course name
+       course: "Career Education and Financial Literacy (7–9)",   optional, this is the default
+       grades: [{ grade: "Grade 7", outcome: "Students ...", k: ["..."], u: ["..."], s: ["..."] }]
+     };
+   The bubble closes with its × button, Escape, or a click outside it. */
+(function () {
+  const C = window.CURLINK;
+  if (!C) return;
+  const css = `
+  .cl-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #1f7a5a; color: #fff;
+    font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+  .cl-pill span { opacity: 0.85; font-weight: 600; }
+  .cl-wrap { position: fixed; top: 5px; right: 20px; z-index: 20; }
+  .cl-btn { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; min-height: 40px; padding: 2px 14px; border-radius: 10px;
+    border: 2px solid #1f7a5a; background: var(--sheet); color: #1f7a5a; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .cl-btn:hover, .cl-btn[aria-expanded="true"] { background: #1f7a5a; color: #fff; }
+  .cl-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+  .cl-pop { position: fixed; z-index: 50; top: 58px; right: 20px; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow: auto;
+    background: #fffaf0; color: #1b2733; border: 3px solid #1f7a5a; border-radius: 16px; padding: 16px 20px 18px;
+    box-shadow: 0 16px 40px rgba(20, 30, 20, 0.3); font-size: 1rem; line-height: 1.4; }
+  .cl-pop[hidden] { display: none; }
+  .cl-pop::before { content: ""; position: absolute; top: -12px; right: 70px; width: 20px; height: 20px; background: #fffaf0;
+    border-left: 3px solid #1f7a5a; border-top: 3px solid #1f7a5a; transform: rotate(45deg); }
+  .cl-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .cl-head > div { flex: 1 1 auto; }
+  .cl-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; flex: 1 1 auto; }
+  .cl-head p { margin: 2px 0 0; color: #6b5a48; font-size: 0.95rem; }
+  .cl-x { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 2px solid #c9b48f; background: #fff; color: #1b2733; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  .cl-g + .cl-g { margin-top: 14px; padding-top: 12px; border-top: 2px dashed #c9b48f; }
+  .cl-g h3 { margin: 0 0 2px; font-family: var(--font-display); font-size: 1.15rem; color: #1f7a5a; }
+  .cl-out { margin: 0 0 10px; font-weight: 700; }
+  .cl-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cl-col { background: #fff; border-radius: 10px; padding: 8px 12px; border-top: 5px solid var(--clc); }
+  .cl-col h4 { margin: 0 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--clc); }
+  .cl-col ul { margin: 0; padding-left: 1.1em; } .cl-col li + li { margin-top: 6px; }
+  .cl-k { --clc: #2f5fd0; } .cl-u { --clc: #7a3fb0; } .cl-s { --clc: #c2571a; }
+  @media (max-width: 700px) { .cl-wrap { position: static; margin-left: auto; } .cl-cols { grid-template-columns: 1fr; } .cl-pop { top: 12px; } .cl-pop::before { display: none; } }`;
+  const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  const header = document.querySelector("header");
+  if (!header) return;
+  const h1 = header.querySelector("h1");
+  if (C.label && h1) {
+    const pill = document.createElement("span");
+    pill.className = "cl-pill";
+    pill.innerHTML = `${esc(C.label)} <span>${esc(C.strand || "Financial Literacy")}</span>`;
+    h1.after(pill);
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "cl-wrap";
+  wrap.innerHTML = `<button type="button" class="cl-btn" aria-expanded="false" aria-controls="clPop">📘 Curricular Link</button>`;
+  (header.closest('.wrap') || document.body).prepend(wrap);
+
+  const pop = document.createElement("div");
+  pop.className = "cl-pop"; pop.id = "clPop"; pop.hidden = true;
+  pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Curricular link");
+  const list = a => (a && a.length) ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<ul><li>—</li></ul>";
+  pop.innerHTML = `<div class="cl-head"><div><h2>${esc(C.course || "Career Education and Financial Literacy (7–9)")}</h2>
+      <p>${esc(C.note || "Alberta draft curriculum, June 2026 · Financial Literacy")}</p></div>
+      <button type="button" class="cl-x" aria-label="Close">×</button></div>` +
+    C.grades.map(g => `<div class="cl-g"><h3>${esc(g.grade)}</h3><p class="cl-out">${esc(g.outcome)}</p>
+      <div class="cl-cols"><div class="cl-col cl-k"><h4>Knowledge</h4>${list(g.k)}</div>
+      <div class="cl-col cl-u"><h4>Understanding</h4>${list(g.u)}</div>
+      <div class="cl-col cl-s"><h4>Skills &amp; Procedures</h4>${list(g.s)}</div></div></div>`).join("");
+  document.body.appendChild(pop);
+
+  const btn = wrap.querySelector(".cl-btn");
+  const show = on => { pop.hidden = !on; btn.setAttribute("aria-expanded", on); if (on) pop.querySelector(".cl-x").focus(); };
+  btn.addEventListener("click", e => { e.stopPropagation(); show(pop.hidden); });
+  pop.querySelector(".cl-x").addEventListener("click", () => { show(false); btn.focus(); });
+  document.addEventListener("click", e => { if (!pop.hidden && !pop.contains(e.target)) show(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) { show(false); btn.focus(); } });
+})();
+</script>
+<script>
+/* Workbench: shared physical pieces for the manipulative tools (Shawn 2026-11-27: "more analog, like a game").
+   One set of pieces so every tool matches: a wooden tray (same wood as the puzzles' game board),
+   a cream paper work mat, and thick glossy plastic algebra tiles and chips.
+   Green positive, red negative with dark stripes (so they still read when printed in black and white).
+
+   Workbench.defs(svg)                       adds the shared gradients, stripes, textures and shadows (once per svg)
+   Workbench.tile(g, {w, h, neg, label, fs}) draws one plastic tile into group g (clears g first); label may end in ²
+   Workbench.chip(g, {cx, cy, r, neg, label, fs}) draws one round counter
+   Workbench.wood(parent, {x, y, w, h, rx}) and Workbench.paper(parent, {...}) draw a tray or a work mat
+   Fixed colours, the same in light and dark mode, like the puzzles. */
+const Workbench = (() => {
   const NS = "http://www.w3.org/2000/svg";
-  const $ = id => document.getElementById(id);
-  const el = (tag, attrs, parent, text) => {
+  const el = (tag, attrs, parent) => {
     const e = document.createElementNS(NS, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]);
-    if (text != null) e.textContent = text;
-    parent.appendChild(e);
+    if (parent) parent.appendChild(e);
     return e;
   };
-  // Plain decimals without float noise (0.1 + 0.2 shows as 0.3).
-  const num = v => String(+v.toFixed(6));
+  const INK = "#14261b", INK_NEG = "#3a0d0a";
 
-  // Plot area inside the SVG viewBox.
-  const W = 860, H = 760, L = 110, R = 40, T = 70, B = 120;
-  const PW = W - L - R, PH = H - T - B;
-  const svg = $("svg");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-
-  // Table: always at least MIN rows, and one blank row after the last filled one.
-  const MIN = 8, rows = $("rows");
-  function addRow() {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td><input inputmode="decimal" autocomplete="off"></td><td><input inputmode="decimal" autocomplete="off"></td><td class="dev"></td>`;
-    rows.appendChild(tr);
-  }
-  for (let i = 0; i < MIN; i++) addRow();
-  const filled = tr => [...tr.querySelectorAll("input")].some(i => i.value.trim() !== "");
-  function tidyRows() {
-    if (filled(rows.lastElementChild)) addRow();
-  }
-
-  // A cell is a number, blank, or bad (not a number, or negative: this grid is the first quadrant).
-  function parse(input) {
-    const s = input.value.trim().replace("−", "-");
-    if (s === "") { input.classList.remove("bad"); return null; }
-    const v = Number(s);
-    const ok = Number.isFinite(v) && v >= 0;
-    input.classList.toggle("bad", !ok);
-    return ok ? v : undefined;
-  }
-
-  // Grid extent per axis: at least 10 squares, and always one square of room past the largest value.
-  const squaresFor = (maxV, step) => Math.max(10, Math.ceil(maxV / step + 1 - 1e-9));
-  // Label every k-th line, k from 1, 2, 5, 10, ... so labels never crowd each other.
-  const kFor = (pxPerSquare, need) => { for (const k of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]) if (pxPerSquare * k >= need) return k; return 1000; };
-
-  function scaleOf(id) {
-    const v = Number($(id).value);
-    const ok = Number.isFinite(v) && v > 0;
-    $(id).classList.toggle("bad", !ok);
-    return ok ? v : 1;
-  }
-
-  // A typed max sets where the axis ends (blank fits the values). Points beyond it still grow the grid so none disappear.
-  function squaresWith(id, maxV, step) {
-    const auto = squaresFor(maxV, step), v = Number($(id).value), blank = $(id).value.trim() === "";
-    const ok = blank || (Number.isFinite(v) && v > 0);
-    $(id).classList.toggle("bad", !ok);
-    $(id).placeholder = num(auto * step);
-    if (blank || !ok) return auto;
-    return Math.max(1, Math.ceil(v / step - 1e-9), Math.ceil(maxV / step + 1 - 1e-9) * (maxV > v ? 1 : 0));
-  }
-
-  // ---- Build function (Shawn): animate how the start value and the rate of change make the function ----
-  // build = how many steps are showing. With n = 0 in the table the start value comes first;
-  // otherwise the rate comes first, then the table is walked back to n = 0 to find the start value.
-  let build = 0, animStep = null;
-  const MINUS = "−";
-  // Numbers as written on the board: up to 4 decimals, otherwise a fraction like 1/3; a real minus sign.
-  function fmt(v) {
-    let s = null;
-    if (Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-6) s = num(v);
-    else for (let q = 2; q <= 12 && s == null; q++) if (Math.abs(v * q - Math.round(v * q)) < 1e-6) s = `${Math.round(v * q)}/${q}`;
-    return (s ?? num(+v.toFixed(3))).replace("-", MINUS);
-  }
-  const signed = v => (v > 0 ? "+" : "") + fmt(v);
-  const paren = v => v < 0 ? `(${fmt(v)})` : fmt(v);
-  const same = (a, b) => Math.abs(a - b) <= 1e-6 * (1 + Math.abs(a) + Math.abs(b));
-
-  // Table sorted by x; the change between each row and the next; linear when every change has the same rate.
-  function model(pts) {
-    const rowsX = [];
-    let twoValues = null;
-    for (const p of [...pts].sort((a, b) => a.x - b.x)) {
-      const q = rowsX[rowsX.length - 1];
-      if (q && same(q.x, p.x)) { if (!same(q.y, p.y)) twoValues = p.x; continue; }
-      rowsX.push(p);
-    }
-    const pairs = rowsX.slice(1).map((p, i) => ({ a: rowsX[i], b: p, run: p.x - rowsX[i].x, rise: p.y - rowsX[i].y }));
-    pairs.forEach(q => q.rate = q.rise / q.run);
-    const m = pairs.length ? pairs[0].rate : 0;
-    const linear = pairs.length > 0 && twoValues == null && pairs.every(q => same(q.rate, m));
-    const first = rowsX[0], b = first ? first.y - m * first.x : 0, hasZero = !!first && same(first.x, 0);
-    let steps = [];
-    if (pairs.length && twoValues == null) steps = hasZero ? ["start", "rate", "fn"] : ["rate", "start", "fn"];
-    if (!linear) steps = steps.slice(0, steps.indexOf("rate") + 1);
-    return { rowsX, pairs, m, b, first, linear, hasZero, twoValues, steps };
-  }
-
-  // Draws the steps on the board. Only the step just added (animStep) animates.
-  function drawBuild(g, md, shown, X, Y) {
-    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const defs = el("defs", {}, g);
-    for (const k of ["rate", "back", "bad"]) {
-      const mk = el("marker", { id: "mk-" + k, viewBox: "0 0 10 10", refX: 7, refY: 5, markerWidth: 4.5, markerHeight: 4.5, orient: "auto" }, defs);
-      el("path", { d: "M0 0L10 5L0 10z", class: "mk-" + k }, mk);
-    }
-    const clip = el("clipPath", { id: "buildClip" }, defs);
-    el("rect", { x: L - 4, y: T - 4, width: PW + 8, height: PH + 8 }, clip);
-    const arrows = el("g", { "clip-path": "url(#buildClip)" }, g);
-    // An arrow grows out of its start; a label fades in once its arrow is drawn.
-    const arrow = (x1, y1, x2, y2, cls, mk, play, delay, dur) => {
-      const a = el("line", { x1, y1, x2, y2, class: cls, "marker-end": `url(#mk-${mk})` }, arrows);
-      if (play && motion) {
-        a.style.transformBox = "view-box"; a.style.transformOrigin = `${x1}px ${y1}px`;
-        const k = Math.abs(x2 - x1) > Math.abs(y2 - y1) ? "scaleX(0)" : "scaleY(0)";
-        a.animate([{ transform: k }, { transform: "none" }], { duration: dur, delay, easing: "ease-out", fill: "backwards" });
-      }
+  function defs(svg) {
+    if (svg.querySelector(":scope > defs.wb-defs")) return;
+    const d = el("defs", { class: "wb-defs" });
+    svg.insertBefore(d, svg.firstChild);
+    const grad = (id, stops, x2 = 0, y2 = 1) => {
+      const g = el("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, d);
+      stops.forEach(([o, c, a = 1]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g));
     };
-    const label = (x, y, txt, cls, anchor, play, delay) => {
-      const t = el("text", { x, y, class: "g-dlab " + cls, "text-anchor": anchor }, g, txt);
-      if (play && motion) t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: "backwards" });
+    // Plastic: lit from above, a little darker at the bottom edge.
+    grad("wb-pos", [[0, "#6fe09d"], [0.55, "#3fbf74"], [1, "#24924f"]]);
+    grad("wb-neg", [[0, "#ff8f86"], [0.55, "#ec564c"], [1, "#bf2f27"]]);
+    grad("wb-gloss", [[0, "#ffffff", 0.55], [1, "#ffffff", 0]]);
+    grad("wb-shade", [[0, "#000000", 0], [0.6, "#000000", 0], [1, "#000000", 0.18]]);
+    grad("wb-wood", [[0, "#dcab70"], [1, "#b97b43"]]);
+    grad("wb-paper", [[0, "#fffaf0"], [1, "#f6ecd8"]]);
+    grad("wb-brass", [[0, "#f3dc8a"], [0.5, "#d2ab45"], [1, "#9a7b2f"]]);
+    grad("wb-walnut", [[0, "#a86d3a"], [1, "#82512a"]]);
+    // Glass marbles: one shading layer over any colour (light top-left, dark rim).
+    const rg = el("radialGradient", { id: "wb-ball", cx: "38%", cy: "32%", r: "72%" }, d);
+    [[0, "#fff", 0.6], [0.28, "#fff", 0], [0.72, "#000", 0], [1, "#000", 0.42]].forEach(([o, c, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, rg));
+    // Push-pin heads for graph points: glossy blue, lit from the top left.
+    const pin = el("radialGradient", { id: "wb-pin", cx: "35%", cy: "30%", r: "75%" }, d);
+    [[0, "#b9ccff"], [0.35, "#4f7fe8"], [1, "#1a3a8f"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, pin));
+    // Burlap for cloth bags: a woven tan pattern.
+    const bp = el("pattern", { id: "wb-burlap", width: 8, height: 8, patternUnits: "userSpaceOnUse" }, d);
+    el("rect", { width: 8, height: 8, fill: "#d9bd8c" }, bp);
+    el("path", { d: "M0 2H8M0 6H8", stroke: "#b8955c", "stroke-width": 1.6, "stroke-opacity": 0.55 }, bp);
+    el("path", { d: "M2 0V8M6 0V8", stroke: "#f0dcb4", "stroke-width": 1.2, "stroke-opacity": 0.5 }, bp);
+    // Dark stripes on every negative piece (Shawn 2026-10-23, for black-and-white printing).
+    const st = el("pattern", { id: "wb-stripe", width: 14, height: 14, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, d);
+    el("rect", { x: 0, y: 0, width: 5, height: 14, fill: "#5a0f0a", "fill-opacity": 0.28 }, st);
+    // Wood grain and paper fibre come from noise, so no image files are needed.
+    const tex = (id, freq, opacity, tint) => {
+      const f = el("filter", { id, x: 0, y: 0, width: 1, height: 1, "color-interpolation-filters": "sRGB" }, d);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: freq, numOctaves: 3, seed: 7, result: "n" }, f);
+      el("feColorMatrix", { in: "n", type: "matrix", values: `0 0 0 0 ${tint[0]}  0 0 0 0 ${tint[1]}  0 0 0 0 ${tint[2]}  0 0 0 ${opacity} 0`, result: "c" }, f);
+      el("feComposite", { in: "c", in2: "SourceGraphic", operator: "in", result: "t" }, f);
+      const m = el("feMerge", {}, f);
+      el("feMergeNode", { in: "SourceGraphic" }, m);
+      el("feMergeNode", { in: "t" }, m);
     };
-    const DOT = 15; // arrows stop short of the dots so the arrowheads show
-
-    if (shown.has("rate")) {
-      // A staircase between each row and the next: rise up (or down) first, then run across (Shawn).
-      const play = animStep === "rate", per = Math.min(1100, 6000 / md.pairs.length);
-      md.pairs.forEach((q, i) => {
-        const ok = same(q.rate, md.m), cls = ok ? "rate" : "bad";
-        const px = X(q.a.x), py = Y(q.a.y), cx = X(q.b.x), qy = Y(q.b.y), d = i * per;
-        const up = qy <= py, wide = cx - px, tall = Math.abs(qy - py);
-        if (tall > DOT + 8) arrow(px, py + (up ? -DOT : DOT), px, qy, "g-rise" + (ok ? "" : " bad"), ok ? "rate" : "bad", play, d, per * 0.4);
-        if (wide > DOT + 8) arrow(px, qy, cx - DOT, qy, "g-run" + (ok ? "" : " bad"), ok ? "rate" : "bad", play, d + per * 0.45, per * 0.4);
-        if (wide >= 44 || i === 0) {
-          const right = px < L + PW - 90;
-          label(px + (right ? -12 : 12), (py + qy) / 2 + 8, signed(q.rise), cls, right ? "end" : "start", play, d + per * 0.3);
-          label((px + cx) / 2, qy + (up ? -14 : 30), signed(q.run), cls, "middle", play, d + per * 0.75);
-        }
-      });
-    }
-    if (shown.has("start")) {
-      const play = animStep === "start", sx0 = X(0), sy0 = Y(md.b);
-      let wait = 0;
-      if (!md.hasZero) {
-        // Walk back from the first row to n = 0 at the same rate (dashed: it is not in the table).
-        const f = md.first, px = X(f.x), py = Y(f.y), up = sy0 < py, dur = 700;
-        // Rise first, then run, like the staircase.
-        if (Math.abs(sy0 - py) > DOT + 8) arrow(px, py + (up ? -DOT : DOT), px, sy0, "g-back", "back", play, 0, dur);
-        if (px - sx0 > 30) arrow(px, sy0, sx0 + 24, sy0, "g-back", "back", play, dur, dur);
-        label(px + 12, (py + sy0) / 2 + 8, signed(-f.x * md.m), "back", "start", play, dur * 0.6);
-        label((px + sx0) / 2, sy0 + (up ? -14 : 30), signed(-f.x), "back", "middle", play, dur * 1.6);
-        wait = dur * 2;
-        el("circle", { cx: sx0, cy: sy0, r: 11, class: "g-startpt" }, g);
-      }
-      const ring = el("circle", { cx: sx0, cy: sy0, r: 22, class: "g-start" }, g);
-      if (play && motion) ring.animate([{ transform: "scale(0)" }, { transform: "scale(1.6)", offset: 0.5 }, { transform: "scale(1)" }], { duration: 800, delay: wait, easing: "ease-out", fill: "backwards" });
-      if (!md.hasZero) label(sx0 + 16, sy0 + (sy0 < T + 40 ? 34 : -14), `(0, ${fmt(md.b)})`, "back", "start", play, wait + 300);
-    }
-  }
-
-  // The side panel: one row per step and the function filling in as each part is found.
-  function showPanel(md, shown) {
-    const box = $("fn");
-    box.hidden = !build && !buildMsg;
-    box.textContent = "";
-    if (buildMsg) { const r = document.createElement("div"); r.className = "fn-row bad"; r.innerHTML = `<span class="fn-cap"></span>`; r.firstChild.textContent = buildMsg; box.appendChild(r); }
-    const hx = $("hx").value.trim() || "x", hy = $("hy").value.trim() || "y";
-    const row = (cls, cap, val) => {
-      const r = document.createElement("div"); r.className = "fn-row " + cls;
-      const c = document.createElement("span"); c.className = "fn-cap"; c.textContent = cap;
-      const v = document.createElement("span"); v.className = "fn-val"; v.textContent = val;
-      r.append(c, v); box.appendChild(r);
+    tex("wb-grain", "0.006 0.18", 0.55, [0.32, 0.17, 0.05]);
+    tex("wb-fibre", "0.9", 0.12, [0.45, 0.35, 0.2]);
+    // A paper mat or a tray sitting on the wooden frame: the texture plus a soft shadow under it.
+    const sit = (id, from) => {
+      const f = el("filter", { id, x: "-5%", y: "-5%", width: "110%", height: "115%", "color-interpolation-filters": "sRGB" }, d);
+      [...d.querySelector("#" + from).children].forEach(c => f.appendChild(c.cloneNode(true)));
+      const m = f.querySelector("feMerge");
+      el("feDropShadow", { in: "SourceAlpha", dx: 0, dy: 6, stdDeviation: 7, "flood-color": "#2b1606", "flood-opacity": 0.45, result: "s" }, f);
+      f.insertBefore(f.lastChild, m);
+      m.insertBefore(el("feMergeNode", { in: "s" }), m.firstChild);
     };
-    for (const s of md.steps) {
-      if (!shown.has(s)) continue;
-      if (s === "start") {
-        if (md.hasZero) row("start", `Start value (${hx} = 0)`, fmt(md.b));
-        else row("start", "Start value", `${fmt(md.first.y)} ${MINUS} ${fmt(md.first.x)} × ${paren(md.m)} = ${fmt(md.b)}`);
-      } else if (s === "rate") {
-        const q = md.pairs[0];
-        if (md.linear) row("rate", "Rate of change", `${fmt(q.rise)} ÷ ${fmt(q.run)} = ${fmt(md.m)}`);
-        else {
-          const rates = md.pairs.map(p => fmt(p.rate)).filter((r, i, a) => a.indexOf(r) === i).slice(0, 3);
-          row("rate bad", "Rate changes: not linear", rates.join(", "));
-        }
-      }
-    }
-    if (!build || !md.linear) return;
-    // y = mx + b with blanks for the parts not found yet; a multi-letter heading reads "5 × hours".
-    const eq = document.createElement("div"); eq.className = "fn-eq";
-    const put = (txt, cls, tag = "span") => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; eq.appendChild(e); return e; };
-    const knowM = shown.has("rate"), knowB = shown.has("start"), m = md.m, b = md.b;
-    put(hy, "", "i"); put(" = ");
-    // Start value first, then the rate, the same order as the development column: C = 5 + 2n.
-    const short = hx.length === 1;
-    if (!knowB) put("", "e-blank"); else put(fmt(b), "e-start");
-    if (knowM && same(m, 0)) { /* no rate term */ }
-    else {
-      put(knowM && m < 0 ? ` ${MINUS} ` : " + ");
-      if (!knowM) put("", "e-blank");
-      else {
-        const a = Math.abs(m), c = fmt(a);
-        if (!same(a, 1)) put(short && c.includes("/") ? `(${c})` : c, "e-rate");
-        if (!short && !same(a, 1)) put(" × ");
-      }
-      put(hx, "", "i");
-    }
-    eq.classList.toggle("long", eq.textContent.length > 12);
-    box.appendChild(eq);
-    if (animStep && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      // The part just found pops into the function; the last step pops the whole function.
-      const pops = animStep === "fn" ? [eq] : eq.querySelectorAll(animStep === "rate" ? ".e-rate" : ".e-start");
-      const late = animStep === "fn" ? 1200 : animStep === "start" && !md.hasZero ? 1500 : 700;
-      pops.forEach(e => { if (e !== eq) e.style.display = "inline-block"; e.animate([{ transform: "scale(0.4)", opacity: 0 }, { transform: "scale(1.3)", opacity: 1, offset: 0.6 }, { transform: "scale(1)" }], { duration: 600, delay: late, easing: "ease-out", fill: "backwards" }); });
-    }
-  }
-  let buildMsg = "";
-
-  // Development column: once the table is linear, each row reads start + rate(input), e.g. C = 5 + 2(3),
-  // and the equation under the table generalizes it: C = 5 + 2n.
-  function showDev(md) {
-    const hx = $("hx").value.trim() || "x", hy = $("hy").value.trim() || "y";
-    $("hdev").textContent = hy + " =";
-    const span = (txt, cls) => { const e = document.createElement("span"); if (cls) e.className = cls; e.textContent = txt; return e; };
-    const termOf = (xTxt, isVar) => {
-      const m = md.m, a = Math.abs(m), parts = [];
-      if (same(m, 0)) return parts;
-      parts.push(span(m < 0 ? ` ${MINUS} ` : " + "));
-      const coef = fmt(a), frac = coef.includes("/");
-      if (isVar) {
-        if (!same(a, 1)) parts.push(span(frac ? `(${coef})` : coef, "r"));
-        if (hx.length > 1 && !same(a, 1)) parts.push(span(" × "));
-        parts.push(Object.assign(document.createElement("i"), { textContent: hx }));
-      } else parts.push(span(frac ? `(${coef})` : coef, "r"), span(`(${xTxt})`));
-      return parts;
+    sit("wb-mat", "wb-fibre");
+    sit("wb-tray", "wb-grain");
+    // Soft shadow under a piece; a bigger one while it is being carried.
+    const sh = (id, dy, blur, a) => {
+      const f = el("filter", { id, x: "-20%", y: "-20%", width: "140%", height: "150%" }, d);
+      el("feDropShadow", { dx: 0, dy, stdDeviation: blur, "flood-color": "#2b1606", "flood-opacity": a }, f);
     };
-    for (const tr of rows.children) {
-      const cell = tr.querySelector("td.dev"), [a, b] = tr.querySelectorAll("input");
-      cell.textContent = "";
-      if (!md.linear || a.value.trim() === "" || b.value.trim() === "") continue;
-      const x = parse(a); if (x == null) continue;
-      cell.append(span(fmt(md.b), "s"));
-      if (!same(x, 0)) cell.append(...termOf(fmt(x), false));
-    }
-    const deq = $("deq");
-    deq.hidden = !md.linear || build > 0; // while building, the panel below shows the equation deq.textContent = "";
-    if (md.linear) {
-      deq.append(Object.assign(document.createElement("i"), { textContent: hy }), span(" = "), span(fmt(md.b), "s"), ...termOf("", "i"));
-    }
+    sh("wb-shadow", 3, 2.5, 0.35);
+    sh("wb-lift", 12, 8, 0.3);
+    sh("wb-sunk", 1, 1.5, 0.25);
   }
 
-  function currentPts() {
-    const pts = [];
-    for (const tr of rows.children) {
-      const [a, b] = tr.querySelectorAll("input");
-      const x = parse(a), y = parse(b);
-      if (x != null && y != null) pts.push({ x, y });
-    }
-    return pts;
+  // A label like "x²" is drawn with a raised 2 (the font's ² glyph reads as a separate character).
+  function text(parent, x, y, label, fs, fill) {
+    const t = el("text", { x, y, "font-size": fs, fill, "text-anchor": "middle", "dominant-baseline": "central", class: "wb-label" }, parent);
+    if (!label.endsWith("²")) { t.textContent = label; return t; }
+    t.textContent = label.slice(0, -1);
+    el("tspan", { dy: "-0.42em", "font-size": "0.62em" }, t).textContent = "2";
+    return t;
   }
 
-  function render() {
-    tidyRows();
-    const pts = currentPts();
-    const md = model(pts), steps = md.steps;
-    showDev(md);
-    if (build > steps.length) build = steps.length;
-    if (!animStep) setBuildBtn(steps);
-    const shown = new Set(steps.slice(0, build)), fnShown = shown.has("fn");
-    const sx = scaleOf("sx"), sy = scaleOf("sy");
-    const maxX = Math.max(0, ...pts.map(p => p.x));
-    // While building, the grid also reaches the start value so the work-back can land on the axis.
-    const maxY = Math.max(0, ...pts.map(p => p.y), build && md.linear ? md.b : 0);
-    const nx = Math.min(400, squaresWith("mx", maxX, sx)), ny = Math.min(400, squaresWith("my", maxY, sy));
-    const cw = PW / nx, ch = PH / ny;
-    const X = v => L + v / sx * cw, Y = v => T + PH - v / sy * ch;
+  function tile(g, { w, h, neg, label, fs, color }) {
+    g.replaceChildren();
+    const body = el("g", { class: "wb-body" }, g);
+    const r = Math.min(9, Math.min(w, h) * 0.16), lip = Math.max(3, Math.min(6, Math.min(w, h) * 0.09));
+    // Thick edge (the side of the tile), then the top face, then the shine.
+    if (color) {
+      // Any colour: the edge is the same colour darkened, the face is lit from above.
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: color, class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: "#000", "fill-opacity": 0.3, "pointer-events": "none" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: color }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-shade)", "pointer-events": "none" }, body);
+    } else {
+      el("rect", { x: 0, y: 0, width: w, height: h, rx: r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+      el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    }
+    if (neg) el("rect", { x: 0, y: 0, width: w, height: h - lip, rx: r, fill: "url(#wb-stripe)" }, body);
+    el("rect", { x: 3, y: 3, width: w - 6, height: Math.min(h * 0.42, 70), rx: Math.max(2, r - 2), fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("rect", { x: 1, y: 1, width: w - 2, height: h - lip - 2, rx: r, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, w / 2, (h - lip) / 2 + 1, label, fs, neg ? INK_NEG : INK);
+  }
 
-    svg.textContent = "";
+  function chip(g, { cx, cy, r, neg, label, fs }) {
+    const body = el("g", { class: "wb-body" }, g);
+    const lip = Math.max(3, r * 0.12);
+    el("circle", { cx, cy: cy + lip / 2, r, fill: neg ? "#8f1f19" : "#16703b", class: "wb-edge" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r, fill: `url(#wb-${neg ? "neg" : "pos"})` }, body);
+    if (neg) el("circle", { cx, cy: cy - lip / 2, r, fill: "url(#wb-stripe)" }, body);
+    el("ellipse", { cx, cy: cy - lip / 2 - r * 0.42, rx: r * 0.62, ry: r * 0.36, fill: "url(#wb-gloss)", "pointer-events": "none" }, body);
+    el("circle", { cx, cy: cy - lip / 2, r: r - 1, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.35, "stroke-width": 1.5, "pointer-events": "none" }, body);
+    if (label) text(g, cx, cy - lip / 2 + 1, label, fs || r, neg ? INK_NEG : INK);
+  }
+
+  // A glass marble of any colour, centred at 0, 0.
+  function marble(g, { r, color }) {
+    const body = el("g", { class: "wb-body" }, g);
+    el("circle", { r, fill: color }, body);
+    el("circle", { r, fill: "url(#wb-ball)" }, body);
+    el("ellipse", { cx: -r * 0.36, cy: -r * 0.42, rx: r * 0.26, ry: r * 0.17, fill: "#fff", "fill-opacity": 0.85, transform: `rotate(-30 ${-r * 0.36} ${-r * 0.42})` }, body);
+    return body;
+  }
+
+  // A wooden tray with a darker rim, like the puzzles' game board.
+  function wood(parent, { x, y, w, h, rx = 14 }) {
+    const g = el("g", { class: "wb-wood" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-wood)", filter: "url(#wb-grain)" }, g);
+    el("rect", { x: x + 3, y: y + 3, width: w - 6, height: h - 6, rx: rx - 2, fill: "none", stroke: "#7a4a22", "stroke-width": 6 }, g);
+    el("rect", { x: x + 7, y: y + 7, width: w - 14, height: h - 14, rx: rx - 5, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.18, "stroke-width": 2 }, g);
+    return g;
+  }
+
+  // A cream paper work mat with a faint fibre texture.
+  function paper(parent, { x, y, w, h, rx = 10 }) {
+    const g = el("g", { class: "wb-paper" }, parent);
+    el("rect", { x, y, width: w, height: h, rx, fill: "url(#wb-paper)", filter: "url(#wb-fibre)" }, g);
+    return g;
+  }
+
+  // One hidden page-wide copy of the defs, so pages that clear and redraw their SVG keep the shared materials.
+  function pageDefs() {
+    if (document.querySelector("svg.wb-page-defs")) return;
+    const s = el("svg", { class: "wb-page-defs", width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;width:0;height:0;overflow:hidden" });
+    document.body.appendChild(s);
+    defs(s);
+  }
+  if (document.body) pageDefs(); else document.addEventListener("DOMContentLoaded", pageDefs);
+
+  return { defs, tile, chip, marble, wood, paper, text, pageDefs };
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- The 30 stories ----------
+  // t: d (discrete) or c (continuous). y = b + m·x for x from x0 to x1. half: the question that decides it.
+  const S = [
+    { s: "Movie tickets cost $3 each. You buy 1 to 6 tickets.", x: "Tickets", y: "Cost ($)", t: "d", b: 0, m: 3, x0: 1, x1: 6, half: "Can you buy 2½ tickets?" },
+    { s: "A candle is 12 cm tall. It burns down 2 cm each hour until it is gone.", x: "Time (hours)", y: "Height (cm)", t: "c", b: 12, m: -2, x0: 0, x1: 6, half: "Is there a height at 2½ hours?" },
+    { s: "Mia has 4 stickers. She buys packs of 2 more. She buys 0 to 6 packs.", x: "Packs", y: "Stickers", t: "d", b: 4, m: 2, x0: 0, x1: 6, half: "Can Mia buy 2½ packs?" },
+    { s: "A tub has 5 cm of water. The water rises 1 cm each minute for 10 minutes.", x: "Time (minutes)", y: "Depth (cm)", t: "c", b: 5, m: 1, x0: 0, x1: 10, half: "Is there a depth at 2½ minutes?" },
+    { s: "A bus ride costs $2 per person. 1 to 8 people get on.", x: "People", y: "Cost ($)", t: "d", b: 0, m: 2, x0: 1, x1: 8, half: "Can 2½ people get on?" },
+    { s: "A hiker walks 3 km each hour for 5 hours.", x: "Time (hours)", y: "Distance (km)", t: "c", b: 0, m: 3, x0: 0, x1: 5, half: "Has the hiker walked somewhere at 2½ hours?" },
+    { s: "Each table seats 4 students. The class sets up 1 to 5 tables.", x: "Tables", y: "Seats", t: "d", b: 0, m: 4, x0: 1, x1: 5, half: "Can you set up 2½ tables?" },
+    { s: "A jug holds 16 L of water. It drains 2 L each minute until it is empty.", x: "Time (minutes)", y: "Water (L)", t: "c", b: 16, m: -2, x0: 0, x1: 8, half: "Is there water left at 2½ minutes?" },
+    { s: "Kai has 18 marbles. He gives away a handful of 3 at a time until none are left.", x: "Handfuls given", y: "Marbles left", t: "d", b: 18, m: -3, x0: 0, x1: 6, half: "Can Kai give away 2½ handfuls?" },
+    { s: "Gas costs $2 per litre. You pump 0 to 9 litres.", x: "Gas (L)", y: "Cost ($)", t: "c", b: 0, m: 2, x0: 0, x1: 9, half: "Can you pump 2½ litres?" },
+    { s: "Bikes have 2 wheels. A rack holds 1 to 9 bikes.", x: "Bikes", y: "Wheels", t: "d", b: 0, m: 2, x0: 1, x1: 9, half: "Can a rack hold 2½ bikes?" },
+    { s: "A block of ice has a mass of 10 kg. It melts 1 kg each hour until it is gone.", x: "Time (hours)", y: "Mass (kg)", t: "c", b: 10, m: -1, x0: 0, x1: 10, half: "Is there ice left at 2½ hours?" },
+    { s: "Markers come in boxes of 5. The school buys 0 to 4 boxes.", x: "Boxes", y: "Markers", t: "d", b: 0, m: 5, x0: 0, x1: 4, half: "Can the school buy 2½ boxes?" },
+    { s: "A hose fills an empty pool. The water gets 2 cm deeper each minute for 8 minutes.", x: "Time (minutes)", y: "Depth (cm)", t: "c", b: 0, m: 2, x0: 0, x1: 8, half: "Is there a depth at 2½ minutes?" },
+    { s: "Lee has 15 tokens. Each game costs 3 tokens. Lee plays until the tokens are gone.", x: "Games", y: "Tokens left", t: "d", b: 15, m: -3, x0: 0, x1: 5, half: "Can Lee play 2½ games?" },
+    { s: "A car has 20 L of gas. It uses 4 L each hour until the tank is empty.", x: "Time (hours)", y: "Gas (L)", t: "c", b: 20, m: -4, x0: 0, x1: 5, half: "Is there gas in the tank at 2½ hours?" },
+    { s: "Pizza delivery costs $5 plus $3 per pizza. You order 1 to 5 pizzas.", x: "Pizzas", y: "Cost ($)", t: "d", b: 5, m: 3, x0: 1, x1: 5, half: "Can you order 2½ pizzas?" },
+    { s: "A tank has 4 L of water. A tap adds 2 L each minute for 6 minutes.", x: "Time (minutes)", y: "Water (L)", t: "c", b: 4, m: 2, x0: 0, x1: 6, half: "Is there water in the tank at 2½ minutes?" },
+    { s: "A basket is worth 2 points. A team scores 0 to 9 baskets.", x: "Baskets", y: "Points", t: "d", b: 0, m: 2, x0: 0, x1: 9, half: "Can a team score 2½ baskets?" },
+    { s: "An elevator starts at the ground. It rises 2 m each second for 9 seconds.", x: "Time (seconds)", y: "Height (m)", t: "c", b: 0, m: 2, x0: 0, x1: 9, half: "Is the elevator at a height at 2½ seconds?" },
+    { s: "A gym costs $5 to join plus $2 per class. You take 1 to 7 classes.", x: "Classes", y: "Cost ($)", t: "d", b: 5, m: 2, x0: 1, x1: 7, half: "Can you take 2½ classes?" },
+    { s: "A runner is 18 m from the finish. She runs 3 m each second until she gets there.", x: "Time (seconds)", y: "Distance left (m)", t: "c", b: 18, m: -3, x0: 0, x1: 6, half: "Is she somewhere at 2½ seconds?" },
+    { s: "A box has 20 cookies. Each friend takes 4 until they run out.", x: "Friends", y: "Cookies left", t: "d", b: 20, m: -4, x0: 0, x1: 5, half: "Can 2½ friends take cookies?" },
+    { s: "A balloon is 1 m off the ground. It rises 2 m each second for 7 seconds.", x: "Time (seconds)", y: "Height (m)", t: "c", b: 1, m: 2, x0: 0, x1: 7, half: "Is the balloon at a height at 2½ seconds?" },
+    { s: "Juice boxes come in packs of 3. You buy 1 to 6 packs.", x: "Packs", y: "Juice boxes", t: "d", b: 0, m: 3, x0: 1, x1: 6, half: "Can you buy 2½ packs?" },
+    { s: "It is 2°C at 6 a.m. It warms up 2°C each hour for 6 hours.", x: "Hours after 6 a.m.", y: "Temperature (°C)", t: "c", b: 2, m: 2, x0: 0, x1: 6, half: "Is there a temperature at 2½ hours?" },
+    { s: "Each student needs 2 pencils. A group has 1 to 10 students.", x: "Students", y: "Pencils", t: "d", b: 0, m: 2, x0: 1, x1: 10, half: "Can a group have 2½ students?" },
+    { s: "A barrel has 9 L of water. It leaks 1 L each hour until it is empty.", x: "Time (hours)", y: "Water (L)", t: "c", b: 9, m: -1, x0: 0, x1: 9, half: "Is there water left at 2½ hours?" },
+    { s: "A quiz starts you at 20 points. You lose 2 points for each wrong answer, up to 10 wrong.", x: "Wrong answers", y: "Points", t: "d", b: 20, m: -2, x0: 0, x1: 10, half: "Can you get 2½ answers wrong?" },
+    { s: "A snail starts 3 cm from a rock. It crawls away 1 cm each minute for 9 minutes.", x: "Time (minutes)", y: "Distance (cm)", t: "c", b: 3, m: 1, x0: 0, x1: 9, half: "Is the snail somewhere at 2½ minutes?" }
+  ];
+  S.forEach(q => {
+    q.pts = []; for (let x = q.x0; x <= q.x1; x++) q.pts.push([x, q.b + q.m * x]);
+    const ys = q.pts.map(p => p[1]);
+    q.xmax = Math.max(q.x1 + 1, 7);
+    q.ymax = Math.max(Math.max(...ys) + 1, 8);
+  });
+
+  // ---------- Grid ----------
+  // Draws a first-quadrant grid that counts by 1 with every line labelled; returns the coordinate helpers.
+  function drawGrid(svg, xmax, ymax, xname, yname) {
+    svg.replaceChildren(); // materials come from the one page-wide copy (Workbench.pageDefs): a copy inside a hidden board would blank the pins
+    const W = 760, H = 640, L = 86, R = 22, T = 22, B = 80;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const ux = (W - L - R) / xmax, uy = (H - T - B) / ymax;
+    const sx = x => L + x * ux, sy = y => H - B - y * uy;
     const g = el("g", {}, svg);
-    const lx = Math.max(1, Math.ceil(4 / cw)), ly = Math.max(1, Math.ceil(4 / ch));
-    for (let i = lx; i <= nx; i += lx) el("line", { x1: L + i * cw, y1: T, x2: L + i * cw, y2: T + PH, class: "g-line" }, g);
-    for (let j = ly; j <= ny; j += ly) el("line", { x1: L, y1: T + PH - j * ch, x2: L + PW, y2: T + PH - j * ch, class: "g-line" }, g);
-    el("line", { x1: L, y1: T + PH, x2: L + PW + 14, y2: T + PH, class: "g-axis" }, g);
-    el("line", { x1: L, y1: T + PH, x2: L, y2: T - 14, class: "g-axis" }, g);
+    for (let i = 0; i <= xmax; i++) {
+      el("line", { class: i ? "g-line" : "g-axis", x1: sx(i), y1: sy(0), x2: sx(i), y2: sy(ymax) }, g);
+      el("text", { class: "g-tick", x: sx(i), y: sy(0) + 24, "text-anchor": "middle" }, g).textContent = i;
+    }
+    for (let j = 0; j <= ymax; j++) {
+      el("line", { class: j ? "g-line" : "g-axis", x1: sx(0), y1: sy(j), x2: sx(xmax), y2: sy(j) }, g);
+      el("text", { class: "g-tick", x: sx(0) - 8, y: sy(j) + 7, "text-anchor": "end" }, g).textContent = j;
+    }
+    el("text", { class: "g-name", x: (sx(0) + sx(xmax)) / 2, y: H - 14, "text-anchor": "middle" }, g).textContent = xname;
+    const yl = el("text", { class: "g-name", x: 0, y: 0, "text-anchor": "middle", transform: `translate(26 ${(sy(0) + sy(ymax)) / 2}) rotate(-90)` }, g);
+    yl.textContent = yname;
+    const lines = el("g", {}, svg), pins = el("g", {}, svg), top = el("g", {}, svg);
+    const toPlane = evt => {
+      const p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY;
+      const q = p.matrixTransform(svg.getScreenCTM().inverse());
+      return [(q.x - L) / ux, (H - B - q.y) / uy];
+    };
+    return { sx, sy, lines, pins, top, toPlane, xmax, ymax, uy };
+  }
 
-    // Tick labels: x labels need room for their width, y labels for their height.
-    const wide = Math.max(num(nx * sx).length, 1) * 14 + 12;
-    const kx = kFor(cw, wide), ky = kFor(ch, 26);
-    el("text", { x: L - 10, y: T + PH + 30, class: "g-tick", "text-anchor": "end" }, g, "0");
-    for (let i = kx; i <= nx; i += kx) el("text", { x: L + i * cw, y: T + PH + 32, class: "g-tick", "text-anchor": "middle" }, g, num(i * sx));
-    for (let j = ky; j <= ny; j += ky) el("text", { x: L - 12, y: T + PH - j * ch + 8, class: "g-tick", "text-anchor": "end" }, g, num(j * sy));
+  // ---------- Mode ----------
+  let mode = "learn";
+  document.querySelectorAll("#mode button").forEach(b => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll("#mode button").forEach(o => { o.classList.toggle("on", o === b); o.setAttribute("aria-pressed", o === b); });
+    $("learn").hidden = mode !== "learn"; $("practice").hidden = mode !== "practice";
+    if (mode === "practice") load(cur); else stopPlay();
+  }));
 
-    // Axis names come from the table headings.
-    const hx = $("hx").value.trim() || "x", hy = $("hy").value.trim() || "y";
-    el("text", { x: L + PW / 2, y: H - 30, class: "g-name", "text-anchor": "middle" }, g, hx);
-    el("text", { x: 34, y: T + PH / 2, class: "g-name", "text-anchor": "middle", transform: `rotate(-90 34 ${T + PH / 2})` }, g, hy);
+  // ---------- Learning ----------
+  const LX = 7, LY = 19;
+  const gD = drawGrid($("gD"), LX, LY, "Tickets", "Cost ($)");
+  const gC = drawGrid($("gC"), LX, LY, "Time (minutes)", "Water (L)");
+  let reach = 0, playT = 0;
+  const trail = el("path", { class: "trail", d: "" }, gC.lines);
+  const markC = el("circle", { class: "mark", r: 11 }, gC.top);
+  const markD = el("circle", { class: "mark", r: 11 }, gD.top);
+  const nogo = el("g", {}, gD.top);
+  const ng1 = el("circle", { class: "nogo", r: 13 }, nogo);
+  const ngx1 = el("line", { class: "nogo-x" }, nogo), ngx2 = el("line", { class: "nogo-x" }, nogo);
+  const fmt1 = v => (Math.round(v * 10) / 10).toString();
+  function learnDraw() {
+    const x = +$("slide").value;
+    reach = Math.max(reach, x);
+    // Continuous: the trail is the whole line from 0 to the farthest point reached.
+    trail.setAttribute("d", `M${gC.sx(0)},${gC.sy(0)} L${gC.sx(reach)},${gC.sy(3 * reach)}`);
+    markC.setAttribute("cx", gC.sx(x)); markC.setAttribute("cy", gC.sy(3 * x));
+    // Discrete: a dot is left at every whole number reached; between them there is nothing.
+    gD.pins.replaceChildren();
+    for (let n = 0; n <= Math.floor(reach + 1e-9); n++) el("circle", { class: "tdot", cx: gD.sx(n), cy: gD.sy(3 * n), r: 10 }, gD.pins);
+    const whole = Math.abs(x - Math.round(x)) < 0.06;
+    markD.style.display = whole ? "" : "none"; nogo.style.display = whole ? "none" : "";
+    const n = Math.round(x);
+    markD.setAttribute("cx", gD.sx(n)); markD.setAttribute("cy", gD.sy(3 * n));
+    const cx = gD.sx(x), cy = gD.sy(3 * x);
+    ng1.setAttribute("cx", cx); ng1.setAttribute("cy", cy);
+    ngx1.setAttribute("x1", cx - 7); ngx1.setAttribute("y1", cy - 7); ngx1.setAttribute("x2", cx + 7); ngx1.setAttribute("y2", cy + 7);
+    ngx2.setAttribute("x1", cx - 7); ngx2.setAttribute("y1", cy + 7); ngx2.setAttribute("x2", cx + 7); ngx2.setAttribute("y2", cy - 7);
+    $("readD").innerHTML = whole ? `<span class="v">${n} tickets → $${3 * n} ✓</span>` : `<span class="x">${fmt1(x)} tickets? ✗</span>`;
+    $("readC").innerHTML = `<span class="v">${fmt1(x)} min → ${fmt1(3 * x)} L ✓</span>`;
+    const end = reach >= 5.99;
+    $("nameD").classList.toggle("on", end); $("nameC").classList.toggle("on", end);
+  }
+  $("slide").addEventListener("input", () => { stopPlay(); learnDraw(); });
+  function stopPlay() { cancelAnimationFrame(playT); playT = 0; }
+  $("play").addEventListener("click", () => {
+    stopPlay();
+    if (+$("slide").value >= 5.99) { $("slide").value = 0; }
+    const from = +$("slide").value, t0 = performance.now(), dur = (6 - from) * 1100;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      $("slide").value = from + (6 - from) * k; learnDraw();
+      playT = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    playT = requestAnimationFrame(step);
+  });
+  $("reset").addEventListener("click", () => { stopPlay(); reach = 0; $("slide").value = 0; learnDraw(); });
+  learnDraw();
 
-    // Line of best fit (least squares). "Not linear" when it misses any point.
-    // Drawing order: points, then the line over them, then the ordered-pair labels on top.
-    let fit = null, missed = false;
-    const onLine = new Set();
-    if ((showFit || fnShown) && pts.length >= 2) {
-      const n = pts.length, mx = pts.reduce((a, p) => a + p.x, 0) / n, my = pts.reduce((a, p) => a + p.y, 0) / n;
-      const sxx = pts.reduce((a, p) => a + (p.x - mx) ** 2, 0), sxy = pts.reduce((a, p) => a + (p.x - mx) * (p.y - my), 0);
-      if (sxx < 1e-9 * (1 + maxX)) { // every x is the same: a vertical line through all of them
-        fit = { x1: X(mx), y1: T + PH, x2: X(mx), y2: T };
-        pts.forEach(p => onLine.add(p));
-      } else {
-        const m = sxy / sxx, c = my - m * mx, x2 = nx * sx;
-        pts.forEach(p => { if (Math.abs(p.y - (m * p.x + c)) <= 1e-6 * (1 + Math.abs(p.y))) onLine.add(p); });
-        missed = onLine.size < n;
-        fit = { x1: X(0), y1: Y(c), x2: X(x2), y2: Y(m * x2 + c) };
+  // ---------- Practice ----------
+  const KEY = "mv-discont-v1";
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+  let cur = Math.max(0, S.findIndex((q, i) => !saved[i]));
+  let q, G, pick, done, shown, dots, ends, dragI = -1, hover = null;
+  const k = (x, y) => x + "," + y;
+  const svg = $("grid");
+
+  // Progress bar
+  S.forEach((_, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "ps"; b.setAttribute("aria-label", "Story " + (i + 1));
+    b.addEventListener("click", () => load(i));
+    $("psegs").appendChild(b);
+  });
+  function drawProg(bump) {
+    const segs = $("psegs").children;
+    let n = 0;
+    S.forEach((_, i) => {
+      segs[i].className = "ps" + (saved[i] === "ok" ? " on" : saved[i] === "shown" ? " shown" : "") + (i === cur ? " cur" : "");
+      if (saved[i] === "ok") n++;
+    });
+    const c = $("count"); c.textContent = n + "/30";
+    if (bump && !reduce) { c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); }
+  }
+
+  function load(i) {
+    cur = (i + S.length) % S.length; q = S[cur];
+    pick = null; done = false; shown = false; dots = new Map(); ends = []; dragI = -1; hover = null;
+    $("qn").textContent = cur + 1;
+    $("qtick").hidden = saved[cur] !== "ok";
+    $("story").textContent = q.s;
+    $("why").textContent = ""; $("why").className = "why";
+    $("msg").textContent = ""; $("msg").className = "msg";
+    document.querySelectorAll(".pick").forEach(p => { p.className = "pick"; p.disabled = false; });
+    $("s1").className = "step"; $("s2").className = "step off";
+    $("next").classList.remove("ready");
+    setTable(false); buildTable(); $("tblrow").style.visibility = "hidden";
+    G = drawGrid(svg, q.xmax, q.ymax, q.x, q.y);
+    drawGraph();
+    buttons(); drawProg(false);
+  }
+  function buttons() {
+    const graphing = !!pick && !done;
+    $("check").disabled = !graphing; $("clear").disabled = !graphing;
+    $("show").disabled = done;
+    svg.classList.toggle("tap", graphing);
+  }
+
+  // Step 1: pick
+  document.querySelectorAll(".pick").forEach(p => p.addEventListener("click", () => {
+    if (pick || done) return;
+    const t = p.dataset.t;
+    if (t === q.t) choose(false);
+    else {
+      p.classList.remove("no"); void p.offsetWidth; p.classList.add("no");
+      $("why").className = "why no"; $("why").textContent = "Think: " + q.half;
+    }
+  }));
+  function choose(byShow) {
+    pick = q.t;
+    document.querySelectorAll(".pick").forEach(p => { p.disabled = true; p.className = "pick " + (p.dataset.t === q.t ? "ok" : "dim"); });
+    $("why").className = "why ok";
+    $("why").textContent = q.t === "d" ? "Only whole numbers make sense, so dots." : "Every value in between counts, so a line.";
+    $("s1").className = "step ok"; $("s2").className = "step";
+    $("tblrow").style.visibility = "";
+    $("msg").className = "msg";
+    $("msg").textContent = byShow ? "" : q.t === "d" ? "Tap each point." : "Tap where the line starts, then where it ends.";
+    buttons();
+  }
+
+  // Table of values (hint): the whole numbers from start to end.
+  function buildTable() {
+    const t = $("tov"); t.replaceChildren();
+    const r1 = t.insertRow(), r2 = t.insertRow();
+    const h1 = document.createElement("th"); h1.textContent = q.x; r1.appendChild(h1);
+    const h2 = document.createElement("th"); h2.textContent = q.y; r2.appendChild(h2);
+    q.pts.forEach(([x, y]) => { r1.insertCell().textContent = x; r2.insertCell().textContent = y; });
+  }
+  function setTable(on) { $("tov").hidden = !on; $("tblbtn").setAttribute("aria-pressed", on); }
+  $("tblbtn").addEventListener("click", () => setTable($("tov").hidden));
+
+  // Step 2: graph. Every tap snaps to the nearest grid point.
+  const snap = evt => {
+    const [x, y] = G.toPlane(evt);
+    const sx = Math.round(x), sy = Math.round(y);
+    if (sx < 0 || sy < 0 || sx > G.xmax || sy > G.ymax) return null;
+    if (Math.abs(x - sx) > 0.5 || Math.abs(y - sy) > 0.5) return null;
+    return [sx, sy];
+  };
+  const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+  function drawGraph(marks, fresh, hop) {
+    if (!marks && done && !shown) marks = { good: grade().good, all: true }; // a solved graph stays green
+    G.lines.replaceChildren(); G.pins.replaceChildren(); G.top.replaceChildren();
+    const ans = shown ? (q.t === "d" ? q.pts : [q.pts[0], q.pts[q.pts.length - 1]]) : null;
+    if ((pick || shown) && (ans ? q.t === "c" : pick === "c")) {
+      const E = ans || ends;
+      if (E.length === 2) {
+        const ln = el("line", { class: "seg" + (marks ? (marks.all ? " good" : " bad") : ""), x1: G.sx(E[0][0]), y1: G.sy(E[0][1]), x2: G.sx(E[1][0]), y2: G.sy(E[1][1]) }, G.lines);
+        if (fresh === "sweep" && !reduce) {
+          const len = Math.hypot(G.sx(E[1][0]) - G.sx(E[0][0]), G.sy(E[1][1]) - G.sy(E[0][1]));
+          ln.style.strokeDasharray = len; ln.style.strokeDashoffset = len;
+          ln.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 900, easing: "ease-in-out", fill: "forwards" });
+        }
+      } else if (E.length === 1 && hover && !same(hover, E[0])) {
+        el("line", { class: "seg pre", x1: G.sx(E[0][0]), y1: G.sy(E[0][1]), x2: G.sx(hover[0]), y2: G.sy(hover[1]) }, G.lines);
       }
-    }
-    $("fitNote").hidden = !(showFit && missed);
-
-    const dots = pts.map(p => el("circle", { cx: X(p.x), cy: Y(p.y), r: onLine.has(p) ? 13 : 10, class: onLine.has(p) ? "g-pt hit" : "g-pt" }, g));
-    let line = null;
-    if (fit) {
-      const clip = el("clipPath", { id: "plotClip" }, el("defs", {}, g));
-      el("rect", { x: L, y: T, width: PW, height: PH }, clip);
-      line = el("line", { ...fit, class: "g-fit", "clip-path": "url(#plotClip)", pathLength: 1 }, g);
-    }
-    if (build) drawBuild(g, md, shown, X, Y);
-    showPanel(md, shown);
-    // Labels flip left or below near the right and top edges.
-    for (const p of pts) {
-      const px = X(p.x), py = Y(p.y);
-      const left = px > L + PW - 150, below = py < T + 40;
-      el("text", { x: px + (left ? -16 : 16), y: py + (below ? 34 : -14), class: onLine.has(p) ? "g-pair hit" : "g-pair", "text-anchor": left ? "end" : "start" }, g, `(${num(p.x)}, ${num(p.y)})`);
-    }
-
-    // On a button press, the line sweeps across and each point it hits pops into green as the line reaches it.
-    if ((animate || animStep === "fn") && line && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const DUR = 1400, css = getComputedStyle(svg), blue = css.getPropertyValue("--pt").trim(), green = css.getPropertyValue("--green").trim();
-      line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: DUR, easing: "ease-in-out", fill: "backwards" });
-      line.style.strokeDasharray = "1";
-      const len = Math.hypot(fit.x2 - fit.x1, fit.y2 - fit.y1) || 1;
-      pts.forEach((p, i) => {
-        if (!onLine.has(p)) return;
-        const along = Math.hypot(X(p.x) - fit.x1, Y(p.y) - fit.y1) / len;
-        const delay = Math.min(1, along) * DUR * 0.9;
-        dots[i].animate([
-          { fill: blue, transform: "scale(0.77)" },
-          { fill: green, transform: "scale(1.9)", offset: 0.35 },
-          { fill: green, transform: "scale(0.9)", offset: 0.7 },
-          { fill: green, transform: "scale(1)" }
-        ], { duration: 700, delay, easing: "ease-out", fill: "backwards" });
+      E.forEach((p, i) => {
+        const ok = marks && marks.good.has(k(...p));
+        const c = el("circle", { class: "pin end" + (marks ? (ok ? " good" : " bad") : ""), cx: G.sx(p[0]), cy: G.sy(p[1]), r: 12 }, G.pins);
+        if (fresh === k(...p) && !reduce) c.classList.add("drop");
+        if (hop && !reduce) { c.classList.add("hop"); c.style.animationDelay = i * 0.12 + "s"; }
+        label(p);
+      });
+    } else if (pick || shown) {
+      const list = ans || [...dots.values()].sort((a, b) => a[0] - b[0]);
+      list.forEach((p, i) => {
+        const cls = marks ? (marks.good.has(k(...p)) ? " good" : " bad") : "";
+        const c = el("circle", { class: "pin" + cls, cx: G.sx(p[0]), cy: G.sy(p[1]), r: 11 }, G.pins);
+        if (!reduce) {
+          if (fresh === "pop") { c.style.opacity = 0; c.animate([{ transform: "scale(0)", opacity: 1 }, { transform: "scale(1)", opacity: 1 }], { duration: 350, delay: i * 180, easing: "cubic-bezier(0.34,1.56,0.64,1)", fill: "forwards" }); c.style.transformBox = "fill-box"; c.style.transformOrigin = "center"; }
+          else if (fresh === k(...p)) c.classList.add("drop");
+          if (hop) { c.classList.add("hop"); c.style.animationDelay = i * 0.08 + "s"; }
+        }
       });
     }
+    if (hover && pick && !done && !(pick === "c" && ends.length === 2)) el("circle", { class: "ghost", cx: G.sx(hover[0]), cy: G.sy(hover[1]), r: 13 }, G.top);
+  }
+  function label(p) {
+    const right = G.sx(p[0]) < 600;
+    el("text", { class: "pinlbl", x: G.sx(p[0]) + (right ? 16 : -16), y: G.sy(p[1]) - 14, "text-anchor": right ? "start" : "end" }, G.top).textContent = `(${p[0]}, ${p[1]})`;
   }
 
-  // Enter moves down a column, like a spreadsheet.
-  rows.addEventListener("keydown", e => {
-    if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
-    e.preventDefault();
-    const td = e.target.parentElement, col = [...td.parentElement.children].indexOf(td);
-    tidyRows();
-    const next = td.parentElement.nextElementSibling;
-    if (next) next.children[col].querySelector("input").focus();
+  svg.addEventListener("pointermove", e => {
+    if (!pick || done) return;
+    const p = snap(e);
+    if (dragI >= 0) { if (p && !same(p, ends[dragI]) && !same(p, ends[1 - dragI])) { ends[dragI] = p; drawGraph(); autoCheck(); } return; }
+    if (!same(p, hover)) { hover = p; drawGraph(); }
   });
-  let showFit = false;
-  $("fitBtn").addEventListener("click", () => {
-    showFit = !showFit;
-    $("fitBtn").textContent = showFit ? "Hide line" : "Draw line";
-    $("fitBtn").setAttribute("aria-pressed", String(showFit));
-    build = 0; buildMsg = ""; setBuildBtn();
-    animate = showFit; render(); animate = false;
+  svg.addEventListener("pointerleave", () => { if (!done && dragI < 0 && hover) { hover = null; drawGraph(); } });
+  svg.addEventListener("pointerdown", e => {
+    if (!pick || done) return;
+    const p = snap(e);
+    if (!p) return;
+    $("msg").className = "msg";
+    if (pick === "d") {
+      const kk = k(...p);
+      if (dots.has(kk)) dots.delete(kk); else dots.set(kk, p);
+      drawGraph(null, kk); autoCheck(); return;
+    }
+    const i = ends.findIndex(o => same(o, p));
+    if (i >= 0) { dragI = i; svg.setPointerCapture(e.pointerId); return; }
+    if (ends.length < 2) {
+      ends.push(p); drawGraph(null, k(...p));
+      if (ends.length === 1) $("msg").textContent = "Now tap where it ends.";
+      else { $("msg").textContent = "Drag an end to move it."; autoCheck(); }
+    }
   });
-  // Build function walks one step per press; the label names the next step.
-  const NAMES = { start: "start value", rate: "rate of change", fn: "the function" };
-  function setBuildBtn(steps) {
-    const btn = $("buildBtn");
-    if (!build) btn.textContent = "Build function";
-    else btn.textContent = build < steps.length ? `Next: ${NAMES[steps[build]]}` : "Clear";
+  svg.addEventListener("pointerup", () => { dragI = -1; });
+
+  // Marks: which pieces are right. A graph that becomes right while working celebrates at once.
+  function grade() {
+    const want = q.t === "d" ? q.pts : [q.pts[0], q.pts[q.pts.length - 1]];
+    const wk = new Set(want.map(p => k(...p)));
+    const have = q.t === "d" ? [...dots.values()] : ends;
+    const good = new Set(have.filter(p => wk.has(k(...p))).map(p => k(...p)));
+    const all = have.length === want.length && good.size === want.length;
+    return { good, all, have, want };
   }
-  $("buildBtn").addEventListener("click", () => {
-    const pts = currentPts(), steps = model(pts).steps;
-    buildMsg = "";
-    if (!build && !steps.length) buildMsg = pts.length < 2 ? "Type at least two rows." : "One input has two outputs: not a function.";
-    else if (build >= steps.length) build = 0;
-    else { build++; animStep = steps[build - 1]; }
-    if (showFit) { showFit = false; $("fitBtn").textContent = "Draw line"; $("fitBtn").setAttribute("aria-pressed", "false"); }
-    render(); animStep = null;
-    setBuildBtn(steps);
+  function autoCheck() { if (grade().all) win(); }
+  function win() {
+    done = true;
+    if (!shown) { saved[cur] = "ok"; save(); }
+    drawGraph(null, null, true);
+    $("msg").className = "msg ok"; $("msg").textContent = shown ? "That's the graph." : "✓ You got it!";
+    $("qtick").hidden = saved[cur] !== "ok";
+    $("next").classList.add("ready");
+    buttons(); drawProg(!shown);
+    if (!shown && S.every((_, i) => saved[i] === "ok")) { const b = $("banner"); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 2600); }
+  }
+  $("check").addEventListener("click", () => {
+    const r = grade();
+    if (r.all) return win();
+    drawGraph(r);
+    const m = $("msg"); m.className = "msg no";
+    if (q.t === "c") {
+      if (r.have.length < 2) m.textContent = "Tap both ends of the line.";
+      else {
+        const s = r.good.has(k(...q.pts[0])), e = r.good.has(k(...q.pts[q.pts.length - 1]));
+        m.textContent = !s && !e ? "Where does the story start? Where does it end?" : !s ? "Check where the line starts." : "Check where the line ends.";
+      }
+    } else {
+      const bad = r.have.length - r.good.size, miss = r.want.length - r.good.size;
+      const parts = [];
+      if (bad) parts.push(bad === 1 ? "The red dot is off." : "The red dots are off.");
+      if (miss) parts.push(miss === 1 ? "1 dot is missing." : miss + " dots are missing.");
+      m.textContent = parts.join(" ");
+    }
   });
-  let animate = false;
-  document.addEventListener("input", () => { buildMsg = ""; render(); });
-  render();
+  $("clear").addEventListener("click", () => {
+    dots.clear(); ends = []; drawGraph();
+    $("msg").className = "msg"; $("msg").textContent = pick === "d" ? "Tap each point." : "Tap where the line starts, then where it ends.";
+  });
+  $("show").addEventListener("click", () => {
+    if (done) return;
+    shown = true;
+    if (saved[cur] !== "ok") { saved[cur] = "shown"; save(); }
+    if (!pick) choose(true);
+    setTable(true);
+    drawGraph(null, q.t === "d" ? "pop" : "sweep");
+    done = true; buttons(); drawProg(false);
+    $("msg").className = "msg ok"; $("msg").textContent = q.t === "d" ? "One dot for each whole number." : "One line from start to end.";
+    $("next").classList.add("ready");
+  });
+  $("next").addEventListener("click", () => load(cur + 1));
+  $("prev").addEventListener("click", () => load(cur - 1));
+  addEventListener("keydown", e => {
+    if (mode !== "practice" || e.target.closest("input")) return;
+    if (e.key === "ArrowRight") load(cur + 1); else if (e.key === "ArrowLeft") load(cur - 1);
+  });
+  q = S[cur];
 })();
 </script>
 
@@ -729,32 +1141,162 @@ window.I18N_COMMON = {
 };
 </script>
 <script>
-/* French for Linear Contexts (contexts.html). */
+/* French for Discrete vs Continuous (contexts.html). */
 window.I18N_PAGE = {
- "Linear Contexts": "Contextes linéaires",
- "First column heading (horizontal axis)": "Titre de la première colonne (axe horizontal)",
- "Second column heading (vertical axis)": "Titre de la deuxième colonne (axe vertical)",
- "Draw line": "Tracer la droite",
- "Hide line": "Masquer la droite",
- "Not linear": "Non linéaire",
- "Build function": "Construire la fonction",
- "First-quadrant grid showing the table values as ordered pairs": "Quadrillage du premier quadrant montrant les valeurs du tableau en couples ordonnés",
- "scale {0}": "échelle {0}",
- "max {0}": "max {0}",
- "Horizontal axis scale": "Échelle de l’axe horizontal",
- "Horizontal axis maximum (blank fits the values)": "Maximum de l’axe horizontal (vide : s’ajuste aux valeurs)",
- "Vertical axis scale": "Échelle de l’axe vertical",
- "Vertical axis maximum (blank fits the values)": "Maximum de l’axe vertical (vide : s’ajuste aux valeurs)",
- "Type at least two rows.": "Tape au moins deux rangées.",
- "Start value": "Valeur initiale",
- "start value": "valeur initiale",
- "Rate of change": "Taux de variation",
- "rate of change": "taux de variation",
- "Rate changes: not linear": "Le taux change : non linéaire",
- "the function": "la fonction",
- "~Start value \\((.+) = 0\\)": "Valeur initiale ($1 = 0)",
- "~Next: (.+)": "Suivant : $1",
- "One input has two outputs: not a function.": "Une entrée a deux sorties : ce n’est pas une fonction."
+ "Discrete vs Continuous": "Discret ou continu",
+ "Learning": "Apprendre",
+ "Practice": "Pratique",
+ "Mode": "Mode",
+ "Tickets cost $3 each.": "Les billets coûtent 3 $ chacun.",
+ "A tap fills 3 L each minute.": "Un robinet verse 3 L chaque minute.",
+ "Discrete: dots": "Discret : des points",
+ "Continuous: line": "Continu : une ligne",
+ "Tickets graph": "Graphique des billets",
+ "Water graph": "Graphique de l’eau",
+ "Drag me": "Glisse-moi",
+ "Number of tickets and minutes": "Nombre de billets et de minutes",
+ "▶ Play": "▶ Jouer",
+ "Reset": "Recommencer",
+ "{n} tickets? ✗": "{n} billets? ✗",
+ "{n} tickets → ${n} ✓": "{n} billets → {n} $ ✓",
+ "Story {0} of {n}": "Histoire {0} sur {n}",
+ "Previous story": "Histoire précédente",
+ "Story {n}": "Histoire {n}",
+ "Next ▶": "Suivant ▶",
+ "Dots or a line?": "Des points ou une ligne?",
+ "{0}Discrete{1}": "{0}Discret{1}",
+ "{0}Continuous{1}": "{0}Continu{1}",
+ "dots": "points",
+ "line": "ligne",
+ "Graph it": "Trace le graphique",
+ "Table": "Table",
+ "Check": "Vérifier",
+ "Show me": "Montre-moi",
+ "Clear": "Effacer",
+ "Grid": "Grille",
+ "All 30 done!": "Les 30 sont faites!",
+ "~Think: (.+)": "Réfléchis : $1",
+ "Only whole numbers make sense, so dots.": "Seuls les nombres entiers ont du sens, donc des points.",
+ "Every value in between counts, so a line.": "Toutes les valeurs entre les deux comptent, donc une ligne.",
+ "Tap each point.": "Touche chaque point.",
+ "Tap where the line starts, then where it ends.": "Touche où la ligne commence, puis où elle finit.",
+ "Now tap where it ends.": "Touche maintenant où elle finit.",
+ "Drag an end to move it.": "Glisse un bout pour le déplacer.",
+ "✓ You got it!": "✓ Bravo!",
+ "That's the graph.": "Voici le graphique.",
+ "Tap both ends of the line.": "Touche les deux bouts de la ligne.",
+ "Where does the story start? Where does it end?": "Où l’histoire commence-t-elle? Où finit-elle?",
+ "Check where the line starts.": "Vérifie où la ligne commence.",
+ "Check where the line ends.": "Vérifie où la ligne finit.",
+ "The red dot is off.": "Le point rouge n’est pas au bon endroit.",
+ "The red dots are off.": "Les points rouges ne sont pas au bon endroit.",
+ "1 dot is missing.": "Il manque 1 point.",
+ "{n} dots are missing.": "Il manque {n} points.",
+ "One dot for each whole number.": "Un point pour chaque nombre entier.",
+ "One line from start to end.": "Une ligne du début à la fin.",
+
+ /* Axis names */
+ "Tickets": "Billets",
+ "Cost ($)": "Coût ($)",
+ "Time (hours)": "Temps (heures)",
+ "Time (minutes)": "Temps (minutes)",
+ "Time (seconds)": "Temps (secondes)",
+ "Height (cm)": "Hauteur (cm)",
+ "Height (m)": "Hauteur (m)",
+ "Packs": "Paquets",
+ "Stickers": "Autocollants",
+ "Depth (cm)": "Profondeur (cm)",
+ "People": "Personnes",
+ "Distance (km)": "Distance (km)",
+ "Distance (cm)": "Distance (cm)",
+ "Distance left (m)": "Distance restante (m)",
+ "Tables": "Tables",
+ "Seats": "Places",
+ "Water (L)": "Eau (L)",
+ "Handfuls given": "Poignées données",
+ "Marbles left": "Billes restantes",
+ "Gas (L)": "Essence (L)",
+ "Bikes": "Vélos",
+ "Wheels": "Roues",
+ "Mass (kg)": "Masse (kg)",
+ "Boxes": "Boîtes",
+ "Markers": "Marqueurs",
+ "Games": "Parties",
+ "Tokens left": "Jetons restants",
+ "Pizzas": "Pizzas",
+ "Baskets": "Paniers",
+ "Points": "Points",
+ "Classes": "Cours",
+ "Friends": "Amis",
+ "Cookies left": "Biscuits restants",
+ "Juice boxes": "Boîtes de jus",
+ "Hours after 6 a.m.": "Heures après 6 h",
+ "Temperature (°C)": "Température (°C)",
+ "Students": "Élèves",
+ "Pencils": "Crayons",
+ "Wrong answers": "Mauvaises réponses",
+
+ /* The 30 stories */
+ "Movie tickets cost $3 each. You buy 1 to 6 tickets.": "Les billets de cinéma coûtent 3 $ chacun. Tu achètes de 1 à 6 billets.",
+ "A candle is 12 cm tall. It burns down 2 cm each hour until it is gone.": "Une bougie mesure 12 cm. Elle diminue de 2 cm chaque heure jusqu’à ce qu’il n’en reste rien.",
+ "Mia has 4 stickers. She buys packs of 2 more. She buys 0 to 6 packs.": "Mia a 4 autocollants. Elle achète des paquets de 2 autocollants. Elle achète de 0 à 6 paquets.",
+ "A tub has 5 cm of water. The water rises 1 cm each minute for 10 minutes.": "Une baignoire contient 5 cm d’eau. L’eau monte de 1 cm chaque minute pendant 10 minutes.",
+ "A bus ride costs $2 per person. 1 to 8 people get on.": "Un trajet en autobus coûte 2 $ par personne. De 1 à 8 personnes montent.",
+ "A hiker walks 3 km each hour for 5 hours.": "Une randonneuse marche 3 km chaque heure pendant 5 heures.",
+ "Each table seats 4 students. The class sets up 1 to 5 tables.": "Chaque table a 4 places. La classe installe de 1 à 5 tables.",
+ "A jug holds 16 L of water. It drains 2 L each minute until it is empty.": "Une cruche contient 16 L d’eau. Elle se vide de 2 L chaque minute jusqu’à ce qu’elle soit vide.",
+ "Kai has 18 marbles. He gives away a handful of 3 at a time until none are left.": "Kai a 18 billes. Il donne une poignée de 3 billes à la fois jusqu’à ce qu’il n’en reste plus.",
+ "Gas costs $2 per litre. You pump 0 to 9 litres.": "L’essence coûte 2 $ le litre. Tu pompes de 0 à 9 litres.",
+ "Bikes have 2 wheels. A rack holds 1 to 9 bikes.": "Un vélo a 2 roues. Un support contient de 1 à 9 vélos.",
+ "A block of ice has a mass of 10 kg. It melts 1 kg each hour until it is gone.": "Un bloc de glace a une masse de 10 kg. Il fond de 1 kg chaque heure jusqu’à ce qu’il n’en reste rien.",
+ "Markers come in boxes of 5. The school buys 0 to 4 boxes.": "Les marqueurs sont vendus en boîtes de 5. L’école achète de 0 à 4 boîtes.",
+ "A hose fills an empty pool. The water gets 2 cm deeper each minute for 8 minutes.": "Un tuyau remplit une piscine vide. L’eau monte de 2 cm chaque minute pendant 8 minutes.",
+ "Lee has 15 tokens. Each game costs 3 tokens. Lee plays until the tokens are gone.": "Lee a 15 jetons. Chaque partie coûte 3 jetons. Lee joue jusqu’à ce qu’il n’ait plus de jetons.",
+ "A car has 20 L of gas. It uses 4 L each hour until the tank is empty.": "Une auto a 20 L d’essence. Elle utilise 4 L chaque heure jusqu’à ce que le réservoir soit vide.",
+ "Pizza delivery costs $5 plus $3 per pizza. You order 1 to 5 pizzas.": "La livraison coûte 5 $ plus 3 $ par pizza. Tu commandes de 1 à 5 pizzas.",
+ "A tank has 4 L of water. A tap adds 2 L each minute for 6 minutes.": "Un réservoir contient 4 L d’eau. Un robinet ajoute 2 L chaque minute pendant 6 minutes.",
+ "A basket is worth 2 points. A team scores 0 to 9 baskets.": "Un panier vaut 2 points. Une équipe marque de 0 à 9 paniers.",
+ "An elevator starts at the ground. It rises 2 m each second for 9 seconds.": "Un ascenseur part du sol. Il monte de 2 m chaque seconde pendant 9 secondes.",
+ "A gym costs $5 to join plus $2 per class. You take 1 to 7 classes.": "Un gym coûte 5 $ pour s’inscrire plus 2 $ par cours. Tu suis de 1 à 7 cours.",
+ "A runner is 18 m from the finish. She runs 3 m each second until she gets there.": "Une coureuse est à 18 m de l’arrivée. Elle court 3 m chaque seconde jusqu’à l’arrivée.",
+ "A box has 20 cookies. Each friend takes 4 until they run out.": "Une boîte contient 20 biscuits. Chaque ami en prend 4 jusqu’à ce qu’il n’en reste plus.",
+ "A balloon is 1 m off the ground. It rises 2 m each second for 7 seconds.": "Un ballon est à 1 m du sol. Il monte de 2 m chaque seconde pendant 7 secondes.",
+ "Juice boxes come in packs of 3. You buy 1 to 6 packs.": "Les boîtes de jus sont vendues en paquets de 3. Tu achètes de 1 à 6 paquets.",
+ "It is 2°C at 6 a.m. It warms up 2°C each hour for 6 hours.": "Il fait 2 °C à 6 h. La température monte de 2 °C chaque heure pendant 6 heures.",
+ "Each student needs 2 pencils. A group has 1 to 10 students.": "Chaque élève a besoin de 2 crayons. Un groupe compte de 1 à 10 élèves.",
+ "A barrel has 9 L of water. It leaks 1 L each hour until it is empty.": "Un baril contient 9 L d’eau. Il perd 1 L chaque heure jusqu’à ce qu’il soit vide.",
+ "A quiz starts you at 20 points. You lose 2 points for each wrong answer, up to 10 wrong.": "Un quiz te donne 20 points au départ. Tu perds 2 points par mauvaise réponse, jusqu’à 10 mauvaises réponses.",
+ "A snail starts 3 cm from a rock. It crawls away 1 cm each minute for 9 minutes.": "Un escargot part à 3 cm d’une roche. Il s’éloigne de 1 cm chaque minute pendant 9 minutes.",
+
+ /* The ½ questions (after a wrong pick) */
+ "Can you buy 2½ tickets?": "Peux-tu acheter 2½ billets?",
+ "Is there a height at 2½ hours?": "Y a-t-il une hauteur à 2½ heures?",
+ "Can Mia buy 2½ packs?": "Mia peut-elle acheter 2½ paquets?",
+ "Is there a depth at 2½ minutes?": "Y a-t-il une profondeur à 2½ minutes?",
+ "Can 2½ people get on?": "Est-ce que 2½ personnes peuvent monter?",
+ "Has the hiker walked somewhere at 2½ hours?": "La randonneuse est-elle quelque part à 2½ heures?",
+ "Can you set up 2½ tables?": "Peux-tu installer 2½ tables?",
+ "Is there water left at 2½ minutes?": "Reste-t-il de l’eau à 2½ minutes?",
+ "Can Kai give away 2½ handfuls?": "Kai peut-il donner 2½ poignées?",
+ "Can you pump 2½ litres?": "Peux-tu pomper 2½ litres?",
+ "Can a rack hold 2½ bikes?": "Un support peut-il contenir 2½ vélos?",
+ "Is there ice left at 2½ hours?": "Reste-t-il de la glace à 2½ heures?",
+ "Can the school buy 2½ boxes?": "L’école peut-elle acheter 2½ boîtes?",
+ "Can Lee play 2½ games?": "Lee peut-il jouer 2½ parties?",
+ "Is there gas in the tank at 2½ hours?": "Y a-t-il de l’essence dans le réservoir à 2½ heures?",
+ "Can you order 2½ pizzas?": "Peux-tu commander 2½ pizzas?",
+ "Is there water in the tank at 2½ minutes?": "Y a-t-il de l’eau dans le réservoir à 2½ minutes?",
+ "Can a team score 2½ baskets?": "Une équipe peut-elle marquer 2½ paniers?",
+ "Is the elevator at a height at 2½ seconds?": "L’ascenseur est-il à une certaine hauteur à 2½ secondes?",
+ "Can you take 2½ classes?": "Peux-tu suivre 2½ cours?",
+ "Is she somewhere at 2½ seconds?": "Est-elle quelque part à 2½ secondes?",
+ "Can 2½ friends take cookies?": "Est-ce que 2½ amis peuvent prendre des biscuits?",
+ "Is the balloon at a height at 2½ seconds?": "Le ballon est-il à une certaine hauteur à 2½ secondes?",
+ "Can you buy 2½ packs?": "Peux-tu acheter 2½ paquets?",
+ "Is there a temperature at 2½ hours?": "Y a-t-il une température à 2½ heures?",
+ "Can a group have 2½ students?": "Un groupe peut-il compter 2½ élèves?",
+ "Can you get 2½ answers wrong?": "Peux-tu avoir 2½ mauvaises réponses?",
+ "Is the snail somewhere at 2½ minutes?": "L’escargot est-il quelque part à 2½ minutes?"
 };
 </script>
 <script>
