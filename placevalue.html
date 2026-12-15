@@ -343,7 +343,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .pbox.empty { opacity: 0.38; }
 /* Decimal point between Ones and the decimal box: a borderless cell so the dot lines up with the digits. */
 .periods.withdec { gap: 1.2cqi; }
-.pbox.dpt { flex: 0 0 auto; }
+.pbox.dpt, .pbox[data-p="d"] { flex: 0 0 auto; }
 .pbox.dpt .cells { border-color: transparent; background: none; box-shadow: none; padding-inline: 0; }
 .pbox.dpt .pl { width: 2.4cqi; }
 .pbox.dpt .d { width: 2.4cqi; border-bottom-color: transparent; font-size: 0; align-items: flex-end; justify-content: center; padding-bottom: 1.1cqi; }
@@ -1161,7 +1161,7 @@ const Workbench = (() => {
   const DONE = [["tenth", "dixième"], ["hundredth", "centième"], ["thousandth", "millième"]];
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const key = V => V.n + (V.dec ? "." + V.dec : "");
-  const L = { V: { n: 52306718, dec: "" }, Vd: { n: 4527, dec: "036" }, decOn: false, level: 2, steps: [], si: 0, prac: null, score: 0, done: false };
+  const L = { V: { n: 52306718, dec: "" }, Vd: { n: 4527, dec: "036" }, decOn: false, dlen: 3, level: 2, steps: [], si: 0, prac: null, score: 0, done: false };
   const cur = () => (L.decOn ? L.Vd : L.V);
   const wholeP = () => (L.decOn ? [2, 1, 0] : [3, 2, 1, 0]);
   let pbox = {};
@@ -1190,7 +1190,8 @@ const Workbench = (() => {
       const pt = h("div", "pbox dpt", wrap), cells = h("div", "cells", pt), c = h("div", "cell", cells);
       h("span", "pl", c, "");
       pbox.pt = { b: pt, ds: [], cells, dot: h("span", "d", c, ""), name: h("div", "pname", pt, ""), skip: h("div", "skip", pt) };
-      box("d", DCOLOR, DPLACE, cap(tx(...DPLACE[2])));
+      // Only as many decimal blanks as the number has digits (Shawn 2026-12-14: decimals break the groups-of-3 pattern).
+      box("d", DCOLOR, DPLACE.slice(0, L.dlen), cap(tx(...DPLACE[L.dlen - 1])));
     }
     if (inputs) wireInputs();
   }
@@ -1305,6 +1306,7 @@ const Workbench = (() => {
   }
   function setLearnNumber(V) {
     if (L.decOn) L.Vd = V; else L.V = V;
+    if (L.decOn && Math.max(1, V.dec.length) !== L.dlen) { L.dlen = Math.max(1, V.dec.length); buildBoxes(false); }
     L.steps = makeSteps(V); L.si = 0;
     showNumber(V); learnRender();
   }
@@ -1380,7 +1382,7 @@ const Workbench = (() => {
     if (V.dec) {
       const v = parseInt(V.dec, 10);
       if (V.dec.length > String(v).length) add({ n: V.n, dec: String(v) });         // 0.045 read as forty-five hundredths
-      if (V.dec.length < 3) add({ n: V.n, dec: V.dec + "0" });                        // wrong last place
+      if (V.dec.length < 3) add({ n: V.n, dec: "0" + V.dec });                        // wrong last place: 0.45 read as forty-five thousandths
       if (V.n > 0 && V.n < 1000 && v < 1000) add({ n: v, dec: String(V.n).padStart(V.dec.length, "0").slice(-3) }); // whole and decimal swapped
     }
     out.delete(key(V));
@@ -1399,6 +1401,7 @@ const Workbench = (() => {
     $("lCheck").disabled = false; $("lShow").disabled = false;
     $("lTag").textContent = kind === "write" ? tx("WRITE IT", "ÉCRIS-LE") : tx("READ IT", "LIS-LE");
     $("lGoal").textContent = kind === "write" ? tx("Fill in the blanks for these words.", "Remplis les cases pour ces mots.") : tx("Pick the words that match the number.", "Choisis les mots qui vont avec le nombre.");
+    L.dlen = Math.max(1, V.dec.length);
     buildBoxes(kind === "write");
     clearMarks(); ringTo(null);
     if (kind === "write") {

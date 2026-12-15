@@ -1168,15 +1168,44 @@ const Workbench = (() => {
      3 PRACTICE
      ===================================================================== */
   const P = { q: null, solved: 0, tried: 0 };
-  const TYPES = ["shape", "shape", "meanmed", "best", "interval"];
+  // Question types. Each has exactly one right answer.
+  //   shape    name the shape (5 choices)
+  //   meanmed  skewed or symmetric only: how does the mean compare to the median?
+  //   best     skewed (median) or bimodal (mode) only: which centre describes a typical value?
+  //   why      symmetric only: why is the mean a good centre?
+  //   interval is this interval size too small, good or too big? (6 to 10 bars = good)
+  const TYPES = ["shape", "shape", "meanmed", "best", "why", "interval"];
+  const FOR = { shape: ORDER, meanmed: ["sym", "right", "left"], best: ["right", "left", "bi"], why: ["sym"], interval: ["sym", "right", "left", "bi"] };
+  // Practice data must show its shape with no doubt: one clean rise and fall for one-peak shapes, a deep valley for two peaks.
+  function clearly(shape, data, c) {
+    if (!looksLike(shape, data, c)) return false;
+    const st = stats(data, c.lo, c.hi, c.w), k = st.counts, R = c.hi - c.lo;
+    const top = k.indexOf(Math.max(...k));
+    if (shape === "uni") return Math.max(...k) <= 1.45 * Math.min(...k);
+    if (shape === "bi") { const pk = peaks(k, true); if (pk.length !== 2) return false; const v = Math.min(...k.slice(pk[0] + 1, pk[1])); return v <= 0.55 * Math.min(k[pk[0]], k[pk[1]]); }
+    if (peaks(k, true).length !== 1) return false;
+    for (let i = 0; i < k.length; i++) { if (i < top && k[i] > k[i + 1] + 1) return false; if (i > top && k[i] > k[i - 1] + 1) return false; }
+    if (shape === "sym") { // both sides really match: tails the same length, middle half split evenly around the median
+      const nz = k.map((x, i) => x ? i : -1).filter(i => i >= 0), q = st.sorted, n = q.length;
+      const q1 = q[Math.floor(n / 4)], q3 = q[Math.floor(3 * n / 4)], ratio = (q3 - st.median) / Math.max(0.5, st.median - q1);
+      let mirror = 0; for (let j = 1; j < k.length; j++) mirror += Math.abs((k[top - j] || 0) - (k[top + j] || 0));
+      for (let i = 0; i < k.length; i++) { if (i < top && k[i] > k[i + 1]) return false; if (i > top && k[i] > k[i - 1]) return false; }
+      return Math.abs((top - nz[0]) - (nz[nz.length - 1] - top)) <= 1 && ratio >= 0.8 && ratio <= 1.25 && mirror <= 0.2 * n;
+    }
+    if (shape === "right") return st.mean - st.median >= 0.04 * R;
+    if (shape === "left") return st.median - st.mean >= 0.04 * R;
+    return true;
+  }
+  function clearData(shape, c, N) {
+    for (let i = 0; i < 1500; i++) { const d = sampleOf(c, N); if (clearly(shape, d, c)) return d; }
+    return null;
+  }
   function newQ() {
-    let type = pick(TYPES), shape = pick(ORDER);
-    if (type === "meanmed" && (shape === "uni" || shape === "bi")) shape = pick(["sym", "right", "left"]);
-    let c, N, data = null;
-    for (let k = 0; k < 30 && !data; k++) {
-      if (k) { shape = pick(type === "meanmed" ? ["sym", "right", "left"] : ORDER); }
-      c = pick(CTX[shape]); N = Math.min(c.pop.length, c.uniN || pick([60, 70, 80]));
-      data = goodData(shape, c, N);
+    let type, shape, c, N, data = null;
+    for (let k = 0; k < 40 && !data; k++) {
+      type = pick(TYPES); shape = pick(FOR[type]); c = pick(CTX[shape]);
+      N = Math.min(c.pop.length, c.uniN || pick([60, 70, 80]));
+      data = clearData(shape, c, N);
     }
     const q = { type, shape, c, N, data, w: c.w, done: false, wrong: 0 };
     if (type === "interval") {
@@ -1185,22 +1214,25 @@ const Workbench = (() => {
       const kinds = Object.keys(cats).filter(k => cats[k].length);
       q.ans = pick(kinds); q.w = pick(cats[q.ans]);
     }
-    const st = stats(data, c.lo, c.hi, q.w);
-    q.st = st;
+    q.st = stats(data, c.lo, c.hi, c.w);
     if (type === "shape") {
-      q.prompt = "What shape is this distribution?";
+      q.prompt = "What shape is this?";
       q.choices = ORDER.map(s => ({ k: s, html: `${icon(s)}<span>${SHAPES[s].name}</span>` }));
       q.ok = [shape];
     } else if (type === "meanmed") {
-      q.prompt = "Compare the mean and the median.";
-      q.choices = [{ k: "gt", html: "Mean > median" }, { k: "eq", html: "Mean = median" }, { k: "lt", html: "Mean < median" }];
+      q.prompt = "Look at the shape. How does the mean compare to the median?";
+      q.choices = [{ k: "gt", html: "Mean is bigger" }, { k: "eq", html: "About the same" }, { k: "lt", html: "Mean is smaller" }];
       q.ok = [{ sym: "eq", right: "gt", left: "lt" }[shape]];
     } else if (type === "best") {
-      q.prompt = "Which statistic best describes a typical value?";
+      q.prompt = "Which centre best describes a typical value?";
       q.choices = [{ k: "mean", html: "Mean" }, { k: "median", html: "Median" }, { k: "mode", html: "Mode" }];
-      q.ok = SHAPES[shape].ok;
+      q.ok = [shape === "bi" ? "mode" : "median"];
+    } else if (type === "why") {
+      q.prompt = "This shape is symmetric. Why is the mean a good centre?";
+      q.choices = [{ k: "eq", html: "The mean and median are about the same" }, { k: "tall", html: "The mean is the tallest bar" }, { k: "big", html: "The mean is the biggest value" }];
+      q.ok = ["eq"];
     } else {
-      q.prompt = `Is ${q.w} a good interval size for this data?`;
+      q.prompt = `Each bar is ${q.w} wide. Is that interval size too small, good, or too big?`;
       q.choices = [{ k: "small", html: "Too small" }, { k: "good", html: "Good" }, { k: "big", html: "Too big" }];
       q.ok = [q.ans];
     }
@@ -1218,24 +1250,43 @@ const Workbench = (() => {
   function pShowChart(how) {
     const q = P.q, c = q.c, rev = q.done;
     title(c.t, `${q.data.length} ${c.who} · ${c.example ? "" : "Data: "}${c.src}`);
-    const showFlags = rev && q.type !== "interval" && q.type !== "shape";
-    const pk = q.shape === "uni" ? [] : peaks(stats(q.data, c.lo, c.hi, c.w).counts, q.shape === "bi");
-    Chart.set({ data: q.data, lo: c.lo, hi: c.hi, w: q.w, xl: c.u, curve: rev, ghost: null, split: false, room: true, tail: null,
-      flags: showFlags ? { mode: q.type === "best" ? pk : null, median: true, mean: true } : {} }, how);
+    // after the answer: the outline, the tail label, and only the centres the question was about
+    const pk = q.shape === "uni" ? [] : peaks(q.st.counts, q.shape === "bi");
+    const fl = !rev ? {} : q.type === "meanmed" || q.type === "why" ? { median: true, mean: true }
+      : q.type === "best" ? { mode: q.shape === "bi" ? pk : null, median: true, mean: true } : {};
+    Chart.set({ data: q.data, lo: c.lo, hi: c.hi, w: q.w, xl: c.u, curve: rev, ghost: null, split: false, room: true,
+      tail: rev && q.type !== "interval" ? ({ right: "right", left: "left" }[q.shape] || null) : null, flags: fl }, how);
   }
+  const SHAPE_WHY = {
+    sym: "Symmetric: one peak in the middle, and both sides match.",
+    right: "Right-skewed: the peak is on the left, and a long tail goes to the right.",
+    left: "Left-skewed: the peak is on the right, and a long tail goes to the left.",
+    uni: "Uniform: no peak. The bars are all about the same height.",
+    bi: "Bimodal: two peaks, so there are two groups."
+  };
   function explain(q) {
-    const sh = SHAPES[q.shape], st = stats(q.data, q.c.lo, q.c.hi, q.c.w);
-    if (q.type === "shape") return `${sh.name}. ${sh.look}`;
-    if (q.type === "meanmed") return q.shape === "sym" ? `Symmetric: mean ${fmt(st.mean)} and median ${fmt(st.median)} are about equal.`
-      : `${sh.name}. ${sh.mean}`;
-    if (q.type === "best") return `${sh.name}, so ${sh.best[0].toLowerCase()}. ${sh.best[1]}`;
-    return verdict((q.c.hi - q.c.lo) / q.w)[0];
+    const st = q.st, mn = fmt(st.mean), md = fmt(st.median);
+    if (q.type === "shape") return SHAPE_WHY[q.shape];
+    if (q.type === "meanmed") return {
+      sym: `Both sides match, so the mean and median are about the same: ${mn} and ${md}.`,
+      right: `The long tail pulls the mean up. Mean ${mn} is bigger than median ${md}.`,
+      left: `The long tail pulls the mean down. Mean ${mn} is smaller than median ${md}.` }[q.shape];
+    if (q.type === "best") return {
+      right: `Use the median (${md}). The long tail pulls the mean too high (${mn}).`,
+      left: `Use the median (${md}). The long tail pulls the mean too low (${mn}).`,
+      bi: `Use the modes: each peak is one group. The mean (${mn}) lands in the gap, where few values are.` }[q.shape];
+    if (q.type === "why") return `Both sides match, so nothing pulls the mean. Mean ${mn}, median ${md}.`;
+    const nb = (q.c.hi - q.c.lo) / q.w;
+    return { small: `${nb} bars is too many. The graph is bumpy, so the shape is hard to see.`,
+             good: `${nb} bars. The shape is clear.`,
+             big: `Only ${nb} bars. The shape is hidden.` }[q.ans];
   }
   const HINT = {
-    shape: "Not quite. Look for the peaks, and where the long side is.",
-    meanmed: "Not quite. Which way does a long tail pull the mean?",
-    best: "Not quite. Does the shape have a long tail, or two peaks?",
-    interval: "Not quite. Count the bars. Is the shape clear?"
+    shape: "Not quite. Count the peaks. Then look for a long tail.",
+    meanmed: "Not quite. A long tail pulls the mean toward it.",
+    best: "Not quite. Is there a long tail, or two peaks?",
+    why: "Not quite. In a symmetric shape, what do you know about the mean and median?",
+    interval: "Not quite. Count the bars. About 6 to 10 bars shows a shape best."
   };
   function finish(shown) {
     const q = P.q; q.done = true;
@@ -1595,7 +1646,47 @@ window.I18N_PAGE = {
  "Low peak: AI does the work.": "Sommet bas : l’IA fait le travail.",
  "High peak: AI helps them learn.": "Sommet haut : l’IA les aide à apprendre.",
  "long tail →": "longue queue →",
- "← long tail": "← longue queue"
+ "← long tail": "← longue queue",
+ "What shape is this?": "Quelle est cette forme?",
+ "Look at the shape. How does the mean compare to the median?": "Regarde la forme. Comment la moyenne se compare-t-elle à la médiane?",
+ "Mean is bigger": "La moyenne est plus grande",
+ "About the same": "À peu près pareilles",
+ "Mean is smaller": "La moyenne est plus petite",
+ "Which centre best describes a typical value?": "Quel centre décrit le mieux une valeur typique?",
+ "This shape is symmetric. Why is the mean a good centre?": "Cette forme est symétrique. Pourquoi la moyenne est-elle un bon centre?",
+ "The mean and median are about the same": "La moyenne et la médiane sont à peu près pareilles",
+ "The mean is the tallest bar": "La moyenne est la barre la plus haute",
+ "The mean is the biggest value": "La moyenne est la plus grande valeur",
+ "Each bar is {n} wide. Is that interval size too small, good, or too big?": "Chaque barre a une largeur de {n}. Cette taille d’intervalle est-elle trop petite, bonne ou trop grande?",
+ "Symmetric: one peak in the middle, and both sides match.": "Symétrique : un sommet au milieu, et les deux côtés se ressemblent.",
+ "Right-skewed: the peak is on the left, and a long tail goes to the right.": "Asymétrique à droite : le sommet est à gauche, et une longue queue va vers la droite.",
+ "Left-skewed: the peak is on the right, and a long tail goes to the left.": "Asymétrique à gauche : le sommet est à droite, et une longue queue va vers la gauche.",
+ "Uniform: no peak.": "Uniforme : aucun sommet.",
+ "The bars are all about the same height.": "Les barres ont toutes environ la même hauteur.",
+ "Bimodal: two peaks, so there are two groups.": "Bimodale : deux sommets, donc deux groupes.",
+ "Both sides match, so the mean and median are about the same: {n} and {n}.": "Les deux côtés se ressemblent, donc la moyenne et la médiane sont à peu près pareilles : {n} et {n}.",
+ "The long tail pulls the mean up.": "La longue queue tire la moyenne vers le haut.",
+ "The long tail pulls the mean down.": "La longue queue tire la moyenne vers le bas.",
+ "Mean {n} is bigger than median {n}.": "La moyenne {n} est plus grande que la médiane {n}.",
+ "Mean {n} is smaller than median {n}.": "La moyenne {n} est plus petite que la médiane {n}.",
+ "Use the median ({n}).": "Utilise la médiane ({n}).",
+ "The long tail pulls the mean too high ({n}).": "La longue queue tire la moyenne trop haut ({n}).",
+ "The long tail pulls the mean too low ({n}).": "La longue queue tire la moyenne trop bas ({n}).",
+ "Use the modes: each peak is one group.": "Utilise les modes : chaque sommet est un groupe.",
+ "The mean ({n}) lands in the gap, where few values are.": "La moyenne ({n}) tombe dans le creux, où il y a peu de valeurs.",
+ "Both sides match, so nothing pulls the mean.": "Les deux côtés se ressemblent, donc rien ne tire la moyenne.",
+ "Mean {n}, median {n}.": "Moyenne {n}, médiane {n}.",
+ "{n} bars is too many.": "{n} barres, c’est trop.",
+ "The graph is bumpy, so the shape is hard to see.": "Le graphique est bosselé, donc la forme est difficile à voir.",
+ "{n} bars.": "{n} barres.",
+ "The shape is clear.": "La forme est claire.",
+ "Only {n} bars.": "Seulement {n} barres.",
+ "The shape is hidden.": "La forme est cachée.",
+ "Not quite. Count the peaks. Then look for a long tail.": "Pas tout à fait. Compte les sommets. Puis cherche une longue queue.",
+ "Not quite. A long tail pulls the mean toward it.": "Pas tout à fait. Une longue queue tire la moyenne vers elle.",
+ "Not quite. Is there a long tail, or two peaks?": "Pas tout à fait. Y a-t-il une longue queue ou deux sommets?",
+ "Not quite. In a symmetric shape, what do you know about the mean and median?": "Pas tout à fait. Dans une forme symétrique, que sais-tu de la moyenne et de la médiane?",
+ "Not quite. Count the bars. About {n} to {n} bars shows a shape best.": "Pas tout à fait. Compte les barres. Environ {n} à {n} barres montrent le mieux une forme."
 };
 </script>
 <script>
