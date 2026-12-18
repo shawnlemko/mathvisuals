@@ -414,6 +414,8 @@ window.CURLINK = {
    (build.py inlines it).
      window.CURLINK = {
        label: "Grade 7",                         shown as a pill beside the h1
+       strand: "Statistics",                     optional word(s) in the pill, default "Financial Literacy"
+       note: "Alberta draft curriculum ...",     optional line under the course name
        course: "Career Education and Financial Literacy (7–9)",   optional, this is the default
        grades: [{ grade: "Grade 7", outcome: "Students ...", k: ["..."], u: ["..."], s: ["..."] }]
      };
@@ -459,7 +461,7 @@ window.CURLINK = {
   if (C.label && h1) {
     const pill = document.createElement("span");
     pill.className = "cl-pill";
-    pill.innerHTML = `${esc(C.label)} <span>Financial Literacy</span>`;
+    pill.innerHTML = `${esc(C.label)} <span>${esc(C.strand || "Financial Literacy")}</span>`;
     h1.after(pill);
   }
   const wrap = document.createElement("div");
@@ -472,7 +474,7 @@ window.CURLINK = {
   pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Curricular link");
   const list = a => (a && a.length) ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<ul><li>—</li></ul>";
   pop.innerHTML = `<div class="cl-head"><div><h2>${esc(C.course || "Career Education and Financial Literacy (7–9)")}</h2>
-      <p>Alberta draft curriculum, June 2026 · Financial Literacy</p></div>
+      <p>${esc(C.note || "Alberta draft curriculum, June 2026 · Financial Literacy")}</p></div>
       <button type="button" class="cl-x" aria-label="Close">×</button></div>` +
     C.grades.map(g => `<div class="cl-g"><h3>${esc(g.grade)}</h3><p class="cl-out">${esc(g.outcome)}</p>
       <div class="cl-cols"><div class="cl-col cl-k"><h4>Knowledge</h4>${list(g.k)}</div>
@@ -533,7 +535,7 @@ window.CURLINK = {
   let grade = 7, part = "budget", P, rows, cards, sel = null;
 
   function load() {
-    P = { pay: START.pay, goal: START.goal, price: START.price, months: START.months };
+    P = { pay: START.pay, goal: goalText(), price: START.price, months: START.months };
     $("#inPay").value = P.pay; $("#inPrice").value = P.price; $("#inGoal").value = P.goal; $("#inMonths").value = P.months;
     rows = ITEMS.map(r => ({ nm: r[0], note: r[1], kind: r[2], amt: 0, hint: r[4] }));
     for (let k = 0; k < BLANKS; k++) rows.push({ nm: "", note: "", kind: "var", amt: 0, blank: true });
@@ -544,7 +546,11 @@ window.CURLINK = {
     drawList(); drawSum(); drawSort();
     say(part === "sort" ? HINTS : grade === 8 ? HINT8 : HINT7);
   }
-  const say = h => { $("#say").innerHTML = h; $("#sortSay").innerHTML = h; };
+  let lastSay = "";   // kept in English so the French switch can translate what is added to it
+  // The starting goal follows the language until the student types their own.
+  const goalText = () => (window.I18N ? I18N.tr(START.goal) : START.goal);
+  window.addEventListener("langchange", () => { if (rows) drawList(); const g = $("#inGoal"); if (g.value === START.goal || g.value === (window.I18N_PAGE || {})[START.goal]) { g.value = P.goal = goalText(); } });
+  const say = h => { lastSay = h; $("#say").innerHTML = h; $("#sortSay").innerHTML = h; };
 
   // ---------- Budget ----------
   const isFix = r => grade === 8 && r.kind === "fix";
@@ -563,7 +569,7 @@ window.CURLINK = {
       const ctl = locked
         ? `<span class="lock">🔒</span><span class="amt ro">${money(r.amt)}</span>`
         : `<button type="button" class="step" data-i="${i}" data-d="-${STEP}" aria-label="${r.nm || "Your cost"} ${STEP} dollars less" ${r.amt <= 0 ? "disabled" : ""}>−</button><input class="amt" type="number" min="0" step="${STEP}" inputmode="numeric" data-i="${i}" value="${r.amt}" aria-label="${r.nm || "Your cost"} amount"><button type="button" class="step" data-i="${i}" data-d="${STEP}" aria-label="${r.nm || "Your cost"} ${STEP} dollars more">+</button>`;
-      return `<div class="row ${cls}" data-row="${i}"${r.hint ? ` data-hint="Common: ${money(r.hint)}"` : ""}>${name}${kind}${ctl}</div>`;
+      return `<div class="row ${cls}" data-row="${i}"${r.hint ? ` data-hint="${window.I18N && I18N.lang === "fr" ? `Courant : ${r.hint.toLocaleString("fr-CA")} $` : `Common: ${money(r.hint)}`}"` : ""}>${name}${kind}${ctl}</div>`;
     }).join("");
   }
   function totals() {
@@ -595,7 +601,7 @@ window.CURLINK = {
       ? `Trade-off: <b>${money(diff)}</b> more saved, but less for ${what}.`
       : `Trade-off: more for ${what}, but <b>${money(diff)}</b> less saved.`) + fx);
     const t = totals();
-    if (t.save >= t.need && diff) say($("#say").innerHTML + ` This budget reaches the goal: <b>${money(t.save)}</b> × <b>${P.months}</b> = <b>${money(t.save * P.months)}</b>.`);
+    if (t.save >= t.need && diff) say(lastSay + ` This budget reaches the goal: <b>${money(t.save)}</b> × <b>${P.months}</b> = <b>${money(t.save * P.months)}</b>.`);
     if (d) { drawList(); const el = document.querySelector(`[data-row="${i}"]`); if (el) el.classList.add("changed"); }
     drawSum();
   }
@@ -750,7 +756,147 @@ window.I18N_COMMON = {
   "and": "et",
   "or": "ou",
   "Language / Langue": "Langue / Language",
-  "Coordinate plane": "Plan cartésien"
+  "Coordinate plane": "Plan cartésien",
+  // Curricular Link button and bubble (curlink.js)
+  "📘 Curricular Link": "📘 Lien avec le programme",
+  "Curricular link": "Lien avec le programme",
+  "Close": "Fermer",
+  "Knowledge": "Connaissances",
+  "Understanding": "Compréhension",
+  "Skills & Procedures": "Habiletés et procédures",
+  "Career Education and Financial Literacy (7–9)": "Éducation à la carrière et littératie financière (7e à 9e année)",
+  "Mathematics (7–9)": "Mathématiques (7e à 9e année)",
+  "Alberta draft curriculum, June 2026": "Ébauche du programme d’études de l’Alberta, juin 2026",
+  "Alberta draft curriculum, June 2026 · Financial Literacy": "Ébauche du programme d’études de l’Alberta, juin 2026 · Littératie financière",
+  "Alberta draft curriculum, June 2026 · Statistics": "Ébauche du programme d’études de l’Alberta, juin 2026 · Statistique",
+  "Financial Literacy": "Littératie financière",
+  "Statistics": "Statistique",
+  "Functions": "Fonctions",
+  "Algebra": "Algèbre",
+  "Number": "Nombre",
+  "Grade 1": "1re année",
+  "Grade {n}": "{n}e année",
+  "Grade {n} · Statistics": "{n}e année · Statistique",
+  "Grade {n} · Functions": "{n}e année · Fonctions",
+  "Grade {n} · Algebra": "{n}e année · Algèbre",
+  "Grade {n} · Number": "{n}e année · Nombre",
+  "Grades {n}–{n}": "{n}e à {n}e année",
+  "Learn": "Apprendre",
+  "Show me": "Montre-moi"
+};
+</script>
+<script>
+/* French for Budget Builder (budget.html). Money like $1,250 is shown as 1 250 $ by the switch ({m} in a key). */
+window.I18N_PAGE = {
+  "Budget Builder": "Créateur de budget",
+  "Grade": "Année",
+  "Part": "Partie",
+  "Grade 7": "7e année",
+  "Grade 8": "8e année",
+  "1 Sort": "1 Trier",
+  "2 Budget": "2 Budget",
+  "Fixed": "Fixes",
+  "Variable": "Variables",
+  "Fixed {0}": "Fixes {0}",
+  "Variable {0}": "Variables {0}",
+  "the same every month": "les mêmes chaque mois",
+  "changes with my choices": "changent selon mes choix",
+  "My take-home pay each month {0}": "Ma paie nette chaque mois {0}",
+  "I want to save {0} for {1} in {2} months": "Je veux économiser {0} pour {1} en {2} mois",
+  "my goal": "mon objectif",
+  "an emergency fund": "un fonds d’urgence",
+  "Spending {0}": "Dépenses {0}",
+  "Saving {0}": "Épargne {0}",
+  "Goal: {0} = {m} a month.": "Objectif : {0} = {m} par mois.",
+  "Goal: {0} = {m} a month. ✓ Goal reached!": "Objectif : {0} = {m} par mois. ✓ Objectif atteint!",
+  "✓ Goal reached!": "✓ Objectif atteint!",
+  "Goal: {0} = {m} a month. {m} short.": "Objectif : {0} = {m} par mois. Il manque {m}.",
+  "{m} short.": "Il manque {m}.",
+  "Spending is more than the pay!": "Les dépenses dépassent la paie!",
+  "Fixed costs are hard to change: it means a new lease, plan or contract.": "Les coûts fixes sont difficiles à changer : il faut un nouveau bail, un nouveau forfait ou un nouveau contrat.",
+  "~Trade-off: \\{0\\} more saved, but less for (.+)\\.": "Compromis : {0} de plus en épargne, mais moins pour $1.",
+  "~Trade-off: more for (.+), but \\{0\\} less saved\\.": "Compromis : plus pour $1, mais {0} de moins en épargne.",
+  "This budget reaches the goal: {0} × {1} = {2}.": "Ce budget atteint l’objectif : {0} × {1} = {2}.",
+  "~This budget reaches the goal: \\{(\\d)\\} × \\{(\\d)\\} = \\{(\\d)\\}\\.": "Ce budget atteint l’objectif : {$1} × {$2} = {$3}.",
+  "Keep going. Tap the next card.": "Continue. Touche la carte suivante.",
+  "Enter": "Entrée",
+  "Sort every card first. {0} left.": "Trie d’abord toutes les cartes. Il en reste {0}.",
+  "All 15 correct! {0} costs stay the same. {1} costs are where you have choices. Now try {2}.": "Les 15 sont bonnes! Les coûts {0} restent les mêmes. Les coûts {1} sont ceux où tu as des choix. Essaie maintenant {2}.",
+  "Sort these 15 costs. Tap a card, then tap {0} or {1}.": "Trie ces 15 coûts. Touche une carte, puis touche {0} ou {1}.",
+  "{0} is fixed: it is {1}.": "{0} est un coût fixe : c’est {1}.",
+  "~\\{0\\} is fixed: it is (.+)\\.": "{0} est un coût fixe : c’est $1.",
+  "{0} is variable: you can choose to spend more or less.": "{0} est un coût variable : tu peux choisir de dépenser plus ou moins.",
+  "{0} to fix. The red cards go back.": "{0} à corriger. Les cartes rouges retournent dans la pile.",
+  "~\\{(\\d)\\} to fix\\. The red cards go back\\.": "{$1} à corriger. Les cartes rouges retournent dans la pile.",
+  "that cost": "ce coût",
+  "~\\((.+)\\)": "($1)",
+  "~(.+) 10 dollars less": "$1 : 10 dollars de moins",
+  "~(.+) 10 dollars more": "$1 : 10 dollars de plus",
+  "~(.+) amount": "$1 : montant",
+  "Your own cost name": "Nom de ton propre coût",
+  "Add your own cost": "Ajoute ton propre coût",
+  "Your cost": "Ton coût",
+
+  // Costs (names, notes, why fixed) and the lower-case names used in trade-off sentences
+  "Rent or mortgage": "Loyer ou hypothèque",
+  "rent or mortgage": "le loyer ou l’hypothèque",
+  "your share": "ta part",
+  "set by the lease or loan": "fixé par le bail ou le prêt",
+  "Tenant or home insurance": "Assurance locataire ou habitation",
+  "tenant or home insurance": "l’assurance locataire ou habitation",
+  "a monthly plan": "un forfait mensuel",
+  "Power and heat": "Électricité et chauffage",
+  "power and heat": "l’électricité et le chauffage",
+  "Phone plan": "Forfait de téléphone",
+  "phone plan": "le forfait de téléphone",
+  "a contract": "un contrat",
+  "Internet": "Internet",
+  "internet": "Internet",
+  "Car payment": "Paiement d’auto",
+  "car payment": "le paiement d’auto",
+  "a loan payment": "un paiement de prêt",
+  "Car insurance": "Assurance auto",
+  "car insurance": "l’assurance auto",
+  "Gas": "Essence",
+  "gas": "l’essence",
+  "Bus pass": "Laissez-passer d’autobus",
+  "bus pass": "le laissez-passer d’autobus",
+  "the same price each month": "le même prix chaque mois",
+  "Groceries": "Épicerie",
+  "groceries": "l’épicerie",
+  "Food (out of the house)": "Repas (hors de la maison)",
+  "food (out of the house)": "les repas (hors de la maison)",
+  "Streaming and apps": "Diffusion en continu et applis",
+  "streaming and apps": "la diffusion en continu et les applis",
+  "a subscription": "un abonnement",
+  "Gym": "Gym",
+  "gym": "le gym",
+  "a membership": "une adhésion",
+  "Clothes": "Vêtements",
+  "clothes": "les vêtements",
+  "Haircuts and toiletries": "Coupes de cheveux et articles de toilette",
+  "haircuts and toiletries": "les coupes de cheveux et articles de toilette",
+  "Fun": "Loisirs",
+  "fun": "les loisirs",
+  "movies, games, going out": "cinéma, jeux, sorties",
+
+  // Curricular Link, Grades 7 and 8
+  "Students explain how spending, saving, and budgeting decisions affect financial security.": "Les élèves expliquent comment les décisions de dépense, d’épargne et de budget influencent la sécurité financière.",
+  "Money management requires making decisions and trade-offs.": "La gestion de l’argent exige de prendre des décisions et de faire des compromis.",
+  "Trade-offs occur every time a dollar is used and mean that a choice is being made to use money for one purpose instead of another, e.g., buying a book vs. saving to spend later.": "Il y a un compromis chaque fois qu’un dollar est utilisé : on choisit d’utiliser l’argent pour un but plutôt qu’un autre, par exemple acheter un livre ou économiser pour dépenser plus tard.",
+  "A budget is a written plan that provides a summary of how income will be spent over a defined period of time.": "Un budget est un plan écrit qui résume comment le revenu sera dépensé pendant une période définie.",
+  "Financial goals are specific targets to save or use employment income for a specific outcome.": "Les objectifs financiers sont des cibles précises pour épargner ou utiliser un revenu d’emploi en vue d’un résultat précis.",
+  "Individuals aspire to achieve financial security.": "Les personnes aspirent à atteindre la sécurité financière.",
+  "Describe and provide examples of financial trade-offs.": "Décrire des compromis financiers et en donner des exemples.",
+  "Analyze a budget to determine whether spending aligns with financial goals and priorities and modify the budget if needed.": "Analyser un budget pour déterminer si les dépenses correspondent aux objectifs et aux priorités financières, et modifier le budget au besoin.",
+  "Compare different spending scenarios and determine which leads to greater financial security.": "Comparer différents scénarios de dépenses et déterminer lequel mène à une plus grande sécurité financière.",
+  "Build a budget to achieve a financial goal.": "Établir un budget pour atteindre un objectif financier.",
+  "Students investigate strategies to achieve financial security by analyzing how costs, interest, and savings help manage personal finances.": "Les élèves explorent des stratégies pour atteindre la sécurité financière en analysant comment les coûts, l’intérêt et l’épargne aident à gérer les finances personnelles.",
+  "Fixed costs are predictable and remain consistent over time, while variable costs change depending on choices, needs, or circumstances.": "Les coûts fixes sont prévisibles et restent stables dans le temps, tandis que les coûts variables changent selon les choix, les besoins ou les circonstances.",
+  "Managing fixed and variable costs is essential to achieving financial security.": "Gérer les coûts fixes et variables est essentiel pour atteindre la sécurité financière.",
+  "Financial security depends on actively managing fixed and variable costs so that money is consistently available for saving and investing.": "La sécurité financière dépend d’une gestion active des coûts fixes et variables, pour qu’il y ait toujours de l’argent disponible pour épargner et investir.",
+  "Create a personal budget and distinguish between fixed costs and variable costs.": "Créer un budget personnel et distinguer les coûts fixes des coûts variables.",
+  "Adjust variable costs to achieve financial goals.": "Ajuster les coûts variables pour atteindre des objectifs financiers."
 };
 </script>
 <script>
@@ -774,9 +920,36 @@ window.I18N_COMMON = {
   const NUM = /(?<![{\w])[−-]?\d+(?:[.,]\d+)?(?![}])/g; // numbers, but not the {0} placeholders
   const norm = s => s.replace(/\s+/g, " ").trim();
 
+  // Money written English-style ($1 250.50) reads French-style (1 250,50 $). A key may use {m} for an amount.
+  const MONEY = /\$\s?(\d{1,3}(?:[ \u00a0\u202f,]\d{3})+|\d+)(?:\.(\d+))?/g;
+  const frMoney = (i, d) => i.replace(/[ \u00a0\u202f,]/g, "").replace(/\B(?=(\d{3})+$)/g, "\u202f") + (d ? "," + d : "") + "\u00a0$";
+  // A comma reads as a decimal point in French, so thousands are grouped with a space: 1,236 → 1 236.
+  // An ordered pair such as (1,250) is left alone.
+  const THOU = /(^|[^\d.,(])(\d{1,3}(?:,\d{3})+)(?![\d]|,\d)/g;
+  const frThou = s => s.replace(THOU, (_, a, n) => a + n.replace(/,/g, "\u00a0"));
   function tr(s) {
+    const t = tr0(s);
+    if (t != null) return frThou(t);
     const k = norm(s);
-    if (!k || !/[A-Za-z]/.test(k)) return null;
+    if (!k) return null;
+    const g = frThou(k);
+    return g === k ? null : g;
+  }
+  function tr0(s) {
+    const k = norm(s);
+    if (!k) return null;
+    if (!/[A-Za-z]/.test(k)) { MONEY.lastIndex = 0; return MONEY.test(k) ? k.replace(MONEY, (_, i, d) => frMoney(i, d)) : null; }
+    const t = tr1(k);
+    if (t != null || !k.includes("$")) return t;
+    const ms = [];
+    const km = k.replace(MONEY, (_, i, d) => { ms.push(frMoney(i, d)); return "{m}"; });
+    if (!ms.length) return null;
+    const tm = tr1(km);
+    if (tm == null) return null;
+    let j = 0;
+    return tm.replace(/\{m\}/g, () => ms[j++] ?? "");
+  }
+  function tr1(k) {
     if (Object.prototype.hasOwnProperty.call(dict, k)) return dict[k];
     const nums = k.match(NUM);
     if (nums) {
@@ -831,15 +1004,8 @@ window.I18N_COMMON = {
     el.__frNodes = null;
     const key = templateOf(el);
     if (!key) return false;
-    let fr = dict[key];
-    if (fr == null) {
-      const nums = key.match(NUM), t = nums && dict[key.replace(NUM, "{n}")];
-      if (t != null) { let i = 0; fr = t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
-      else {
-        for (const [re, out] of res) { const m = key.match(re); if (m) { fr = out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; }); break; } }
-        if (fr == null) return false;
-      }
-    }
+    const fr = tr(key); // same lookup as plain text: exact, {n} numbers, {m} money, ~regex, sentence by sentence
+    if (fr == null) return false;
     const orig = [...el.childNodes];
     const kids = orig.filter(c => c.nodeType === 1);
     const out = [];

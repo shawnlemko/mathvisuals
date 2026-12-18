@@ -852,7 +852,33 @@ window.I18N_COMMON = {
   "and": "et",
   "or": "ou",
   "Language / Langue": "Langue / Language",
-  "Coordinate plane": "Plan cartésien"
+  "Coordinate plane": "Plan cartésien",
+  // Curricular Link button and bubble (curlink.js)
+  "📘 Curricular Link": "📘 Lien avec le programme",
+  "Curricular link": "Lien avec le programme",
+  "Close": "Fermer",
+  "Knowledge": "Connaissances",
+  "Understanding": "Compréhension",
+  "Skills & Procedures": "Habiletés et procédures",
+  "Career Education and Financial Literacy (7–9)": "Éducation à la carrière et littératie financière (7e à 9e année)",
+  "Mathematics (7–9)": "Mathématiques (7e à 9e année)",
+  "Alberta draft curriculum, June 2026": "Ébauche du programme d’études de l’Alberta, juin 2026",
+  "Alberta draft curriculum, June 2026 · Financial Literacy": "Ébauche du programme d’études de l’Alberta, juin 2026 · Littératie financière",
+  "Alberta draft curriculum, June 2026 · Statistics": "Ébauche du programme d’études de l’Alberta, juin 2026 · Statistique",
+  "Financial Literacy": "Littératie financière",
+  "Statistics": "Statistique",
+  "Functions": "Fonctions",
+  "Algebra": "Algèbre",
+  "Number": "Nombre",
+  "Grade 1": "1re année",
+  "Grade {n}": "{n}e année",
+  "Grade {n} · Statistics": "{n}e année · Statistique",
+  "Grade {n} · Functions": "{n}e année · Fonctions",
+  "Grade {n} · Algebra": "{n}e année · Algèbre",
+  "Grade {n} · Number": "{n}e année · Nombre",
+  "Grades {n}–{n}": "{n}e à {n}e année",
+  "Learn": "Apprendre",
+  "Show me": "Montre-moi"
 };
 </script>
 <script>
@@ -924,9 +950,36 @@ window.I18N_PAGE = {
   const NUM = /(?<![{\w])[−-]?\d+(?:[.,]\d+)?(?![}])/g; // numbers, but not the {0} placeholders
   const norm = s => s.replace(/\s+/g, " ").trim();
 
+  // Money written English-style ($1 250.50) reads French-style (1 250,50 $). A key may use {m} for an amount.
+  const MONEY = /\$\s?(\d{1,3}(?:[ \u00a0\u202f,]\d{3})+|\d+)(?:\.(\d+))?/g;
+  const frMoney = (i, d) => i.replace(/[ \u00a0\u202f,]/g, "").replace(/\B(?=(\d{3})+$)/g, "\u202f") + (d ? "," + d : "") + "\u00a0$";
+  // A comma reads as a decimal point in French, so thousands are grouped with a space: 1,236 → 1 236.
+  // An ordered pair such as (1,250) is left alone.
+  const THOU = /(^|[^\d.,(])(\d{1,3}(?:,\d{3})+)(?![\d]|,\d)/g;
+  const frThou = s => s.replace(THOU, (_, a, n) => a + n.replace(/,/g, "\u00a0"));
   function tr(s) {
+    const t = tr0(s);
+    if (t != null) return frThou(t);
     const k = norm(s);
-    if (!k || !/[A-Za-z]/.test(k)) return null;
+    if (!k) return null;
+    const g = frThou(k);
+    return g === k ? null : g;
+  }
+  function tr0(s) {
+    const k = norm(s);
+    if (!k) return null;
+    if (!/[A-Za-z]/.test(k)) { MONEY.lastIndex = 0; return MONEY.test(k) ? k.replace(MONEY, (_, i, d) => frMoney(i, d)) : null; }
+    const t = tr1(k);
+    if (t != null || !k.includes("$")) return t;
+    const ms = [];
+    const km = k.replace(MONEY, (_, i, d) => { ms.push(frMoney(i, d)); return "{m}"; });
+    if (!ms.length) return null;
+    const tm = tr1(km);
+    if (tm == null) return null;
+    let j = 0;
+    return tm.replace(/\{m\}/g, () => ms[j++] ?? "");
+  }
+  function tr1(k) {
     if (Object.prototype.hasOwnProperty.call(dict, k)) return dict[k];
     const nums = k.match(NUM);
     if (nums) {
@@ -981,15 +1034,8 @@ window.I18N_PAGE = {
     el.__frNodes = null;
     const key = templateOf(el);
     if (!key) return false;
-    let fr = dict[key];
-    if (fr == null) {
-      const nums = key.match(NUM), t = nums && dict[key.replace(NUM, "{n}")];
-      if (t != null) { let i = 0; fr = t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
-      else {
-        for (const [re, out] of res) { const m = key.match(re); if (m) { fr = out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; }); break; } }
-        if (fr == null) return false;
-      }
-    }
+    const fr = tr(key); // same lookup as plain text: exact, {n} numbers, {m} money, ~regex, sentence by sentence
+    if (fr == null) return false;
     const orig = [...el.childNodes];
     const kids = orig.filter(c => c.nodeType === 1);
     const out = [];

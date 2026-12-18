@@ -370,6 +370,8 @@ window.CURLINK = {
    (build.py inlines it).
      window.CURLINK = {
        label: "Grade 7",                         shown as a pill beside the h1
+       strand: "Statistics",                     optional word(s) in the pill, default "Financial Literacy"
+       note: "Alberta draft curriculum ...",     optional line under the course name
        course: "Career Education and Financial Literacy (7–9)",   optional, this is the default
        grades: [{ grade: "Grade 7", outcome: "Students ...", k: ["..."], u: ["..."], s: ["..."] }]
      };
@@ -415,7 +417,7 @@ window.CURLINK = {
   if (C.label && h1) {
     const pill = document.createElement("span");
     pill.className = "cl-pill";
-    pill.innerHTML = `${esc(C.label)} <span>Financial Literacy</span>`;
+    pill.innerHTML = `${esc(C.label)} <span>${esc(C.strand || "Financial Literacy")}</span>`;
     h1.after(pill);
   }
   const wrap = document.createElement("div");
@@ -428,7 +430,7 @@ window.CURLINK = {
   pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Curricular link");
   const list = a => (a && a.length) ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<ul><li>—</li></ul>";
   pop.innerHTML = `<div class="cl-head"><div><h2>${esc(C.course || "Career Education and Financial Literacy (7–9)")}</h2>
-      <p>Alberta draft curriculum, June 2026 · Financial Literacy</p></div>
+      <p>${esc(C.note || "Alberta draft curriculum, June 2026 · Financial Literacy")}</p></div>
       <button type="button" class="cl-x" aria-label="Close">×</button></div>` +
     C.grades.map(g => `<div class="cl-g"><h3>${esc(g.grade)}</h3><p class="cl-out">${esc(g.outcome)}</p>
       <div class="cl-cols"><div class="cl-col cl-k"><h4>Knowledge</h4>${list(g.k)}</div>
@@ -501,6 +503,10 @@ window.CURLINK = {
     },
   };
   let G, games = [], order = [];
+  // A headline in the current language: the French switch translates the template and the product word.
+  const trL = t => (window.I18N ? I18N.tr(t) : t);
+  const headline = h => trL(h).replace("{c}", G.co.n).replace("{p}", trL(G.co.p)).replace(/^./, c => c.toUpperCase());
+  window.addEventListener("langchange", () => { if (G) render(); });
 
   // Shuffle the 20 scenarios and play them in turn, so every game is a different company.
   function nextScenario() { if (!order.length) { order = SC.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } } return SC[order.pop()]; }
@@ -526,7 +532,7 @@ window.CURLINK = {
       if (used[k].length >= list.length) used[k] = [];
       let h; do { h = pick(list); } while (used[k].includes(h));
       used[k].push(h);
-      return h.replace("{c}", co.n).replace("{p}", co.p).replace(/^./, c => c.toUpperCase());
+      return h;   // kept as a template; headline() fills it in the current language
     });
     G = { co, p, news, day: 0, cash: START, sh: 0, marks: [] };
     const T = TYPE[co.k];
@@ -590,7 +596,7 @@ window.CURLINK = {
     $("#chg").className = "chg " + (ch >= 0 ? "up" : "dn");
     $("#chg").textContent = `${ch >= 0 ? "▲ +" : "▼ "}${ch.toFixed(1)}%`;
     $("#ndate").textContent = G.day < DAYS ? `Day ${G.day + 1} · Morning edition` : "Final edition";
-    $("#news").textContent = G.day < DAYS ? G.news[G.day] : (pr >= G.p[HIST] ? `${G.co.n} ends the month higher` : `${G.co.n} ends the month lower`);
+    $("#news").textContent = G.day < DAYS ? headline(G.news[G.day]) : (pr >= G.p[HIST] ? `${G.co.n} ends the month higher` : `${G.co.n} ends the month lower`);
     const tv = total(), pl = r2(tv - START);
     $("#acct").innerHTML = `<span>Cash</span><span>${money(G.cash)}</span><span>Shares owned</span><span>${G.sh}</span><span>Shares worth</span><span>${G.sh} × ${money(pr)} = ${money(G.sh * pr)}</span><span class="tot">Total</span><span>${money(tv)}</span>`;
     $("#pl").className = "pl " + (pl >= 0 ? "up" : "dn");
@@ -722,7 +728,175 @@ window.I18N_COMMON = {
   "and": "et",
   "or": "ou",
   "Language / Langue": "Langue / Language",
-  "Coordinate plane": "Plan cartésien"
+  "Coordinate plane": "Plan cartésien",
+  // Curricular Link button and bubble (curlink.js)
+  "📘 Curricular Link": "📘 Lien avec le programme",
+  "Curricular link": "Lien avec le programme",
+  "Close": "Fermer",
+  "Knowledge": "Connaissances",
+  "Understanding": "Compréhension",
+  "Skills & Procedures": "Habiletés et procédures",
+  "Career Education and Financial Literacy (7–9)": "Éducation à la carrière et littératie financière (7e à 9e année)",
+  "Mathematics (7–9)": "Mathématiques (7e à 9e année)",
+  "Alberta draft curriculum, June 2026": "Ébauche du programme d’études de l’Alberta, juin 2026",
+  "Alberta draft curriculum, June 2026 · Financial Literacy": "Ébauche du programme d’études de l’Alberta, juin 2026 · Littératie financière",
+  "Alberta draft curriculum, June 2026 · Statistics": "Ébauche du programme d’études de l’Alberta, juin 2026 · Statistique",
+  "Financial Literacy": "Littératie financière",
+  "Statistics": "Statistique",
+  "Functions": "Fonctions",
+  "Algebra": "Algèbre",
+  "Number": "Nombre",
+  "Grade 1": "1re année",
+  "Grade {n}": "{n}e année",
+  "Grade {n} · Statistics": "{n}e année · Statistique",
+  "Grade {n} · Functions": "{n}e année · Fonctions",
+  "Grade {n} · Algebra": "{n}e année · Algèbre",
+  "Grade {n} · Number": "{n}e année · Nombre",
+  "Grades {n}–{n}": "{n}e à {n}e année",
+  "Learn": "Apprendre",
+  "Show me": "Montre-moi"
+};
+</script>
+<script>
+/* French for Stock Market Game (stocks.html). Company names stay as they are; headlines are translated as templates
+   ({c} company, {p} product) by the page through I18N.tr. ETF = FNB (fonds négocié en bourse), GIC = CPG. */
+window.I18N_PAGE = {
+  "Stock Market Game": "Jeu de la bourse",
+  "The Daily Market": "Le Quotidien du marché",
+  "Your account": "Ton compte",
+  "Shares": "Actions",
+  "Max": "Max",
+  "Buy": "Acheter",
+  "Sell": "Vendre",
+  "Read the news. Buy, sell, or just wait. Then press Next day.": "Lis les nouvelles. Achète, vends ou attends. Puis appuie sur Jour suivant.",
+  "Read the news and the last 7 days. Buy, sell, or wait. Then press Next day.": "Lis les nouvelles et les 7 derniers jours. Achète, vends ou attends. Puis appuie sur Jour suivant.",
+  "Next day ▶": "Jour suivant ▶",
+  "Play again ▶": "Rejouer ▶",
+  "Your games": "Tes parties",
+  "Finish a game to see it here.": "Termine une partie pour la voir ici.",
+  "Share price, day by day": "Prix de l’action, jour après jour",
+  "One less": "Une de moins",
+  "One more": "Une de plus",
+  "Last 7 days": "7 derniers jours",
+  "Day": "Jour",
+  "Day {n} of {n}": "Jour {n} sur {n}",
+  "Market closed": "Marché fermé",
+  "Day {n} · Morning edition": "Jour {n} · Édition du matin",
+  "Final edition": "Édition finale",
+  "~(.+) ends the month higher": "$1 termine le mois en hausse",
+  "~(.+) ends the month lower": "$1 termine le mois en baisse",
+  "Cash": "Argent",
+  "Shares owned": "Actions détenues",
+  "Shares worth": "Valeur des actions",
+  "Total": "Total",
+  "▲ Up {m} (+{n}%) since you started": "▲ Hausse de {m} (+{n} %) depuis le début",
+  "▼ Down {m} ({n}%) since you started": "▼ Baisse de {m} ({n} %) depuis le début",
+  "Not enough cash for that many shares.": "Pas assez d’argent pour autant d’actions.",
+  "Bought {n} shares at {m}.": "{n} actions achetées à {m}.",
+  "You have no shares to sell.": "Tu n’as aucune action à vendre.",
+  "Sold {n} shares at {m}.": "{n} actions vendues à {m}.",
+  "The price rose {n}% today.": "Le prix a monté de {n} % aujourd’hui.",
+  "The price fell {n}% today.": "Le prix a baissé de {n} % aujourd’hui.",
+  "You turned {0} into {1} ({n}%). A 4% GIC would have given {2}: small, but sure.": "Tu as transformé {0} en {1} ({n} %). Un CPG à 4 % aurait donné {2} : peu, mais sûr.",
+  "~You turned \\{0\\} into \\{1\\} \\(([+−-]?[\\d.]+)%\\)\\. A 4% GIC would have given \\{2\\}: small, but sure\\.": "Tu as transformé {0} en {1} ($1 %). Un CPG à 4 % aurait donné {2} : peu, mais sûr.",
+  "You turned {0} into {1} (+{n}%).": "Tu as transformé {0} en {1} (+{n} %).",
+  "You turned {0} into {1} ({n}%).": "Tu as transformé {0} en {1} ({n} %).",
+  "A {n}% GIC would have given {2}: small, but sure.": "Un CPG à {n} % aurait donné {2} : peu, mais sûr.",
+  "Your games ranged from {3} to {4}.": "Tes parties sont allées de {3} à {4}.",
+  "That spread is risk.": "Cet écart, c’est le risque.",
+  "Your games ranged from {0} to {1}. That spread is risk.": "Tes parties sont allées de {0} à {1}. Cet écart, c’est le risque.",
+  "Play again: every game is different.": "Rejoue : chaque partie est différente.",
+
+  // Stock or ETF
+  "Stock": "Action",
+  "ETF": "FNB",
+  "Risk: HIGH": "Risque : ÉLEVÉ",
+  "Risk: MEDIUM": "Risque : MOYEN",
+  "{0} a small piece of {1} company. If that one company does well or badly, the price can swing a lot.": "{0} une petite part d’{1} seule entreprise. Si cette entreprise va bien ou mal, le prix peut beaucoup varier.",
+  "Stock:": "Action :",
+  "one": "une",
+  "{0} (exchange-traded fund): one share holds {1} companies at once. One bad company matters less, so the price moves more gently.": "{0} (fonds négocié en bourse) : une part contient {1} entreprises à la fois. Une mauvaise entreprise compte moins, alors le prix bouge plus doucement.",
+  "many": "plusieurs",
+
+  // ETF names
+  "Canadian Banks ETF": "FNB Banques canadiennes",
+  "Clean Energy ETF": "FNB Énergie propre",
+  "Big Tech ETF": "FNB Grandes technos",
+  "Canada 60 Index ETF": "FNB Indice Canada 60",
+  "Gold Miners ETF": "FNB Mines d’or",
+  "World Markets ETF": "FNB Marchés mondiaux",
+  "Health Care ETF": "FNB Soins de santé",
+
+  // Products (stocks: nouns; ETFs: words that describe companies or shares, feminine plural)
+  "snowboards": "planches à neige",
+  "batteries": "batteries",
+  "video games": "jeux vidéo",
+  "frozen pizzas": "pizzas surgelées",
+  "solar panels": "panneaux solaires",
+  "robots": "robots",
+  "coffee": "cafés",
+  "water bottles": "gourdes",
+  "drones": "drones",
+  "hockey sticks": "bâtons de hockey",
+  "pet trackers": "colliers GPS pour animaux",
+  "e-scooters": "trottinettes électriques",
+  "snack bars": "barres collations",
+  "bank": "bancaires",
+  "clean energy": "d’énergie propre",
+  "tech": "technologiques",
+  "Canadian": "canadiennes",
+  "gold mining": "aurifères",
+  "world": "mondiales",
+  "health care": "de soins de santé",
+
+  // Headlines for one company
+  "{c} sales beat expectations": "Les ventes de {c} dépassent les attentes",
+  "Shoppers line up for new {p} from {c}": "Les clients font la file pour les nouveaux produits de {c} : {p}",
+  "{c} signs deal with a big store chain": "{c} signe une entente avec une grande chaîne de magasins",
+  "Experts say {c} is \"one to watch\"": "Selon les experts, {c} est « à surveiller »",
+  "{c} hires hundreds of new workers": "{c} embauche des centaines de nouveaux employés",
+  "{c} cuts costs, profits rise": "{c} réduit ses coûts, les profits montent",
+  "{c} {p} sell out again": "Encore une rupture de stock pour {c} : {p}",
+  "Investors keep buying {c}": "Les investisseurs continuent d’acheter {c}",
+  "{c} sales slower than expected": "Les ventes de {c} sont plus lentes que prévu",
+  "Customers complain about {c} {p}": "Des clients se plaignent de {c} : {p}",
+  "{c} loses a big customer": "{c} perd un gros client",
+  "Rival company launches cheaper {p}": "Un concurrent lance des {p} moins chers",
+  "{c} boss quits suddenly": "Le patron de {c} démissionne soudainement",
+  "Shipping delays hit {c}": "Des retards de livraison frappent {c}",
+  "Investors keep selling {c}": "Les investisseurs continuent de vendre {c}",
+  "{c} warns of a weak month": "{c} prévoit un mois difficile",
+  "BREAKING: {c} {p} go viral worldwide!": "DERNIÈRE HEURE : {c} devient viral partout dans le monde avec ses {p}!",
+  "{c} wins huge government contract": "{c} décroche un énorme contrat du gouvernement",
+  "Giant company wants to buy {c}!": "Une entreprise géante veut acheter {c}!",
+  "BREAKING: {c} recalls thousands of {p}": "DERNIÈRE HEURE : {c} rappelle des milliers de {p}",
+  "{c} under investigation for bad accounting": "{c} fait l’objet d’une enquête pour mauvaise comptabilité",
+  "Factory fire shuts down {c}": "Un incendie d’usine ferme {c}",
+  "Quiet day for {c}": "Journée calme pour {c}",
+  "{c} holds yearly meeting, no surprises": "{c} tient sa réunion annuelle, sans surprise",
+  "Investors wait for news from {c}": "Les investisseurs attendent des nouvelles de {c}",
+  // Headlines for an ETF sector
+  "Good week for {p} companies": "Bonne semaine pour les entreprises {p}",
+  "Investors buy {p} shares": "Les investisseurs achètent des actions {p}",
+  "{p} companies post strong results": "Les entreprises {p} affichent de bons résultats",
+  "{p} stocks climb across the market": "Les actions {p} montent dans tout le marché",
+  "Slow week for {p} companies": "Semaine lente pour les entreprises {p}",
+  "Investors sell {p} shares": "Les investisseurs vendent des actions {p}",
+  "Worries about {p} stocks": "Inquiétudes au sujet des actions {p}",
+  "{p} stocks slip across the market": "Les actions {p} glissent dans tout le marché",
+  "Quiet day for {p} stocks": "Journée calme pour les actions {p}",
+  "Markets wait for news": "Les marchés attendent des nouvelles",
+  "{p} stocks hold steady": "Les actions {p} restent stables",
+
+  // Grade 8 Curricular Link
+  "Students investigate strategies to achieve financial security by analyzing how costs, interest, and savings help manage personal finances.": "Les élèves explorent des stratégies pour atteindre la sécurité financière en analysant comment les coûts, l’intérêt et l’épargne aident à gérer les finances personnelles.",
+  "Saving is the practice of putting money aside for the future, while investing puts money aside into something that will grow over time.": "Épargner, c’est mettre de l’argent de côté pour l’avenir, tandis qu’investir, c’est placer de l’argent dans quelque chose qui va croître avec le temps.",
+  "Investments provide positive and negative returns, usually shown as percentages.": "Les placements donnent des rendements positifs et négatifs, habituellement exprimés en pourcentages.",
+  "All investment has risk, which is the chance that an investment will lose value. Higher-risk investments may offer higher returns but also have a greater chance of loss.": "Tout placement comporte un risque, c’est-à-dire la possibilité qu’il perde de la valeur. Les placements plus risqués peuvent offrir de meilleurs rendements, mais ont aussi plus de chances de perte.",
+  "Low-risk investments typically provide low return but keep principal safer.": "Les placements à faible risque offrent habituellement un faible rendement, mais protègent mieux le capital.",
+  "Financial security depends on actively managing fixed and variable costs so that money is consistently available for saving and investing.": "La sécurité financière dépend d’une gestion active des coûts fixes et variables, pour qu’il y ait toujours de l’argent disponible pour épargner et investir.",
+  "Define cost, fixed cost, variable cost, interest, principal, rate, saving, investing, return, and risk.": "Définir coût, coût fixe, coût variable, intérêt, capital, taux, épargne, investissement, rendement et risque.",
+  "Compare and contrast the difference between saving and investing.": "Comparer et opposer l’épargne et l’investissement."
 };
 </script>
 <script>
@@ -746,9 +920,36 @@ window.I18N_COMMON = {
   const NUM = /(?<![{\w])[−-]?\d+(?:[.,]\d+)?(?![}])/g; // numbers, but not the {0} placeholders
   const norm = s => s.replace(/\s+/g, " ").trim();
 
+  // Money written English-style ($1 250.50) reads French-style (1 250,50 $). A key may use {m} for an amount.
+  const MONEY = /\$\s?(\d{1,3}(?:[ \u00a0\u202f,]\d{3})+|\d+)(?:\.(\d+))?/g;
+  const frMoney = (i, d) => i.replace(/[ \u00a0\u202f,]/g, "").replace(/\B(?=(\d{3})+$)/g, "\u202f") + (d ? "," + d : "") + "\u00a0$";
+  // A comma reads as a decimal point in French, so thousands are grouped with a space: 1,236 → 1 236.
+  // An ordered pair such as (1,250) is left alone.
+  const THOU = /(^|[^\d.,(])(\d{1,3}(?:,\d{3})+)(?![\d]|,\d)/g;
+  const frThou = s => s.replace(THOU, (_, a, n) => a + n.replace(/,/g, "\u00a0"));
   function tr(s) {
+    const t = tr0(s);
+    if (t != null) return frThou(t);
     const k = norm(s);
-    if (!k || !/[A-Za-z]/.test(k)) return null;
+    if (!k) return null;
+    const g = frThou(k);
+    return g === k ? null : g;
+  }
+  function tr0(s) {
+    const k = norm(s);
+    if (!k) return null;
+    if (!/[A-Za-z]/.test(k)) { MONEY.lastIndex = 0; return MONEY.test(k) ? k.replace(MONEY, (_, i, d) => frMoney(i, d)) : null; }
+    const t = tr1(k);
+    if (t != null || !k.includes("$")) return t;
+    const ms = [];
+    const km = k.replace(MONEY, (_, i, d) => { ms.push(frMoney(i, d)); return "{m}"; });
+    if (!ms.length) return null;
+    const tm = tr1(km);
+    if (tm == null) return null;
+    let j = 0;
+    return tm.replace(/\{m\}/g, () => ms[j++] ?? "");
+  }
+  function tr1(k) {
     if (Object.prototype.hasOwnProperty.call(dict, k)) return dict[k];
     const nums = k.match(NUM);
     if (nums) {
@@ -803,15 +1004,8 @@ window.I18N_COMMON = {
     el.__frNodes = null;
     const key = templateOf(el);
     if (!key) return false;
-    let fr = dict[key];
-    if (fr == null) {
-      const nums = key.match(NUM), t = nums && dict[key.replace(NUM, "{n}")];
-      if (t != null) { let i = 0; fr = t.replace(/\{n\}/g, () => nums[i++] ?? ""); }
-      else {
-        for (const [re, out] of res) { const m = key.match(re); if (m) { fr = out.replace(/\$(\d)/g, (_, d) => { const g = m[+d] ?? ""; return tr(g) ?? g; }); break; } }
-        if (fr == null) return false;
-      }
-    }
+    const fr = tr(key); // same lookup as plain text: exact, {n} numbers, {m} money, ~regex, sentence by sentence
+    if (fr == null) return false;
     const orig = [...el.childNodes];
     const kids = orig.filter(c => c.nodeType === 1);
     const out = [];
