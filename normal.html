@@ -158,10 +158,94 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
 </style>
 <style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
 :root { --purple: #7a4cc2; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --purple: #b49cff; } }
 :root[data-theme="dark"] { --purple: #b49cff; }
-.main { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+@media (min-width: 861px) { .main { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } }
 .panel { gap: 10px; }
 .panel .card { padding: 10px 16px; }
 .panel .card p { margin: 0; }
@@ -232,18 +316,36 @@ button.ztog[aria-pressed="true"] { background: var(--purple); color: var(--sheet
 .chip { fill: var(--sheet); stroke: var(--pt); stroke-width: 2.5; }
 .chipx { font-family: var(--font-num); font-weight: 700; font-size: 28px; fill: var(--pt); }
 .chipz { font-family: var(--font-num); font-weight: 700; font-size: 22px; fill: var(--purple); }
+@media (max-width: 860px) { .seg-btns { flex-wrap: wrap; } .axisbar { flex-wrap: wrap; justify-content: center; } }
+@media (max-width: 700px) { .xl { font-size: 38px; } .zl { font-size: 36px; } .rowname { font-size: 38px; } .chipx { font-size: 42px; } .chipz { font-size: 34px; } .curve { stroke-width: 6; } }
+/* Workbench look: the board and cards stay cream in both themes, so their colours stay dark. */
+.wb .wb-board, .wb .wb-card { --purple: #6d3bb5; color: var(--ink); }
+.wb .bell-box { position: relative; }
+.wb .bell-box svg { position: relative; background: none; box-shadow: none; }
+.bell-box { background: #fdfcf7; border-radius: 8px; overflow: hidden; }
+@media (min-width: 861px) and (min-height: 520px) { .bell-box { flex: 1 1 auto; min-height: 0; } .wb .bell-box svg { position: absolute; inset: 0; width: 100%; height: 100%; } }
+#balls { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.balls .under { fill: none; } .balls .shade { fill-opacity: 0.1; }
+.wb header .dropb { min-width: 11.5em; }
+.heads { display: flex; gap: 10px; flex-wrap: wrap; }
+.ballsay { font-size: 1.15rem; margin-top: 6px !important; font-weight: 700; }
+.ballsay:empty { display: none; }
+.ballsay::before { content: ""; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 8px; border-radius: 50%; vertical-align: -0.08em; background: radial-gradient(circle at 35% 30%, #a9c4ff, #3b6fe0 45%, #1f459c); }
 </style>
 
-<div class="wrap">
+<div class="wrap wb">
   <header>
     <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
     <h1>Visualize Normal Distribution</h1></div>
-    <button type="button" class="ztog" id="zTog" aria-pressed="false">Show z-scores</button>
+    <div class="heads">
+      <button type="button" class="wb-btn go dropb" id="dropB">Drop the balls</button>
+      <button type="button" class="ztog" id="zTog" aria-pressed="false">Show z-scores</button>
+    </div>
   </header>
 
   <div class="main">
-    <div class="board">
-      <svg id="bell" viewBox="0 0 1000 660" role="img" aria-label="Bell curve with the mean and 1, 2 and 3 standard deviations marked"></svg>
+    <div class="board wb-board">
+      <div class="bell-box" id="box"><canvas id="balls" aria-hidden="true"></canvas><svg id="bell" viewBox="0 0 1000 660" role="img" aria-label="Bell curve with the mean and 1, 2 and 3 standard deviations marked"></svg></div>
       <div class="shadebar">
         <span class="shadelbl" id="shadeLbl">Shade an area</span>
         <div class="seg-btns" role="group" aria-labelledby="shadeLbl">
@@ -261,14 +363,14 @@ button.ztog[aria-pressed="true"] { background: var(--purple); color: var(--sheet
       </div>
     </div>
     <div class="panel">
-      <div class="card">
+      <div class="card wb-card">
         <div class="pair">
           <div class="field"><label for="mu">Mean <i>μ</i></label><input id="mu" type="number" inputmode="decimal" step="any" value="70"></div>
           <div class="field"><label for="sd">Standard deviation <i>σ</i></label><input id="sd" type="number" inputmode="decimal" step="any" min="0" value="10"></div>
         </div>
         <p class="err" id="err" aria-live="polite"></p>
       </div>
-      <div class="card">
+      <div class="card wb-card">
         <p class="label">Shaded area</p>
         <div class="bounds pair" id="bounds" hidden>
           <div class="field" id="fa"><label for="ba" id="la">From</label><input class="bnd" id="ba" type="number" inputmode="decimal" step="any"></div>
@@ -277,10 +379,11 @@ button.ztog[aria-pressed="true"] { background: var(--purple); color: var(--sheet
         <div id="areaOn" hidden aria-live="polite">
           <p class="area-top"><span class="area-pct" id="pct"></span><span class="area-dec" id="dec"></span></p>
           <p class="area-say" id="say"></p>
+          <p class="ballsay" id="ballSay"></p>
         </div>
         <p class="muted" id="areaOff">Pick Left of, Between or Right of under the curve. Then drag the blue line, or type a value here.</p>
       </div>
-      <div class="card zcard" id="zCard" hidden>
+      <div class="card wb-card zcard" id="zCard" hidden>
         <p class="label" id="zTitle">z-score</p>
         <div class="work" id="work"></div>
         <p class="muted" id="zNote" style="margin-top:8px">z tells how many standard deviations a value is from the mean.</p>
@@ -301,6 +404,10 @@ button.ztog[aria-pressed="true"] { background: var(--purple); color: var(--sheet
     return e;
   };
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  // On a phone the numbers in the drawing are half as big again.
+  const slim = matchMedia("(max-width: 700px)"), F = () => slim.matches ? 1.5 : 1;
+  slim.addEventListener("change", () => render());
 
   // The x-axis runs from lo to hi. Auto: from 4 SDs below the mean to 4 SDs above, so the curve always has the same shape
   // and the mean and SD only change the numbers. A fixed axis (typed min and max) stays put, so the curve narrows and
@@ -354,7 +461,7 @@ button.ztog[aria-pressed="true"] { background: var(--purple); color: var(--sheet
     el("path", { class: "under", d: "M" + X0 + "," + BASE + " L" + curvePts(L, H, 400).join(" L") + " L" + X1 + "," + BASE + " Z" }, gUnder);
     el("path", { class: "curve", d: "M" + curvePts(L, H, 400).join(" L") }, gCurve);
     el("line", { class: "ax", x1: X0 - 10, x2: X1 + 10, y1: BASE, y2: BASE }, gAxis);
-    el("text", { class: "rowname", x: 26, y: BASE + 42, style: "fill: var(--ink)" }, gAxis, "x");
+    el("text", { class: "rowname", x: 26, y: BASE + (F() > 1 ? 50 : 42), style: "fill: var(--ink)" }, gAxis, "x");
     const sdMarks = [];
     for (let k = -3; k <= 3; k++) { const x = S.mu + k * S.sd; if (x >= L - 1e-9 && x <= H + 1e-9) sdMarks.push([k, x]); }
     for (const [k, x] of sdMarks) el("line", { class: "guide" + (k === 0 ? " mid" : ""), x1: sx(x), x2: sx(x), y1: BASE, y2: sy(x) }, gGuide);
@@ -366,12 +473,12 @@ button.ztog[aria-pressed="true"] { background: var(--purple); color: var(--sheet
     })();
     for (const x of ticks) {
       el("line", { class: "tick", x1: sx(x), x2: sx(x), y1: BASE, y2: BASE + 12 }, gAxis);
-      el("text", { class: "xl", x: sx(x), y: BASE + 42 }, gAxis, fmt(x));
+      el("text", { class: "xl", x: sx(x), y: BASE + (F() > 1 ? 50 : 42) }, gAxis, fmt(x));
     }
     // z row: −3 to 3 under the SD marks; when the SDs are too close to read, only the mean's 0.
-    el("text", { class: "rowname", x: 26, y: BASE + 86, style: "fill: var(--purple)" }, gZ, "z");
+    el("text", { class: "rowname", x: 26, y: BASE + (F() > 1 ? 104 : 86), style: "fill: var(--purple)" }, gZ, "z");
     const roomy = sx(S.mu + S.sd) - sx(S.mu) >= 44;
-    for (const [k, x] of sdMarks) if (roomy || k === 0) el("text", { class: "zl", x: sx(x), y: BASE + 86 }, gZ, k < 0 ? "−" + -k : String(k));
+    for (const [k, x] of sdMarks) if (roomy || k === 0) el("text", { class: "zl", x: sx(x), y: BASE + (F() > 1 ? 104 : 86) }, gZ, k < 0 ? "−" + -k : String(k));
     gZ.style.display = S.showZ ? "" : "none";
   }
 
@@ -439,14 +546,14 @@ button.ztog[aria-pressed="true"] { background: var(--purple); color: var(--sheet
       o.tx.textContent = fmt(S[key]);
       o.tz.textContent = "z = " + z2(z);
       o.tz.style.display = S.showZ ? "" : "none";
-      const w = Math.max(o.tx.getComputedTextLength(), S.showZ ? o.tz.getComputedTextLength() : 0) + 28;
-      const hgt = S.showZ ? 72 : 44;
+      const w = Math.max(o.tx.getComputedTextLength(), S.showZ ? o.tz.getComputedTextLength() : 0) + 28 * F();
+      const hgt = (S.showZ ? 72 : 44) * F();
       // Between: the left chip sits left of its line and the right chip right of its line, so they never overlap.
       let left = S.mode === "between" ? (key === "a" ? X - w + 14 : X - 14) : X - w / 2;
       left = Math.max(4, Math.min(996 - w, left));
       o.chip.setAttribute("x", left); o.chip.setAttribute("y", TOP); o.chip.setAttribute("width", w); o.chip.setAttribute("height", hgt);
-      o.tx.setAttribute("x", left + 14); o.tx.setAttribute("y", TOP + 33);
-      o.tz.setAttribute("x", left + 14); o.tz.setAttribute("y", TOP + 62);
+      o.tx.setAttribute("x", left + 14 * F()); o.tx.setAttribute("y", TOP + 33 * F());
+      o.tz.setAttribute("x", left + 14 * F()); o.tz.setAttribute("y", TOP + 62 * F());
       o.line.setAttribute("y1", TOP + hgt);
       o.g.setAttribute("aria-valuenow", S[key]);
       o.g.setAttribute("aria-valuetext", fmt(S[key]));
@@ -525,7 +632,108 @@ button.ztog[aria-pressed="true"] { background: var(--purple); color: var(--sheet
     $("xAuto").classList.toggle("on", S.auto);
   }
 
-  function render() { drawCurve(); drawShade(); drawBounds(); drawArea(); drawZ(); syncInputs(); }
+  // ---------- Falling balls ----------
+  // Each ball is one random value from this distribution. It falls to its place on the x-axis and lands on the balls already
+  // there. The number of balls is set so that a perfect pile would just fill the curve; a real one comes close, not exact.
+  const balls = (() => {
+    const cv = $("balls"), g = cv.getContext("2d"), D = 10, N = Math.round(HT * 110 * Math.sqrt(2 * Math.PI) / (D * D)), G = 2600;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let all = [], live = false, clock = 0, last = 0, raf = 0, k = 1, art = {}, rested = null, ox = 0, oy = 0, key = "", cols = new Map();
+    const inside = z => { const x = S.mu + z * S.sd; return S.mode === "left" ? x < S.b : S.mode === "right" ? x > S.a : S.mode === "between" && x >= S.a && x <= S.b; };
+    function sprite(c1, c2, c3) {
+      const c = document.createElement("canvas"), r = D / 2 * k; c.width = c.height = Math.ceil(D * k) + 2;
+      const p = c.getContext("2d"), m = c.width / 2, a = p.createRadialGradient(m - r * 0.35, m - r * 0.4, r * 0.08, m, m, r);
+      a.addColorStop(0, c1); a.addColorStop(0.45, c2); a.addColorStop(1, c3);
+      p.fillStyle = a; p.beginPath(); p.arc(m, m, r * 0.97, 0, 7); p.fill();
+      return c;
+    }
+    function fit() {
+      const q = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth * q, h = cv.clientHeight * q; if (!w || !h) return;
+      k = Math.min(w / 1000, h / 660); ox = (w - 1000 * k) / 2; oy = (h - 660 * k) / 2;   // the same fit as the drawing on top
+      cv.width = Math.round(w); cv.height = Math.round(h);
+      art = { on: sprite("#a9c4ff", "#3b6fe0", "#1f459c"), off: sprite("#ffe3a8", "#eda63a", "#a8620f") };
+      rested = null; draw();
+    }
+    // The value's column, and the next free place in it. A pile much taller than its neighbour lets the ball roll down.
+    function seat(b) {
+      const mid = sx(S.mu), n = c => cols.get(c) || 0;
+      let c = Math.round((sx(S.mu + b.z * S.sd) - mid) / D);
+      if (S.auto) for (let i = 0; i < 6; i++) { const d = n(c - 1) < n(c + 1) ? -1 : 1; if (n(c) - n(c + d) > 4) c += d; else break; }
+      const row = n(c); cols.set(c, row + 1);
+      b.tx = mid + c * D; b.ty = BASE - 1 - D / 2 - row * D;
+      b.out = b.tx < X0 - D || b.tx > X1 + D;
+    }
+    const total = () => S.auto ? N : Math.round(N * 0.6);
+    // The curve moved (new mean, SD or axis): every ball glides to where its value is now.
+    function refit() {
+      const now = [S.mu, S.sd, S.auto, lo(), hi()].join();
+      if (now === key) return; key = now;
+      cols = new Map(); all.forEach((b, i) => { b.hide = i >= total(); if (!b.hide) { seat(b); if (b.x !== b.tx || b.y !== b.ty) b.down = false; } });
+      rested = null; wake();
+    }
+    const put = (c, b) => c.drawImage(inside(b.z) ? art.on : art.off, ox + (b.x - D / 2) * k - 1, oy + (b.y - D / 2) * k - 1);
+    function draw() {
+      if (!art.on) return;
+      const look = S.mode + S.a + "," + S.b;
+      if (!rested || rested.look !== look) { rested = document.createElement("canvas"); rested.width = cv.width; rested.height = cv.height; rested.look = look; all.forEach(b => { b.ink = false; }); }
+      const rc = rested.getContext("2d");
+      all.forEach(b => { if (b.down && !b.ink && !b.hide && !b.out) { put(rc, b); b.ink = true; } });
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.save(); g.beginPath(); g.rect(0, 0, cv.width, oy + BASE * k); g.clip();
+      g.drawImage(rested, 0, 0);
+      all.forEach(b => { if (!b.down && !b.hide && !b.out) put(g, b); });
+      g.restore();
+    }
+    function say() {
+      const seen = all.filter(b => b.down && !b.hide), hit = seen.filter(b => inside(b.z)).length;
+      $("ballSay").textContent = S.mode === "off" || !seen.length ? "" : hit + " of " + seen.length + " balls = " + (hit / seen.length * 100).toFixed(1) + "%";
+    }
+    function frame(t) {
+      raf = 0;
+      const dt = Math.min(0.04, (t - last) / 1000 || 0.016); last = t;
+      let busy = false;
+      if (live) {   // one at a time at first, then faster and faster
+        clock += dt;
+        const want = still ? total() : Math.min(total(), Math.floor(total() * Math.pow(clock / 9, 2.2)) + Math.floor(Math.min(clock, 3) * 3));
+        while (all.length < want) {
+          const b = { z: Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()) };
+          seat(b); b.x = b.x0 = sx(S.mu) + (Math.random() - 0.5) * 24; b.y = -D; b.t = 0; b.fall = !still;
+          if (still) { b.x = b.tx; b.y = b.ty; b.down = true; }
+          all.push(b);
+        }
+        if (all.length >= total()) live = false; else busy = true;
+      }
+      all.forEach(b => {
+        if (b.hide) return;
+        if (b.fall) {   // a thrown ball: steady sideways, faster and faster down, one small bounce
+          b.t += dt; const T = Math.sqrt(2 * (b.ty + D) / G), u = b.t / T;
+          if (u < 1) { b.x = b.x0 + (b.tx - b.x0) * u; b.y = -D + G * b.t * b.t / 2; }
+          else { b.x = b.tx; const v = 0.16 * G * T, s = b.t - T; b.y = b.ty - Math.max(0, v * s - G * s * s / 2); if (s > 2 * v / G) { b.y = b.ty; b.fall = false; b.down = true; } }
+          busy = true;
+        } else if (b.x !== b.tx || b.y !== b.ty) {
+          const e = still ? 1 : Math.min(1, dt * 11); b.down = false;
+          b.x += (b.tx - b.x) * e; b.y += (b.ty - b.y) * e;
+          if (Math.abs(b.x - b.tx) + Math.abs(b.y - b.ty) < 0.4) { b.x = b.tx; b.y = b.ty; b.down = true; }
+          busy = true;
+        }
+      });
+      draw(); say();
+      if (busy) raf = requestAnimationFrame(frame); 
+    }
+    const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+    $("dropB").addEventListener("click", () => {
+      const on = !all.length && !live;
+      all = []; cols = new Map(); rested = null; clock = 0; live = on;
+      $("box").classList.toggle("balls", on);
+      $("dropB").textContent = on ? "Clear the balls" : "Drop the balls";
+      $("dropB").classList.toggle("dark", on); $("dropB").classList.toggle("go", !on);
+      wake();
+    });
+    new ResizeObserver(fit).observe(cv);
+    return { update() { refit(); draw(); say(); } };
+  })();
+
+  function render() { drawCurve(); drawShade(); drawBounds(); drawArea(); drawZ(); syncInputs(); balls.update(); }
 
   // Mean and SD: the lines keep their z-score, so they move with the curve.
   function readData() {
@@ -704,6 +912,15 @@ window.I18N_COMMON = {
   "Functions": "Fonctions",
   "Algebra": "Algèbre",
   "Number": "Nombre",
+  // Curricular Link on math tools (curlinks.py, 2026-12-22)
+  "Mathematics": "Mathématiques",
+  "Geometry": "Géométrie",
+  "Measurement": "Mesure",
+  "Patterns": "Régularités",
+  "Probability": "Probabilité",
+  "Alberta Mathematics K–6 (2022)": "Mathématiques M à 6 de l’Alberta (2022)",
+  "Alberta draft Mathematics 7–9 (June 2026)": "Ébauche de Mathématiques 7 à 9 de l’Alberta (juin 2026)",
+  "Alberta Mathematics K–6 (2022) · Alberta draft Mathematics 7–9 (June 2026)": "Mathématiques M à 6 de l’Alberta (2022) · Ébauche de Mathématiques 7 à 9 de l’Alberta (juin 2026)",
   "Grade 1": "1re année",
   "Grade {n}": "{n}e année",
   "Grade {n} · Statistics": "{n}e année · Statistique",
@@ -727,6 +944,9 @@ window.I18N_PAGE = {
  "Show z-scores": "Afficher les cotes z",
  "Hide z-scores": "Masquer les cotes z",
  "Bell curve with the mean and 1, 2 and 3 standard deviations marked": "Courbe en cloche avec la moyenne et 1, 2 et 3 écarts types marqués",
+ "Drop the balls": "Lâcher les billes",
+ "Clear the balls": "Effacer les billes",
+ "{n} of {n} balls = {n}%": "{n} billes sur {n} = {n} %",
  "Your data": "Tes données",
  "Mean {0}": "Moyenne {0}",
  "Standard deviation {0}": "Écart type {0}",
