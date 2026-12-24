@@ -12,7 +12,7 @@
 <meta property="og:title" content="Ferris Wheel Sine and Cosine | Visualizing Math Concepts">
 <meta property="og:description" content="Sine is height, cosine is left/right">
 <meta property="og:url" content="https://shawnlemko.github.io/mathvisuals/ferriswheel.html">
-<meta property="og:image" content="https://shawnlemko.github.io/mathvisuals/share/ferriswheel.png">
+<meta property="og:image" content="https://shawnlemko.github.io/mathvisuals/share/site.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -158,6 +158,90 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
 </style>
 <style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
 :root { --purple: #7a3fc4; --fade: #c3cfdb; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --purple: #b98cff; --fade: #3a4e62; } }
 :root[data-theme="dark"] { --purple: #b98cff; --fade: #3a4e62; }
@@ -168,9 +252,9 @@ h1 .s { color: var(--pt); } h1 .c { color: var(--orange); }
 .board svg:focus-visible { outline: 3px solid var(--pt); outline-offset: -3px; }
 .board { position: relative; }
 /* Play and the x-axis switch sit in the board's top corners, above the plane and the graph. */
-.ov { position: absolute; top: 8px; display: flex; gap: 8px; z-index: 1; }
-.ov-l { left: 10px; } .ov-r { right: 10px; }
-#play { font-size: 1.15rem; padding: 7px 16px; background: var(--ink); color: var(--sheet); border-color: var(--ink); min-width: 7.5em; }
+.ov { position: absolute; top: 16px; display: flex; gap: 8px; z-index: 1; }
+.ov-l { left: 18px; } .ov-r { right: 18px; }
+.wb #play { font-size: 1.25rem; padding: 7px 16px; min-width: 7.5em; }
 @media (max-width: 860px), (max-height: 519px) { .ov { position: static; margin-bottom: 8px; } .ov-r { width: max-content; } }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
 .controls > .card { padding: 8px 14px; }
@@ -216,14 +300,14 @@ input[type=range].ink { accent-color: var(--ink); }
 .t-sin { fill: var(--pt); } .t-cos { fill: var(--orange); }
 .lbl { font-family: var(--font-num); font-weight: 700; font-size: 30px; paint-order: stroke; stroke: var(--sheet); stroke-width: 7px; stroke-linejoin: round; }
 .l-green { fill: var(--green); } .l-purple { fill: var(--purple); } .l-ink { fill: var(--ink); } .l-muted { fill: var(--muted); }
-.stand { stroke: var(--muted); stroke-width: 8; stroke-linecap: round; opacity: 0.7; }
+.scene-line { stroke: #ffffff; stroke-opacity: 0.55; stroke-width: 1.5; }
+.wheel { pointer-events: none; } .wheel .cab { pointer-events: auto; cursor: pointer; }
+.bulb { fill: #fff3c4; stroke: #e0a52e; stroke-width: 1.5; transition: fill 0.25s; } .bulb.hot { fill: #ffc21f; }
 .rim { fill: none; stroke: var(--ink); stroke-width: 6; }
 .rim2 { fill: none; stroke: var(--ink); stroke-width: 2; opacity: 0.5; }
 .spoke { stroke: var(--muted); stroke-width: 2.5; opacity: 0.8; }
 .hub { fill: var(--ink); }
 .hanger { stroke: var(--muted); stroke-width: 3; }
-.cab { fill: var(--chip); stroke: var(--muted); stroke-width: 2.5; cursor: pointer; }
-.cab.me-sin { fill: var(--pt); stroke: var(--pt); } .cab.me-cos { fill: var(--orange); stroke: var(--orange); }
 .start-ring { fill: none; stroke: var(--ink); stroke-width: 3; stroke-dasharray: 6 5; }
 .arm { stroke: var(--ink); stroke-width: 3.5; }
 .leg { stroke-width: 9; stroke-linecap: round; }
@@ -242,18 +326,19 @@ input[type=range].ink { accent-color: var(--ink); }
 .chip-bg { fill: var(--sheet); stroke-width: 3; }
 .chip { font-family: var(--font-num); font-weight: 700; font-size: 32px; fill: var(--muted); }
 .chip .hi { font-size: 38px; }
+.wb .wb-board, .wb .wb-card { --purple: #7a3fc4; --fade: #c3cfdb; }   /* the board and cards stay cream in dark mode */
 </style>
 
-<div class="wrap">
+<div class="wrap wb">
   <header>
     <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
     <h1>Ferris Wheel <span class="s">Sine</span> and <span class="c">Cosine</span></h1></div>
   </header>
 
   <div class="main">
-    <div class="board">
+    <div class="board wb-board graph">
       <div class="ov ov-l">
-        <button type="button" id="play">▶ Play</button>
+        <button type="button" class="wb-btn" id="play">▶ Play</button>
         <button type="button" id="reset">↺ Back to start</button>
       </div>
       <div class="ov ov-r seg" id="units" role="group" aria-label="x-axis in">
@@ -267,12 +352,12 @@ input[type=range].ink { accent-color: var(--ink); }
         <button type="button" data-mode="sin" aria-pressed="true"><b>Sine</b><small>height (y)</small></button>
         <button type="button" data-mode="cos" aria-pressed="false"><b>Cosine</b><small>left / right (x)</small></button>
       </div>
-      <div class="card eqcard">
+      <div class="card wb-card eqcard">
         <p class="label">Equation</p>
         <div class="eq-big" id="eq"></div>
         <div class="feat" id="feat"></div>
       </div>
-      <div class="card sliders">
+      <div class="card wb-card sliders">
         <div class="sl"><div class="top"><label for="r">Radius</label><output id="rOut"></output></div>
           <span class="to">= amplitude</span>
           <input id="r" class="green" type="range" min="1" max="4" step="1" value="4"></div>
@@ -330,7 +415,83 @@ input[type=range].ink { accent-color: var(--ink); }
   const gx = x => GX0 + x / xmax() * GW;
   const unitSym = () => st.unit === "deg" ? "°" : " s";
 
-  const gStatic = el("g", {}, svg), gDyn = el("g", {}, svg);
+  const defs = el("defs", {}, svg);
+  const grad = (id, stops, x2 = 0, y2 = 1) => { const g = el("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, defs); stops.forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, g)); };
+  grad("fSky", [[0, "#9ccdf3"], [0.7, "#e3f2fb"], [1, "#fdf0d8"]]);
+  grad("fGrass", [[0, "#8fce7c"], [1, "#c5e6b6"]]);
+  grad("fSteel", [[0, "#66768a"], [0.45, "#c9d3de"], [1, "#56657a"]], 1, 0);
+  grad("fHub", [[0, "#f6dd86"], [1, "#a9812a"]]);
+  const nowRect = el("rect", { x: GX0 - 12, y: 0, width: 12, height: VBH }, el("clipPath", { id: "fNow" }, defs));
+  el("rect", { x: px(MIN), y: py(MAX), width: PW, height: PW }, el("clipPath", { id: "fPlane" }, defs));
+  const gScene = el("g", { "clip-path": "url(#fPlane)" }, svg), gStatic = el("g", {}, svg), gWheel = el("g", { class: "wheel" }, svg), gDyn = el("g", {}, svg);
+  // The fairground behind the wheel. The ground is y = 0, so the wheel really stands on the x-axis.
+  el("rect", { x: px(MIN), y: py(MAX), width: PW, height: py(0) - py(MAX), fill: "url(#fSky)" }, gScene);
+  for (const [x, y, z] of [[-2.6, 10.6, 1], [8.6, 11, 0.9], [10, 8.2, 0.7]]) { const g = el("g", { transform: `translate(${px(x)} ${py(y)}) scale(${z})`, fill: "#fff", "fill-opacity": 0.9 }, gScene); [[0, 0, 26], [30, -10, 34], [64, 0, 27], [32, 9, 34]].forEach(([a, c, q]) => el("ellipse", { cx: a, cy: c, rx: q, ry: q * 0.6 }, g)); }
+  el("path", { d: `M${px(MIN)} ${py(0)} V${py(1.3)} Q${px(-1)} ${py(2.6)} ${px(3)} ${py(1.3)} T${px(12)} ${py(1.7)} V${py(0)}Z`, fill: "#bfe0b4" }, gScene);
+  for (const [x, z] of [[9.2, 1], [10.6, 1.25], [-3.3, 1.1]]) { el("rect", { x: px(x) - 4, y: py(0) - 22 * z, width: 8, height: 22 * z, fill: "#94632f" }, gScene); el("circle", { cx: px(x), cy: py(0) - 38 * z, r: 24 * z, fill: "#74b765" }, gScene); el("circle", { cx: px(x) - 7 * z, cy: py(0) - 45 * z, r: 11 * z, fill: "#93cd82" }, gScene); }
+  el("rect", { x: px(MIN), y: py(0), width: PW, height: py(MIN) - py(0), fill: "url(#fGrass)" }, gScene);
+
+  // ---------- the wheel: a steel truss with lights, and cabins that hang and swing like real ones ----------
+  const N = 8, CAB = ["#f2b84b", "#7fb77e", "#c98bd0", "#e98a7a", "#6cb9c4", "#d9a066", "#a9b665"];
+  let startLbl = null, spin = null, cabs = [], bulbs = [];
+  const swing = Array.from({ length: N }, () => ({ a: 0, v: 0 }));
+  function buildWheel() {
+    gWheel.replaceChildren(); cabs = []; bulbs = [];
+    const h = st.h, k = st.k, R = st.r * U, cx = px(h), cy = py(k), leg = Math.max(st.r * 0.6, 0.9);
+    if (k > 0) {
+      for (const s of [-1, 1]) el("line", { x1: cx, y1: cy, x2: px(h + s * leg), y2: py(0), stroke: "#4d5b6d", "stroke-width": 13, "stroke-linecap": "round" }, gWheel);
+      for (const s of [-1, 1]) el("line", { x1: cx, y1: cy, x2: px(h + s * leg), y2: py(0), stroke: "#a9b6c5", "stroke-width": 5, "stroke-linecap": "round" }, gWheel);
+      if (k > 1) el("line", { x1: px(h - leg * 0.55), y1: py(k * 0.45), x2: px(h + leg * 0.55), y2: py(k * 0.45), stroke: "#4d5b6d", "stroke-width": 7 }, gWheel);
+      el("rect", { x: px(h - leg) - 16, y: py(0) - 8, width: 2 * leg * U + 32, height: 12, rx: 4, fill: "#6b4a2a" }, gWheel);
+    }
+    spin = el("g", {}, gWheel);
+    const at = (a, q) => [q * Math.cos(rad(a)), -q * Math.sin(rad(a))], inner = R * 0.84;
+    for (let i = 0; i < N; i++) {
+      const a = 45 * i, [x, y] = at(a, R), [x1, y1] = at(a + 4, 14), [x2, y2] = at(a - 4, 14);
+      el("path", { d: `M${x1} ${y1}L${x} ${y}L${x2} ${y2}`, fill: "none", stroke: "#8392a5", "stroke-width": 3.5 }, spin);
+      const [p0, p1, p2] = [at(a, R), at(a + 22.5, inner), at(a + 45, R)];
+      el("path", { d: `M${p0}L${p1}L${p2}`, fill: "none", stroke: "#a3b0c0", "stroke-width": 3 }, spin);
+    }
+    for (const [q, w, c] of [[R, 11, "#45536a"], [R, 5, "#dfe6ee"], [inner, 5, "#6d7c90"]]) el("circle", { r: q, fill: "none", stroke: c, "stroke-width": w }, spin);
+    const nb = Math.max(16, st.r * 16);
+    for (let i = 0; i < nb; i++) { const [x, y] = at(360 * i / nb, (R + inner) / 2 + 1); bulbs.push(el("circle", { cx: x, cy: y, r: st.r > 1 ? 5 : 3, class: "bulb" }, spin)); }
+    const z = [0, 0.55, 0.75, 0.95, 1.05][st.r];
+    for (let i = N - 1; i >= 0; i--) {   // the rider's cabin is drawn last, on top
+      const col = i ? CAB[i - 1] : sin() ? "#2f5fd0" : "#c2571a", g = el("g", { class: "cab" }, gWheel), c = el("g", { transform: `scale(${z})` }, g);
+      g.dataset.cab = i;
+      el("path", { d: "M0 0 L-15 20 M0 0 L15 20", stroke: "#45536a", "stroke-width": 3.5, "stroke-linecap": "round" }, c);
+      el("rect", { x: -20, y: 22, width: 40, height: 34, rx: 9, fill: col, stroke: "#26323f", "stroke-width": 2.5 }, c);
+      el("rect", { x: -14.5, y: 25, width: 29, height: 14, rx: 4, fill: "#eaf6fd", stroke: "#26323f", "stroke-width": 1.5 }, c);
+      if (!i) { el("circle", { cx: 0, cy: 32, r: 5.5, fill: "#8a5a3a" }, c); el("path", { d: "M-8 39 Q0 33 8 39Z", fill: "#26323f" }, c); }
+      el("path", { d: "M-24 23 Q0 6 24 23Z", fill: i ? "#fffaf0" : "#ffd43b", stroke: "#26323f", "stroke-width": 2.5, "stroke-linejoin": "round" }, c);
+      el("circle", { r: 6, fill: "#26323f" }, c);
+      for (const q of c.querySelectorAll("*")) q.dataset.cab = i;
+      cabs[i] = g;
+    }
+    el("circle", { cx, cy, r: 17, fill: "url(#fHub)", stroke: "#5d4717", "stroke-width": 3 }, gWheel);
+    el("circle", { cx, cy, r: 5, fill: "#5d4717" }, gWheel);
+  }
+  function moveWheel(th) {
+    const cx = px(st.h), cy = py(st.k), R = st.r * U;
+    spin.setAttribute("transform", `translate(${cx} ${cy}) rotate(${-th})`);
+    cabs.forEach((g, i) => { const a = rad(th + 45 * i); g.setAttribute("transform", `translate(${cx + R * Math.cos(a)} ${cy - R * Math.sin(a)}) rotate(${swing[i].a * 180 / Math.PI})`); });
+    const on = Math.floor(th / 12);
+    bulbs.forEach((q, i) => q.classList.toggle("hot", ((i + on) % 4 + 4) % 4 === 0));
+  }
+  // Each cabin is a pendulum hung from the rim: its hanging point speeds up and slows down, so it sways, then settles.
+  let lastTh = null, lastW = 0;
+  function sway(dt, th) {
+    const w = lastTh == null ? 0 : rad(th - lastTh) / dt, al = (w - lastW) / dt; lastTh = th; lastW = w;
+    let live = false;
+    swing.forEach((p, i) => {
+      const a = rad(th + 45 * i), k = 0.55 * Math.min(1.4, 0.5 + st.r * 0.25);
+      const acc = Math.max(-40, Math.min(40, (-Math.cos(a) * w * w - Math.sin(a) * Math.max(-12, Math.min(12, al))))) * k;
+      for (let n = 0; n < 2; n++) { p.v += (-30 * Math.sin(p.a) + acc * Math.cos(p.a) - 2.1 * p.v) * dt / 2; p.a += p.v * dt / 2; }
+      p.a = Math.max(-0.7, Math.min(0.7, p.a));
+      if (Math.abs(p.a) > 0.002 || Math.abs(p.v) > 0.01) live = true;
+    });
+    return live || Math.abs(w) > 1e-4;
+  }
 
   function curvePath(x1) {
     const n = Math.max(2, Math.round(600 * x1 / xmax()));
@@ -353,8 +514,8 @@ input[type=range].ink { accent-color: var(--ink); }
     const g = gStatic, mc = sin() ? "sin" : "cos";
     // Wheel's coordinate plane: every line labeled.
     for (let v = MIN; v <= MAX; v++) {
-      el("line", { x1: px(v), y1: py(MIN), x2: px(v), y2: py(MAX), class: v ? "g-minor" : "g-axis" }, g);
-      el("line", { x1: px(MIN), y1: py(v), x2: px(MAX), y2: py(v), class: v ? "g-minor" : "g-axis" }, g);
+      el("line", { x1: px(v), y1: py(MIN), x2: px(v), y2: py(MAX), class: v ? "scene-line" : "g-axis" }, g);
+      el("line", { x1: px(MIN), y1: py(v), x2: px(MAX), y2: py(v), class: v ? "scene-line" : "g-axis" }, g);
       el("text", { x: px(v), y: py(MIN) + 36, class: "tick", "text-anchor": "middle" }, g, fmt(v));
       el("text", { x: px(MIN) - 10, y: py(v) + 8, class: "tick", "text-anchor": "end" }, g, fmt(v));
     }
@@ -385,6 +546,7 @@ input[type=range].ink { accent-color: var(--ink); }
 
     // Ghost of the whole graph.
     el("path", { d: curvePath(xm), class: "ghost s-" + mc }, g);
+    el("path", { d: curvePath(xm), class: "trace s-" + mc, "clip-path": "url(#fNow)" }, g);   // the part drawn so far
 
     // Amplitude at the first peak, period over (or under) the first turn.
     const peakAng = sin() ? 90 : 0;
@@ -399,11 +561,8 @@ input[type=range].ink { accent-color: var(--ink); }
 
     // Wheel frame that does not turn: stand, rim, where the rider gets on.
     const h = st.h, k = st.k, r = st.r;
-    if (k > 0) for (const s of [-1, 1]) el("line", { x1: px(h), y1: py(k), x2: px(h + s * r * 0.6), y2: py(0), class: "stand" }, g);
-    el("circle", { cx: px(h), cy: py(k), r: r * U, class: "rim" }, g);
-    el("circle", { cx: px(h), cy: py(k), r: r * U - 10, class: "rim2" }, g);
     // Arrow outside the rim: the wheel turns counterclockwise.
-    const ra = r * U + 22, a1 = rad(25), a2 = rad(70);
+    const ra = r * U + 34, a1 = rad(25), a2 = rad(70);
     const ax = a => px(h) + ra * Math.cos(a), ay = a => py(k) - ra * Math.sin(a);
     el("path", { d: `M${ax(a1)} ${ay(a1)} A${ra} ${ra} 0 0 0 ${ax(a2)} ${ay(a2)}`, class: "turn" }, g);
     const tx = -Math.sin(a2), ty = -Math.cos(a2);   // screen direction of travel at a2
@@ -411,9 +570,10 @@ input[type=range].ink { accent-color: var(--ink); }
     el("path", { d: `M${hx + tx * 16} ${hy + ty * 16} L${hx + nx * 10} ${hy + ny * 10} L${hx - nx * 10} ${hy - ny * 10}Z`, class: "turn-head" }, g);
     const sx = h + r * Math.cos(rad(st.start)), sy = k + r * Math.sin(rad(st.start));
     el("circle", { cx: px(sx), cy: py(sy), r: 22, class: "start-ring" }, g);
-    const lx = h + (r + 1) * Math.cos(rad(st.start)), ly = k + (r + 1) * Math.sin(rad(st.start));
-    el("text", { x: px(lx), y: py(ly) + 8, class: "lbl l-ink", "text-anchor": "middle" }, g, "start");
+    const lx = h + (r + 1.35) * Math.cos(rad(st.start)), ly = k + (r + 0.95) * Math.sin(rad(st.start)) + (Math.abs(Math.cos(rad(st.start))) > 0.5 ? 0.6 : 0);
+    startLbl = el("text", { x: px(lx), y: py(ly) + 8, class: "lbl l-ink", "text-anchor": "middle" }, g, "start");
     el("circle", { cx: gx(0), cy: py(val(0)), r: 18, class: "start-ring" }, g);
+    buildWheel();
   }
 
   function drawDyn() {
@@ -422,18 +582,9 @@ input[type=range].ink { accent-color: var(--ink); }
     const h = st.h, k = st.k, r = st.r, th = theta(st.x);
     const rx = h + r * Math.cos(rad(th)), ry = k + r * Math.sin(rad(th));
 
-    // Spokes and cabins turn with the wheel; cabin 0 is the rider.
-    for (let i = 0; i < 8; i++) {
-      const a = rad(th + 45 * i), cx = h + r * Math.cos(a), cy = k + r * Math.sin(a);
-      el("line", { x1: px(h), y1: py(k), x2: px(cx), y2: py(cy), class: "spoke" }, g);
-    }
-    for (let i = 0; i < 8; i++) {
-      const a = rad(th + 45 * i), cx = px(h + r * Math.cos(a)), cy = py(k + r * Math.sin(a));
-      el("line", { x1: cx, y1: cy, x2: cx, y2: cy + 16, class: "hanger" }, g);
-      const c = el("rect", { x: cx - 15, y: cy + 14, width: 30, height: 24, rx: 7, class: "cab" + (i ? "" : " me-" + mc) }, g);
-      c.dataset.cab = i;
-    }
-    el("circle", { cx: px(h), cy: py(k), r: 11, class: "hub" }, g);
+    moveWheel(th);
+    startLbl.style.opacity = Math.cos(rad(th - st.start)) > 0.6 ? 0 : 1;   // the rider's own label is there
+    nowRect.setAttribute("width", st.x > 0 ? gx(st.x) - GX0 + 12 : 0);
 
     // Bars: purple from 0 to the midline, then the leg from the midline to the rider. Same on the graph.
     if (sin()) el("line", { x1: px(rx), y1: py(0), x2: px(rx), y2: py(k), class: "bar-mid" }, g);
@@ -468,7 +619,6 @@ input[type=range].ink { accent-color: var(--ink); }
     el("line", { x1: X, y1: py(MIN), x2: X, y2: py(MAX), class: "nowline" }, g);
     el("line", { x1: X, y1: py(0), x2: X, y2: py(mid()), class: "bar-mid" }, g);
     el("line", { x1: X, y1: py(mid()), x2: X, y2: Y, class: "leg on-" + mc }, g);
-    if (st.x > 0) el("path", { d: curvePath(st.x), class: "trace s-" + mc }, g);
     el("circle", { cx: X, cy: Y, r: 13, class: "dot f-" + mc }, g);
     const xr = st.unit === "deg" ? Math.round(st.x) : Math.round(st.x * 10) / 10;
     el("text", { x: X + 8, y: py(MIN) - 12, class: "lbl l-muted" }, g, `x = ${fmt(xr)}${unitSym()}`);
@@ -518,37 +668,44 @@ input[type=range].ink { accent-color: var(--ink); }
     st.x = 0; stop(); redraw();
   });
 
-  // Play
-  let last = 0, raf = 0;
+  // One loop moves everything: Play eases up to speed, a flicked wheel coasts to a stop, and the cabins sway until they settle.
+  let drag = null, last = 0, raf = 0, rate = 0, coast = 0;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const speed = () => st.unit === "deg" ? 90 : 10;   // x units per real second
+  function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
   function tick(now) {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    st.x = Math.min(xmax(), st.x + speed() * dt);
+    raf = 0;
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+    if (st.playing) rate += (speed() - rate) * (still ? 1 : Math.min(1, dt * 3.5)); else { rate = coast; coast *= Math.exp(-dt * 2.2); if (Math.abs(coast) * b() < 3) coast = 0; }
+    if (rate && !drag) {
+      st.x = Math.max(0, Math.min(xmax(), st.x + rate * dt));
+      if (st.x >= xmax() || (st.x <= 0 && rate < 0)) { stop(); rate = 0; }
+    }
+    const live = !still && sway(dt, theta(st.x));
     drawDyn();
-    if (st.x >= xmax()) { stop(); return; }
-    raf = requestAnimationFrame(tick);
+    if (st.playing || coast || live || drag) raf = requestAnimationFrame(tick);
   }
-  function stop() { st.playing = false; cancelAnimationFrame(raf); $("play").textContent = "▶ Play"; }
+  function stop() { st.playing = false; coast = 0; rate = 0; $("play").textContent = "▶ Play"; wake(); }
   function play() {
     if (st.x >= xmax()) st.x = 0;
-    st.playing = true; $("play").textContent = "❚❚ Pause";
-    last = performance.now(); raf = requestAnimationFrame(tick);
+    st.playing = true; rate = 0; $("play").textContent = "❚❚ Pause"; lastTh = null;
+    wake();
   }
   $("play").addEventListener("click", () => st.playing ? stop() : play());
-  $("reset").addEventListener("click", () => { stop(); st.x = 0; drawDyn(); });
+  $("reset").addEventListener("click", () => { stop(); st.x = 0; lastTh = null; drawDyn(); });
 
   // Drag the wheel to turn it, or drag across the graph. Tap a cabin to have the rider get on there.
   const toSvg = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return p; };
   const angleAt = p => Math.atan2(-(p.y - py(st.k)), p.x - px(st.h)) * 180 / Math.PI;
-  const setX = x => { st.x = Math.max(0, Math.min(xmax(), x)); drawDyn(); };
-  let drag = null, lastAng = 0;
+  const setX = x => { st.x = Math.max(0, Math.min(xmax(), x)); drawDyn(); wake(); };
+  let lastAng = 0, flick = 0, lastT = 0;
   svg.addEventListener("pointerdown", e => {
     const p = toSvg(e);
     if (p.x >= GX0 - 20) { drag = "graph"; stop(); setX((p.x - GX0) / GW * xmax()); }
     else {
       const cab = e.target.closest && e.target.closest("[data-cab]");
       if (cab && cab.dataset.cab !== "0") { setStart(theta(st.x) + 45 * +cab.dataset.cab); return; }
-      drag = "wheel"; stop(); lastAng = angleAt(p);
+      drag = "wheel"; stop(); lastAng = angleAt(p); flick = 0; lastT = e.timeStamp;
     }
     svg.setPointerCapture(e.pointerId); e.preventDefault();
   });
@@ -559,9 +716,10 @@ input[type=range].ink { accent-color: var(--ink); }
     else {
       const a = angleAt(p); let dA = a - lastAng; dA = ((dA + 540) % 360) - 180; lastAng = a;
       setX(st.x + dA / b());
+      const ms = Math.max(1, e.timeStamp - lastT); lastT = e.timeStamp; flick = flick * 0.6 + dA / b() / ms * 400;
     }
   });
-  const end = () => { drag = null; };
+  const end = e => { if (drag === "wheel" && !still && e.timeStamp - lastT < 60 && Math.abs(flick) * b() > 25) coast = Math.max(-500 / b(), Math.min(500 / b(), flick)); drag = null; wake(); };
   svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
   svg.addEventListener("keydown", e => {
     const s = st.unit === "deg" ? 15 : 1;
@@ -570,7 +728,7 @@ input[type=range].ink { accent-color: var(--ink); }
     else if (e.key === " ") { st.playing ? stop() : play(); e.preventDefault(); }
   });
 
-  redraw();
+  updateEq(); drawStatic(); drawDyn();
 })();
 </script>
 
@@ -678,6 +836,15 @@ window.I18N_COMMON = {
   "Functions": "Fonctions",
   "Algebra": "Algèbre",
   "Number": "Nombre",
+  // Curricular Link on math tools (curlinks.py, 2026-12-22)
+  "Mathematics": "Mathématiques",
+  "Geometry": "Géométrie",
+  "Measurement": "Mesure",
+  "Patterns": "Régularités",
+  "Probability": "Probabilité",
+  "Alberta Mathematics K–6 (2022)": "Mathématiques M à 6 de l’Alberta (2022)",
+  "Alberta draft Mathematics 7–9 (June 2026)": "Ébauche de Mathématiques 7 à 9 de l’Alberta (juin 2026)",
+  "Alberta Mathematics K–6 (2022) · Alberta draft Mathematics 7–9 (June 2026)": "Mathématiques M à 6 de l’Alberta (2022) · Ébauche de Mathématiques 7 à 9 de l’Alberta (juin 2026)",
   "Grade 1": "1re année",
   "Grade {n}": "{n}e année",
   "Grade {n} · Statistics": "{n}e année · Statistique",
