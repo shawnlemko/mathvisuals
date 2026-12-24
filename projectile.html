@@ -12,7 +12,7 @@
 <meta property="og:title" content="Projectile Motion | Visualizing Math Concepts">
 <meta property="og:description" content="Type h = −4.9t² + v₀t + h₀, see max and intercepts">
 <meta property="og:url" content="https://shawnlemko.github.io/mathvisuals/projectile.html">
-<meta property="og:image" content="https://shawnlemko.github.io/mathvisuals/share/projectile.png">
+<meta property="og:image" content="https://shawnlemko.github.io/mathvisuals/share/site.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -158,10 +158,94 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
 </style>
 <style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
+</style>
+<style>
 :root { --purple: #7a4cc2; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --purple: #b49cff; } }
 :root[data-theme="dark"] { --purple: #b49cff; }
-.main { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.main { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
 @media (max-width: 860px) {
   .main { grid-template-columns: 1fr; }
   .kps button span { white-space: normal; font-size: 0.95rem; }
@@ -223,12 +307,12 @@ input[type=range].purple { accent-color: var(--purple); }
 
 /* Board */
 .bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px; padding: 6px 4px 2px; }
-.launch { font-family: var(--font-display); font-size: 1.15rem; min-height: 46px; padding: 6px 20px; background: var(--orange); border: 2px solid var(--orange); color: var(--sheet); }
-.bartip { color: var(--muted); }
+.wb .launch { font-size: 1.35rem; min-width: 7.5em; padding: 8px 22px; }
+.bartip { color: #2b1a0a; font-weight: 700; }
 .gl { stroke: var(--grid); stroke-width: 1.5; }
 .ax { stroke: var(--ink); stroke-width: 3; }
-.nl { font-family: var(--font-num); font-weight: 700; font-size: 22px; fill: var(--ink); }
-.axt { font-family: var(--font-display); font-weight: 800; font-size: 25px; fill: var(--ink); }
+.nl { font-family: var(--font-num); font-weight: 700; font-size: 26px; fill: var(--ink); }
+.axt { font-family: var(--font-display); font-weight: 800; font-size: 29px; fill: var(--ink); }
 .curve { fill: none; stroke: var(--pt); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
 .kp { fill: var(--purple); stroke: var(--sheet); stroke-width: 4; }
 .kp.on { stroke: var(--purple); stroke-width: 4; fill: var(--sheet); }
@@ -238,11 +322,15 @@ input[type=range].purple { accent-color: var(--purple); }
 .chip { fill: var(--sheet); stroke-width: 2.5; }
 .chip.p { stroke: var(--purple); }
 .chip.o { stroke: var(--orange); }
-.chipt { font-family: var(--font-num); font-weight: 700; font-size: 25px; }
+.chipt { font-family: var(--font-num); font-weight: 700; font-size: 29px; }
 .chipt.p { fill: var(--purple); }
 .chipt.o { fill: var(--orange); }
 .iol { stroke: var(--orange); stroke-width: 3; stroke-dasharray: 8 7; }
 .iop { fill: var(--orange); stroke: var(--sheet); stroke-width: 4; }
+
+.curve.faint { opacity: 0.22; }
+.link { stroke: var(--orange); stroke-width: 3; stroke-dasharray: 8 7; }
+.ghostball { fill: var(--orange); }
 
 /* Why −4.9 pop-up */
 dialog.why { max-width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); border: 2px solid var(--pt); border-radius: 12px; padding: 18px 22px; background: var(--sheet); color: var(--ink); }
@@ -253,9 +341,10 @@ dialog.why .work { font-size: 1.35rem; }
 dialog.why .work .ans { color: var(--pt); }
 dialog.why .close { float: right; font-family: var(--font-display); font-size: 1.05rem; min-height: 44px; padding: 6px 16px; background: var(--pt); color: var(--sheet); border: 2px solid var(--pt); }
 .formula { font-family: var(--font-num); font-weight: 700; font-size: 1.5rem; color: var(--pt); }
+.wb .wb-board, .wb .wb-card { --purple: #7a4cc2; }   /* the board and cards stay cream in dark mode */
 </style>
 
-<div class="wrap">
+<div class="wrap wb">
   <header>
     <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
     <h1>Projectile Motion</h1></div>
@@ -266,15 +355,15 @@ dialog.why .close { float: right; font-family: var(--font-display); font-size: 1
   </header>
 
   <div class="main">
-    <div class="board">
-      <svg id="g" viewBox="0 0 1000 660" role="img" aria-label="Graph of height h in metres against time t in seconds"></svg>
+    <div class="board wb-board graph">
+      <svg id="g" viewBox="-268 0 1274 782" role="img" aria-label="Graph of height h in metres against time t in seconds"></svg>
       <div class="bar">
-        <button type="button" class="launch" id="launch">Launch ▶</button>
+        <button type="button" class="wb-btn warm launch" id="launch">Launch ▶</button>
         <span class="bartip">Click the curve to read a point. Click a purple dot for the maximum or an intercept.</span>
       </div>
     </div>
     <div class="panel">
-      <div class="card">
+      <div class="card wb-card">
         <p class="label"><label for="eq">Equation</label></p>
         <input class="eqin" id="eq" type="text" autocomplete="off" spellcheck="false" value="h = −4.9t² + 15t + 10">
         <p class="err" id="err" aria-live="polite"></p>
@@ -295,7 +384,7 @@ dialog.why .close { float: right; font-family: var(--font-display); font-size: 1
           <output id="oc"></output>
         </div>
       </div>
-      <div class="card">
+      <div class="card wb-card">
         <p class="label">Maximum and intercepts</p>
         <div class="kps" role="group" aria-label="Maximum and intercepts">
           <button type="button" data-k="start"><b>h-intercept</b><span id="kStart"></span></button>
@@ -305,7 +394,7 @@ dialog.why .close { float: right; font-family: var(--font-display); font-size: 1
         <p class="say" id="kSay" aria-live="polite"></p>
         <div class="work" id="kWork" hidden></div>
       </div>
-      <div class="card">
+      <div class="card wb-card">
         <p class="label">Input and output</p>
         <div class="io on" id="ioT">
           <span class="v">t =</span><input id="tIn" type="number" inputmode="decimal" step="any" value="1" aria-label="Time t in seconds"><span class="unit">s</span><span class="out" id="tOut"></span>
@@ -408,7 +497,7 @@ dialog.why .close { float: right; font-family: var(--font-display); font-size: 1
     W[keyMax] = Math.max(s, Math.ceil(need * 1.05 / s - 1e-9) * s);
   }
 
-  const X0 = 96, X1 = 968, TOP = 40, BASE = 584;
+  const X0 = 96, X1 = 968, TOP = 48, BASE = 694;
   const sx = t => X0 + t / W.T * (X1 - X0);
   const sy = v => BASE - v / W.H * (BASE - TOP);
   const tAt = X => (X - X0) / (X1 - X0) * W.T;
@@ -416,6 +505,7 @@ dialog.why .close { float: right; font-family: var(--font-display); font-size: 1
   const svg = $("g");
   const clip = el("clipPath", { id: "plotClip" }, el("defs", {}, svg));
   el("rect", { x: X0 - 8, y: TOP - 8, width: X1 - X0 + 16, height: BASE - TOP + 16 }, clip);
+  const gScene = el("g", {}, svg);   // the real ball, beside the graph and on the same height scale
   const gGrid = el("g", {}, svg), gIO = el("g", { "clip-path": "url(#plotClip)" }, svg), gCurve = el("g", { "clip-path": "url(#plotClip)" }, svg),
     gKP = el("g", {}, svg), gIOp = el("g", {}, svg), gChip = el("g", {}, svg);
 
@@ -425,17 +515,17 @@ dialog.why .close { float: right; font-family: var(--font-display); font-size: 1
     for (let i = 0; i <= nT; i++) {
       const t = round(i * W.ts, 3), X = sx(t);
       if (i) el("line", { class: "gl", x1: X, x2: X, y1: TOP, y2: BASE }, gGrid);
-      el("text", { class: "nl", x: X, y: BASE + 32, "text-anchor": "middle" }, gGrid, fmt(t));
+      el("text", { class: "nl", x: X, y: BASE + 34, "text-anchor": "middle" }, gGrid, fmt(t));
     }
     for (let i = 0; i <= nH; i++) {
       const v = round(i * W.hs, 3), Y = sy(v);
       if (i) el("line", { class: "gl", x1: X0, x2: X1, y1: Y, y2: Y }, gGrid);
-      if (i) el("text", { class: "nl", x: X0 - 12, y: Y + 8, "text-anchor": "end" }, gGrid, fmt(v));
+      if (i) el("text", { class: "nl", x: X0 - 12, y: Y + 9, "text-anchor": "end" }, gGrid, fmt(v));
     }
     el("line", { class: "ax", x1: X0, x2: X1 + 10, y1: BASE, y2: BASE }, gGrid);
     el("line", { class: "ax", x1: X0, x2: X0, y1: BASE, y2: TOP - 14 }, gGrid);
-    el("text", { class: "axt", x: (X0 + X1) / 2, y: BASE + 68, "text-anchor": "middle" }, gGrid, "Time t (s)");
-    el("text", { class: "axt", x: X0 - 10, y: TOP - 18, "text-anchor": "start" }, gGrid, "Height h (m)");
+    el("text", { class: "axt", x: (X0 + X1) / 2, y: BASE + 74, "text-anchor": "middle" }, gGrid, "Time t (s)");
+    el("text", { class: "axt", x: X0 - 10, y: TOP - 20, "text-anchor": "start" }, gGrid, "Height h (m)");
   }
 
   function drawCurve(K) {
@@ -443,20 +533,86 @@ dialog.why .close { float: right; font-family: var(--font-display); font-size: 1
     const end = Math.min(K.land, W.T * 1.02), p = [];
     if (end <= 0) return;
     for (let i = 0; i <= 300; i++) { const t = end * i / 300; p.push(sx(t).toFixed(1) + "," + sy(f(t)).toFixed(1)); }
-    el("path", { class: "curve", d: "M" + p.join(" L") }, gCurve);
+    // While the ball flies the graph draws itself: a faint path, and the solid part up to now.
+    if (flying) el("path", { class: "curve faint", d: "M" + p.join(" L") }, gCurve);
+    el("path", { class: "curve", d: "M" + p.join(" L"), ...(flying ? { "clip-path": "url(#nowClip)" } : {}) }, gCurve);
+  }
+
+  // ---------- the scene: the ball really goes straight up and down; only the graph spreads it out over time ----------
+  const SX0 = -258, SX1 = -8, BX = -96, R = 20;
+  let flying = false, trail = [], squash = 0;
+  const defs = svg.querySelector("defs");
+  const nowRect = el("rect", { x: X0 - 8, y: 0, width: 10, height: 800 }, el("clipPath", { id: "nowClip" }, defs));
+  const grad = (id, stops, x2 = 0, y2 = 1) => { const g = el("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, defs); stops.forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, g)); };
+  grad("pSky", [[0, "#8ec5f2"], [0.75, "#dff1fb"], [1, "#fdf3dc"]]);
+  grad("pGrass", [[0, "#7cc26a"], [1, "#4f9a49"]]);
+  grad("pWood", [[0, "#8a5a2e"], [0.35, "#c88f55"], [1, "#7a4a22"]], 1, 0);
+  const ballG = el("radialGradient", { id: "pBall", cx: "36%", cy: "30%", r: "75%" }, defs);
+  [[0, "#ffd9b0"], [0.3, "#f39a4d"], [1, "#a8430c"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, ballG));
+  el("rect", { x: SX0, y: 6, width: SX1 - SX0, height: 770, rx: 14 }, el("clipPath", { id: "pFrame" }, defs));
+  const sBack = el("g", { "clip-path": "url(#pFrame)" }, gScene), sTower = el("g", { "clip-path": "url(#pFrame)" }, gScene), sGhost = el("g", {}, gScene), sLink = el("line", { class: "link" }, gScene),
+    sShadow = el("ellipse", { cx: BX, fill: "#16331a" }, gScene), sArrow = el("path", { fill: "none", stroke: "#2f5fd0", "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" }, gScene),
+    sBall = el("g", {}, gScene), sDust = el("g", {}, gScene);
+  el("circle", { r: R, fill: "url(#pBall)" }, sBall);
+  el("ellipse", { cx: -7, cy: -9, rx: 6, ry: 4, fill: "#fff", "fill-opacity": 0.8, transform: "rotate(-30 -7 -9)" }, sBall);
+  el("rect", { x: SX0, y: 0, width: SX1 - SX0, height: BASE, fill: "url(#pSky)" }, sBack);
+  const cloud = (x, y, k) => { const g = el("g", { transform: `translate(${x} ${y}) scale(${k})`, fill: "#fff", "fill-opacity": 0.85 }, sBack); [[0, 0, 26], [28, -10, 32], [60, 0, 26], [30, 8, 30]].forEach(([a, b, r]) => el("ellipse", { cx: a, cy: b, rx: r, ry: r * 0.62 }, g)); };
+  cloud(-240, 92, 0.8); cloud(-98, 214, 0.62);
+  el("path", { d: `M${SX0} ${BASE} V${BASE - 74} Q-200 ${BASE - 120} -140 ${BASE - 70} T${SX1} ${BASE - 86} V${BASE} Z`, fill: "#a9d3a0" }, sBack);
+  el("path", { d: `M${SX0} ${BASE} V${BASE - 34} Q-190 ${BASE - 70} -110 ${BASE - 32} T${SX1} ${BASE - 44} V${BASE} Z`, fill: "#8dc383" }, sBack);
+  el("rect", { x: SX0, y: BASE, width: SX1 - SX0, height: 90, fill: "url(#pGrass)" }, sBack);
+
+  function drawTower() {   // as tall as the starting height, and the ball starts just past its edge
+    sTower.replaceChildren();
+    const y = sy(S.c), x = -250, w = 130, th = BASE - y;
+    if (th > 3) {
+      [x + 14, x + w - 28].forEach(px => el("rect", { x: px, y, width: 14, height: th + 8, fill: "url(#pWood)" }, sTower));
+      const n = Math.max(1, Math.round(th / 90));
+      for (let i = 0; i < n; i++) { const a = BASE - th * i / n, b = BASE - th * (i + 1) / n; el("path", { d: `M${x + 21} ${a} L${x + w - 21} ${b} M${x + w - 21} ${a} L${x + 21} ${b}`, stroke: "#94632f", "stroke-width": 7, fill: "none" }, sTower); }
+      el("rect", { x, y: y - 1, width: w, height: 13, rx: 4, fill: "#c88f55", stroke: "#7a4a22", "stroke-width": 2 }, sTower);
+    }
+  }
+  function drawScene(K, pts) {
+    const t = pts.length ? pts[0] : S.io === "t" && S.t > K.land ? K.land : 0, hh = Math.max(0, f(t)), y = sy(hh), v = 2 * S.a * t + S.b;
+    // The ball rests on the ground or the tower at its lowest point, so its bottom edge marks the height.
+    const rest = Math.max(0, 1 - squash), by = y - R * (1 - 0.34 * squash);
+    sBall.setAttribute("transform", `translate(${BX} ${by}) scale(${1 + 0.28 * squash} ${1 - 0.34 * squash})`);
+    sLink.style.display = pts.length ? "" : "none";
+    for (const [k, q] of [["x1", BX], ["x2", X0], ["y1", y], ["y2", y]]) sLink.setAttribute(k, q);
+    const far = Math.min(1, (BASE - y) / 500);
+    sShadow.setAttribute("cy", BASE + 12); sShadow.setAttribute("rx", 24 - 12 * far); sShadow.setAttribute("ry", 6 - 3 * far); sShadow.setAttribute("fill-opacity", (S.c > 0 && v > -Math.abs(S.b) - 1e-6 && hh >= S.c ? 0 : 0.35 * (1 - far * 0.7)) * rest);
+    // Blue arrow: which way it is going and how fast. It shrinks to nothing at the top.
+    const top = Math.max(Math.abs(S.b), Math.abs(2 * S.a * K.land + S.b), 1), len = v / top * 92, on = Math.abs(len) > 7 && (flying || t < K.land - 1e-6);
+    sArrow.style.display = on ? "" : "none";
+    if (on) { const ax = BX + 48, y0 = by, y1 = by - len, s = Math.sign(len), a = Math.min(15, Math.abs(len) * 0.5); sArrow.setAttribute("d", `M${ax} ${y0} V${y1} M${ax - a} ${y1 + a * s} L${ax} ${y1} L${ax + a} ${y1 + a * s}`); }
+    // A snapshot every equal bit of time: close together near the top, far apart when it is fast.
+    sGhost.replaceChildren();
+    trail.forEach(q => { if (q < t - 1e-6 && (q < K.tv) === (t < K.tv)) el("circle", { class: "ghostball", cx: BX, cy: sy(f(q)) - R, r: R * 0.82, "fill-opacity": 0.32 }, sGhost); });
+  }
+  function dust() {
+    let n = 0; const t0 = performance.now();
+    const tick = now => {
+      const u = Math.min(1, (now - t0) / 420);
+      squash = Math.sin(Math.PI * Math.min(1, u * 1.5)) * (u < 0.67 ? 1 : 0);
+      sDust.replaceChildren();
+      if (u < 1) for (const d of [-1, -0.55, 0.55, 1]) el("circle", { cx: BX + d * (18 + 46 * u), cy: BASE - 4 - 14 * u * (1.4 - Math.abs(d)), r: 5 + 9 * u, fill: "#fff7e6", "fill-opacity": 0.75 * (1 - u) }, sDust);
+      const K = keyPts(); drawScene(K, ioPoints(K));
+      if (u < 1 && !flying) requestAnimationFrame(tick); else { squash = 0; sDust.replaceChildren(); }
+    };
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(tick);
   }
 
   // A value chip beside a point, kept inside the board.
   function chip(X, Y, text, cls, above) {
     const t = el("text", { class: "chipt " + cls }, gChip, text);
-    const w = t.getComputedTextLength() + 24, ht = 40;
+    const w = t.getComputedTextLength() + 26, ht = 46;
     let left = X + 16, top = above ? Y - ht - 14 : Y + 14;
     if (left + w > 996) left = X - w - 16;
     left = Math.max(X0 + 4, left);
     top = Math.max(2, Math.min(BASE - ht - 4, top));
     const r = el("rect", { class: "chip " + cls, x: left, y: top, width: w, height: ht, rx: 10 }, gChip);
     gChip.insertBefore(r, t);
-    t.setAttribute("x", left + 12); t.setAttribute("y", top + 29);
+    t.setAttribute("x", left + 12); t.setAttribute("y", top + 33);
   }
   const pair = (t, v) => "(" + fmt(t) + ", " + fmt(v) + ")";
 
@@ -619,7 +775,7 @@ dialog.why .close { float: right; font-family: var(--font-display); font-size: 1
     fitAxis(K.land, 0, "T", "ts");
     fitAxis(K.top, 0, "H", "hs");
     const pts = ioPoints(K);
-    drawGrid(); drawCurve(K); drawIO(K, pts); drawKP(K); drawChips(K, pts);
+    drawGrid(); drawTower(); drawCurve(K); drawScene(K, pts); drawIO(K, pts); drawKP(K); drawChips(K, pts);
     drawKeyCard(K); drawIOCard(K, pts); syncControls();
   }
 
@@ -672,6 +828,17 @@ dialog.why .close { float: right; font-family: var(--font-display); font-size: 1
     $("tIn").value = fmt(t, 4).replace("−", "-");
     render();
   }
+  // Drag the ball itself up or down: the graph point follows at the same height (going up first).
+  let holding = false;
+  sBall.style.cursor = "grab"; sBall.style.touchAction = "none";
+  sBall.addEventListener("pointerdown", e => { e.stopPropagation(); stopLaunch(); holding = true; sBall.setPointerCapture(e.pointerId); });
+  sBall.addEventListener("pointermove", e => {
+    if (!holding) return;
+    const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    const K = keyPts(), s = W.hs / 10, hv = round(Math.round((BASE - p.matrixTransform(svg.getScreenCTM().inverse()).y - R) / (BASE - TOP) * W.H / s) * s, 3);
+    S.io = "h"; S.focus = "io"; S.hv = Math.max(0, Math.min(K.top, hv)); $("hIn").value = fmt(S.hv, 3); render();
+  });
+  sBall.addEventListener("pointerup", () => { holding = false; }); sBall.addEventListener("pointercancel", () => { holding = false; });
   svg.addEventListener("pointerdown", e => { stopLaunch(); dragging = true; svg.setPointerCapture(e.pointerId); readAt(e); });
   svg.addEventListener("pointermove", e => { if (dragging) readAt(e); });
   const stop = () => { dragging = false; };
@@ -680,21 +847,29 @@ dialog.why .close { float: right; font-family: var(--font-display); font-size: 1
 
   // Launch: the orange point runs along the curve in real time (sped up or slowed so it takes 2 to 6 seconds).
   let anim = null;
-  function stopLaunch() { if (anim) { cancelAnimationFrame(anim); anim = null; $("launch").textContent = "Launch ▶"; } }
+  function stopLaunch() { if (anim) { cancelAnimationFrame(anim); anim = null; flying = false; trail = []; $("launch").textContent = "Launch ▶"; render(); } }
   $("launch").addEventListener("click", () => {
     if (anim) { stopLaunch(); return; }
     const K = keyPts();
     if (K.land <= 0) return;
     const dur = Math.min(6, Math.max(2, K.land)) * 1000, t0 = performance.now();
     $("launch").textContent = "Stop ■";
-    S.io = "t"; S.focus = "io";
+    S.io = "t"; S.focus = "io"; S.key = null;
+    flying = true;
+    trail = Array.from({ length: 60 }, (_, i) => i * K.land / 14).filter(t => t < K.land);
+    S.t = 0; nowRect.setAttribute("width", 8); render();
     const step = now => {
-      const k = Math.min(1, (now - t0) / dur);
-      S.t = round(K.land * k, 2);
-      if (k >= 1) S.t = round(K.land, 4);
-      $("tIn").value = fmt(S.t, 4).replace("−", "-");
-      render();
-      if (k < 1) anim = requestAnimationFrame(step); else { anim = null; $("launch").textContent = "Launch ▶"; }
+      const k = Math.min(1, Math.max(0, now - t0) / dur), t = K.land * k;
+      S.t = t;
+      nowRect.setAttribute("width", sx(t) - X0 + 8);
+      $("tIn").value = String(round(t, 2));
+      const pts = ioPoints(K);
+      drawScene(K, pts); drawIO(K, pts); drawChips(K, pts);
+      $("tOut").className = "out"; $("tOut").textContent = "→ h ≈ " + fmt(Math.max(0, f(t)), 1) + " m";
+      if (k < 1) { anim = requestAnimationFrame(step); return; }
+      anim = null; flying = false; trail = []; S.t = round(K.land, 4); S.key = "max";
+      $("tIn").value = fmt(S.t, 4).replace("−", "-"); $("launch").textContent = "Launch ▶";
+      render(); dust();
     };
     anim = requestAnimationFrame(step);
   });
@@ -829,6 +1004,15 @@ window.I18N_COMMON = {
   "Functions": "Fonctions",
   "Algebra": "Algèbre",
   "Number": "Nombre",
+  // Curricular Link on math tools (curlinks.py, 2026-12-22)
+  "Mathematics": "Mathématiques",
+  "Geometry": "Géométrie",
+  "Measurement": "Mesure",
+  "Patterns": "Régularités",
+  "Probability": "Probabilité",
+  "Alberta Mathematics K–6 (2022)": "Mathématiques M à 6 de l’Alberta (2022)",
+  "Alberta draft Mathematics 7–9 (June 2026)": "Ébauche de Mathématiques 7 à 9 de l’Alberta (juin 2026)",
+  "Alberta Mathematics K–6 (2022) · Alberta draft Mathematics 7–9 (June 2026)": "Mathématiques M à 6 de l’Alberta (2022) · Ébauche de Mathématiques 7 à 9 de l’Alberta (juin 2026)",
   "Grade 1": "1re année",
   "Grade {n}": "{n}e année",
   "Grade {n} · Statistics": "{n}e année · Statistique",

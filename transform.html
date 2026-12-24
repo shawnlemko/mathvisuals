@@ -323,6 +323,20 @@ svg.noaxes .mb-tick { display: none; }
 #freeLines .opts button { font-family: var(--font-body); font-weight: 700; }
 .freehint { margin: 8px 0 0; color: var(--muted); font-size: 0.95rem; font-weight: 700; }
 .board svg.adding { cursor: crosshair; }
+/* A tapped button keeps its hover style on tablets, so the words must stay white. */
+.wrap .wb-btn:hover, .wrap .wb-btn:focus { color: #fff; }
+.wrap .go.wb-btn:hover { background: linear-gradient(180deg, #ef8a3e, #c2571a); }
+.wrap .go.wb-btn:disabled { color: #fff; opacity: 0.5; }
+/* The board and cards stay cream in both themes, so their colours stay dark. */
+.wb .wb-board, .wb .wb-card { --paper: #fffdf6; --img: #c2571a; --mirror: #7a3fc4; }
+/* The moving copy is a sheet of coloured plastic: it lifts off the page, casts a shadow, and lands.
+   A reflection turns over like a page (blue front, orange back), with the mirror line as its spine. */
+.fly { stroke-width: 4; stroke-linejoin: round; fill-opacity: 0.82; }
+.flyshadow { fill: #2b1606; }
+.shp { fill-opacity: 0.34; } .img { fill-opacity: 0.36; pointer-events: auto; cursor: grab; }
+.arm { stroke: var(--mirror); stroke-width: 4; stroke-linecap: round; opacity: 0.75; }
+.arm.was { stroke-width: 2.5; stroke-dasharray: 6 6; opacity: 0.6; }
+.wb .wb-board { --mirror: #7a3fc4; } .wb .wb-card { --mirror: #7a3fc4; }
 </style>
 
 <div class="wrap wb">
@@ -755,7 +769,9 @@ const Workbench = (() => {
   const gShape = el("g", {}, layers.fills);
   const gLbl = el("g", {}, layers.labels);
   const gImgLbl = el("g", { "clip-path": "url(#planeClip)" }, layers.labels);
+  const gArm = el("g", { "pointer-events": "none" }, layers.fills);
   const gPts = el("g", {}, layers.points);
+  const gFly = el("g", { "pointer-events": "none" }, svg);   // the copy while it is in the air, above everything
 
   /* ---------- Pentominoes: cells (column, row) with row 0 at the bottom ---------- */
   const PENTOS = {
@@ -790,7 +806,7 @@ const Workbench = (() => {
   let drawing = null;      // corners placed so far while drawing a new shape
   let mode = "translate";
   const T = { dx: -7, dy: -6, line: "xaxis", k: 2, angle: 90, dir: 1, c: { x: 0, y: 0 } };
-  let anim = 1, animStart = 0;
+  let anim = 1;
   let applied = false; // the image waits for the Transform button (Shawn); any change hides it again
   let axes = true;      // Reflect can hide the axes and numbers (Shawn): then the line is just horizontal or vertical, dragged into place
   const free = () => mode === "reflect" && !axes;
@@ -808,6 +824,31 @@ const Workbench = (() => {
     let x = c.x + dx * Math.cos(a) - dy * Math.sin(a), y = c.y + dx * Math.sin(a) + dy * Math.cos(a);
     if (t === 1) { x = Math.round(x); y = Math.round(y); }
     return { x, y };
+  }
+
+  // Where a point is while the copy is in the air: its spot over the grid, and its height above the page.
+  function air(p, t) {
+    if (mode === "reflect") {
+      const f = map(p), th = Math.PI * t, k = (1 - Math.cos(th)) / 2;
+      return { x: p.x + (f.x - p.x) * k, y: p.y + (f.y - p.y) * k, h: Math.hypot(f.x - p.x, f.y - p.y) / 2 * Math.sin(th) };
+    }
+    return { ...map(p, t), h: 1.5 * Math.sin(Math.PI * t) };
+  }
+  // Higher parts look bigger (the eye is 45 squares above the page) and drop their shadow further away.
+  const eye = q => { const k = 45 / (45 - Math.min(q.h, 14)); return { x: q.x * k, y: q.y * k }; };
+  const shade = q => ({ x: q.x + 0.3 * q.h + 0.08, y: q.y - 0.34 * q.h - 0.1 });
+  function drawFlight(t) {
+    const q = shape.map(p => air(p, t)), top = q.map(eye), high = Math.max(...q.map(p => p.h));
+    const flip = mode === "reflect" && t < 0.5, c = flip ? "#2f5fd0" : "#c2571a";
+    const d = el("path", { class: "flyshadow", d: pathOf(q.map(shade)), "fill-opacity": 0.3 / (1 + high * 0.12) }, gFly);
+    d.style.filter = `blur(${(1.5 + high * 0.9).toFixed(1)}px)`;
+    el("path", { class: "fly", d: pathOf(top), fill: c, stroke: flip ? "#1d3f94" : "#8a3a0d" }, gFly);
+    // Light slides over the sheet as it tilts.
+    if (mode === "reflect") el("path", { d: pathOf(top), fill: flip ? "#000" : "#fff", "fill-opacity": 0.24 * Math.sin(Math.PI * t) }, gFly);
+    top.forEach((p, i) => {
+      el("circle", { class: "idot", r: 6, cx: sx(p.x), cy: sy(p.y) }, gFly);
+    });
+    labelSpots(top).forEach((s, i) => { el("text", { class: "vlbl " + (flip ? "o" : "i"), x: s.x, y: s.y }, gFly).textContent = LETTERS[i] + "′"; });
   }
 
   // "−y + 3", "x", "2 − x" style expressions: coefficient ±1 on a variable plus a whole number.
@@ -957,7 +998,7 @@ const Workbench = (() => {
     }
 
     // Image, guides and readout
-    gImgLbl.textContent = ""; vecs.textContent = "";
+    gImgLbl.textContent = ""; vecs.textContent = ""; gFly.textContent = ""; gArm.textContent = "";
     const show = done && shape.length >= 3;
     const on = show && applied;
     $("goBtn").disabled = !show;
@@ -993,6 +1034,8 @@ const Workbench = (() => {
       const t = ease(anim);
       const img = shape.map(p => map(p, t));
       imgPath.setAttribute("d", pathOf(img));
+      imgPath.style.opacity = anim === 1 ? "" : 0;
+      if (anim < 1) drawFlight(t);
       if (anim === 1) {
         labelSpots(img).forEach((s, i) => { el("text", { class: "vlbl i", x: s.x, y: s.y }, gImgLbl).textContent = LETTERS[i] + "′"; });
         img.forEach(p => el("circle", { class: "idot", r: 6, cx: sx(p.x), cy: sy(p.y) }, gImgLbl));
@@ -1009,6 +1052,8 @@ const Workbench = (() => {
         const A = shape[0], r = Math.hypot(A.x - T.c.x, A.y - T.c.y) * (sx(1) - sx(0));
         if (r > 0) {
           const q = map(A, t), large = T.angle * t > 180 ? 1 : 0, sweep = T.dir > 0 ? 0 : 1;
+          // The arm from the centre to A swings with the shape.
+          [[A, "arm was"], [q, "arm"]].forEach(([e, cls]) => el("line", { class: cls, x1: sx(T.c.x), y1: sy(T.c.y), x2: sx(e.x), y2: sy(e.y) }, gArm));
           arc.setAttribute("d", `M${sx(A.x)},${sy(A.y)} A${r},${r} 0 ${large} ${sweep} ${sx(q.x)},${sy(q.y)}`);
         } else arc.setAttribute("d", "");
       }
@@ -1036,11 +1081,35 @@ const Workbench = (() => {
     cancelAnimationFrame(raf); applied = true;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) { anim = 1; return render(); }
-    anim = 0; animStart = performance.now();
-    const dur = mode === "rotate" ? 1100 : 900;
-    const tick = now => { anim = Math.min(1, (now - animStart) / dur); render(); if (anim < 1) raf = requestAnimationFrame(tick); };
+    fly(0);
+  }
+  // Carry on from any point of the move to the end.
+  function fly(from) {
+    anim = from;
+    const dur = mode === "reflect" ? 1700 : 1400;
+    let was = performance.now();
+    const tick = now => { anim = Math.min(1, anim + Math.max(0, now - was) / dur); was = now; render(); if (anim < 1) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
   }
+
+  // Take hold of the image and move it back and forth by hand: it can only move the way the transformation goes.
+  const spotOf = e => { const m = svg.getScreenCTM().inverse(), X = m.a * e.clientX + m.e, Y = m.d * e.clientY + m.f, u = sx(1) - sx(0); return { x: (X - sx(0)) / u, y: (sy(0) - Y) / u }; };
+  let hold = null;
+  const unease = y => y < 0.5 ? Math.sqrt(y / 2) : 1 - Math.sqrt((1 - y) / 2);
+  imgPath.addEventListener("pointerdown", e => {
+    if (drawing || anim < 1) return;
+    e.preventDefault(); e.stopPropagation(); imgPath.setPointerCapture(e.pointerId);
+    const g = spotOf(e); hold = { g };
+    if (mode === "reflect") {
+      const f = map(g), d = Math.hypot(f.x - g.x, f.y - g.y) / 2 || 1e-6;   // a reflection undoes itself
+      const mid = { x: (f.x + g.x) / 2, y: (f.y + g.y) / 2 }, n = { x: (g.x - mid.x) / d, y: (g.y - mid.y) / d };
+      hold.at = p => 1 - Math.acos(Math.max(-1, Math.min(1, ((p.x - mid.x) * n.x + (p.y - mid.y) * n.y) / Math.max(d, 1)))) / Math.PI;
+    } else if (mode === "translate") hold.at = p => { const L = T.dx * T.dx + T.dy * T.dy; return L ? 1 + ((p.x - g.x) * T.dx + (p.y - g.y) * T.dy) / L : 1; };
+    else { let last = 1, a0 = Math.atan2(g.y - T.c.y, g.x - T.c.x); hold.at = p => { const a = Math.atan2(p.y - T.c.y, p.x - T.c.x); let d = a - a0; d = Math.atan2(Math.sin(d), Math.cos(d)); a0 = a; last += d * T.dir / (T.angle * Math.PI / 180); last = Math.max(-0.1, Math.min(1.1, last)); return last; }; }
+  });
+  imgPath.addEventListener("pointermove", e => { if (!hold) return; anim = Math.min(0.9999, unease(Math.max(0, Math.min(1, hold.at(spotOf(e)))))); render(); });
+  const drop = () => { if (!hold) return; hold = null; if (matchMedia("(prefers-reduced-motion: reduce)").matches) { anim = 1; render(); } else fly(anim); };
+  imgPath.addEventListener("pointerup", drop); imgPath.addEventListener("pointercancel", drop);
 
   /* ---------- Shape picker ---------- */
   const shapesEl = $("shapes");
@@ -1201,7 +1270,7 @@ window.CURLINK = {
   .cl-pill span { opacity: 0.85; font-weight: 600; }
   .cl-wrap { position: fixed; top: 5px; right: 20px; z-index: 20; }
   .cl-btn { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; min-height: 40px; padding: 2px 14px; border-radius: 10px;
-    border: 2px solid #1f7a5a; background: var(--sheet); color: #1f7a5a; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+    border: 2px solid #1f7a5a; background: var(--sheet); color: var(--green, #1f7a5a); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
   .cl-btn:hover, .cl-btn[aria-expanded="true"] { background: #1f7a5a; color: #fff; }
   .cl-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
   .cl-pop { position: fixed; z-index: 50; top: 58px; right: 20px; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 100px); overflow: auto;
