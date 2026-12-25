@@ -77,7 +77,7 @@ a.main-btn:hover { background: var(--sheet); color: var(--pt); }
 a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
 header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { body .wrap .main.main { grid-template-columns: minmax(0, 1fr); } } /* stronger than a page's own two-column rule */
 /* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
    The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
 @media (min-width: 861px) and (min-height: 520px) {
@@ -94,7 +94,8 @@ header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 .panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
-.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+/* Sentence case, never uppercase: capitals would turn y = f(x) into Y = F(X). */
+.label { font-size: 0.9rem; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
 .c-green { color: var(--green); font-weight: 700; }
 .c-orange { color: var(--orange); font-weight: 700; }
 .c-pt { color: var(--pt); font-weight: 700; }
@@ -156,6 +157,94 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .mb-handle .ring { fill: none; stroke: var(--pt); stroke-width: 2; opacity: 0.35; }
 .mb-coord { font-family: var(--font-num); font-size: 20px; font-weight: 700; fill: var(--pt); paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; }
 .mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
+</style>
+<style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+/* Dark mode (Shawn 2026-12-24): --paper, form controls and plain text also stay light-mode here, or typed numbers and the
+   keypad's - and + vanish on the cream. A tool's OWN colours (--purple, ...) need the same reset in that tool. */
+.wb .wb-board, .wb .wb-card { --paper: #fffdf8; color-scheme: light; }
+.wb .wb-board { color: var(--ink); }
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: none; } /* the mat behind it is already cream */
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
 </style>
 <style>
 :root { --purple: #7a3fc4; --ok: #1f7a5a; --bad: #c0263c; }
@@ -252,9 +341,12 @@ button.go:hover { background: var(--sheet); color: var(--pt); }
 .wline.max { stroke: var(--green); } .wline.min { stroke: var(--orange); } .wline.mid { stroke: var(--purple); }
 .wlbl { font-family: var(--font-num); font-weight: 700; font-size: 22px; paint-order: stroke; stroke: var(--sheet); stroke-width: 6px; stroke-linejoin: round; }
 .wlbl.max { fill: var(--green); } .wlbl.min { fill: var(--orange); } .wlbl.mid { fill: var(--purple); }
+/* The cream board and cards look the same in dark mode, so they keep their light colours. */
+.wb .wb-board, .wb .wb-card { --purple: #7a3fc4; --ok: #1f7a5a; --bad: #c0263c; }
+@media (max-width: 700px) { html, body { overflow-x: clip; } }
 </style>
 
-<div class="wrap">
+<div class="wrap wb">
   <header>
     <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
     <h1>Trig Function <span class="m">Generator</span></h1></div>
@@ -280,11 +372,11 @@ button.go:hover { background: var(--sheet); color: var(--pt); }
   </header>
 
   <div class="main">
-    <div class="board">
+    <div class="board wb-board paper">
       <svg id="svg" viewBox="0 0 1200 700" role="img" aria-label="Graph of a trigonometric function"></svg>
     </div>
     <div class="panel">
-      <div class="card" id="gridCard" hidden>
+      <div class="card wb-card" id="gridCard" hidden>
         <p class="label">Grid</p>
         <div class="gridset">
           <span></span><span>min</span><span>max</span><span>scale</span>
@@ -293,14 +385,14 @@ button.go:hover { background: var(--sheet); color: var(--pt); }
         </div>
         <div class="gridfoot"><button type="button" id="gridAuto">Auto grid</button><span>New function goes back to the auto grid.</span></div>
       </div>
-      <div class="card">
+      <div class="card wb-card">
         <p class="label" id="qLabel">Sketch this function</p>
         <div class="eqbig" id="qEq"></div>
         <div class="eqbig alt" id="qEq2"></div>
         <form class="typefn" id="typeForm"><input id="typeIn" autocomplete="off" spellcheck="false" placeholder="Type one: y = 2 sin 3(x − 30°) + 1" aria-label="Type a function to sketch"><button type="submit">Sketch it</button></form>
         <p class="instr" id="instr"></p>
       </div>
-      <div class="card" id="workCard">
+      <div class="card wb-card" id="workCard">
         <p class="label">Workspace</p>
         <div class="work">
           <label id="wlmax">Max<input id="wmax" autocomplete="off" spellcheck="false"></label>
@@ -314,7 +406,7 @@ button.go:hover { background: var(--sheet); color: var(--pt); }
         <button type="button" data-tool="asym" aria-pressed="false">Asymptote</button>
         <button type="button" data-tool="line" aria-pressed="false">Line</button>
       </div>
-      <div class="card" id="ansCard" hidden>
+      <div class="card wb-card" id="ansCard" hidden>
         <div class="seg-btns fns" id="ansFn" role="group" aria-label="Your function">
           <button type="button" data-afn="sin" aria-pressed="true">sin</button>
           <button type="button" data-afn="cos" aria-pressed="false">cos</button>
@@ -332,8 +424,8 @@ button.go:hover { background: var(--sheet); color: var(--pt); }
         <button type="button" class="big" id="showBtn">Show answer</button>
         <button type="button" class="big" id="clearBtn">Clear</button>
       </div>
-      <div class="card msg" id="msg" hidden></div>
-      <div class="card" id="propCard" hidden>
+      <div class="card wb-card msg" id="msg" hidden></div>
+      <div class="card wb-card" id="propCard" hidden>
         <div class="props" id="props"></div>
         <table class="keys" id="keys"></table>
       </div>
@@ -818,7 +910,7 @@ button.go:hover { background: var(--sheet); color: var(--pt); }
       wmax: sk ? "Max: start at the midline and go up the amplitude, d + |a|." : "Max: the highest y-value the graph reaches.",
       wmin: sk ? "Min: start at the midline and go down the amplitude, d − |a|." : "Min: the lowest y-value the graph reaches.",
       wmid: sk ? "Midline: y = d." : "Midline: halfway between the max and the min.",
-      wper: sk ? `Period: ${full} ÷ b.` : (F.fn === "tan" ? "Period: the distance from one asymptote to the next." : "Period: the distance across one full cycle, like from one max to the next."),
+      wper: sk ? `Period: <span class="frac"><span>${full}</span><span>b</span></span>` : (F.fn === "tan" ? "Period: the distance from one asymptote to the next." : "Period: the distance across one full cycle, like from one max to the next."),
     };
     WORK.forEach(k => {
       if ($(k).closest("label").hidden || $(k).value.trim() === "") return setMark(k, null);
@@ -942,7 +1034,7 @@ button.go:hover { background: var(--sheet); color: var(--pt); }
     if (F.fn === "tan") {
       const ok = near(s.b, F.b, 1e-4);
       setMark("ib", ok);
-      if (!ok) tips.push(`The period of y = tan bx is ${u === "rad" ? "π" : "180°"} ÷ b. Measure from one asymptote to the next.`);
+      if (!ok) tips.push(`The period of y = tan bx is <span class="frac"><span>${u === "rad" ? "π" : "180°"}</span><span>b</span></span>. Measure from one asymptote to the next.`);
     } else if (same(s, F)) {
       ["ia", "ib", "ic", "id"].forEach(k => setMark(k, true));
     } else {
@@ -953,7 +1045,7 @@ button.go:hover { background: var(--sheet); color: var(--pt); }
       setMark("ia", aOk && signOk); setMark("ib", bOk); setMark("ic", cOk); setMark("id", dOk);
       if (!aOk) tips.push("a: the amplitude is half the distance from a max to a min.");
       else if (!signOk) tips.push("a: the graph goes the other way first, so try the other sign of a.");
-      if (!bOk) tips.push(`b: the period is ${u === "rad" ? "2π" : "360°"} ÷ b.`);
+      if (!bOk) tips.push(`b: the period is <span class="frac"><span>${u === "rad" ? "2π" : "360°"}</span><span>b</span></span>`);
       if (!cOk) tips.push(s.fn === "sin" ? "c: a sine period starts on the midline. Where does your 5-point pattern start?" : "c: a cosine period starts at a max (or a min when a is negative). Where does it start?");
       if (!dOk) tips.push("d: the midline is halfway between the max and the min.");
     }
@@ -1142,14 +1234,23 @@ window.I18N_COMMON = {
   "Skills & Procedures": "Habiletés et procédures",
   "Career Education and Financial Literacy (7–9)": "Éducation à la carrière et littératie financière (7e à 9e année)",
   "Mathematics (7–9)": "Mathématiques (7e à 9e année)",
-  "Alberta draft curriculum, June 2026": "Ébauche du programme d’études de l’Alberta, juin 2026",
-  "Alberta draft curriculum, June 2026 · Financial Literacy": "Ébauche du programme d’études de l’Alberta, juin 2026 · Littératie financière",
-  "Alberta draft curriculum, June 2026 · Statistics": "Ébauche du programme d’études de l’Alberta, juin 2026 · Statistique",
+  "Alberta draft curriculum, June 2026": "Ébauche du programme d’études de l’Alberta, juin 2026 · Traduction non officielle",
+  "Alberta draft curriculum, June 2026 · Financial Literacy": "Ébauche du programme d’études de l’Alberta, juin 2026 · Littératie financière · Traduction non officielle",
+  "Alberta draft curriculum, June 2026 · Statistics": "Ébauche du programme d’études de l’Alberta, juin 2026 · Statistique · Traduction non officielle",
   "Financial Literacy": "Littératie financière",
   "Statistics": "Statistique",
   "Functions": "Fonctions",
   "Algebra": "Algèbre",
   "Number": "Nombre",
+  // Curricular Link on math tools (curlinks.py, 2026-12-22)
+  "Mathematics": "Mathématiques",
+  "Geometry": "Géométrie",
+  "Measurement": "Mesure",
+  "Patterns": "Régularités",
+  "Probability": "Probabilité",
+  "Alberta Mathematics K–6 (2022)": "Mathématiques M à 6 de l’Alberta (2022) · Traduction non officielle",
+  "Alberta draft Mathematics 7–9 (June 2026)": "Ébauche de Mathématiques 7 à 9 de l’Alberta (juin 2026) · Traduction non officielle",
+  "Alberta Mathematics K–6 (2022) · Alberta draft Mathematics 7–9 (June 2026)": "Mathématiques M à 6 de l’Alberta (2022) · Ébauche de Mathématiques 7 à 9 de l’Alberta (juin 2026) · Traduction non officielle",
   "Grade 1": "1re année",
   "Grade {n}": "{n}e année",
   "Grade {n} · Statistics": "{n}e année · Statistique",
@@ -1208,7 +1309,7 @@ window.I18N_PAGE = {
  "Not yet.": "Pas encore.",
  "a: the amplitude is half the distance from a max to a min.": "a : l’amplitude est la moitié de la distance entre un max et un min.",
  "a: the graph goes the other way first, so try the other sign of a.": "a : le graphique part dans l’autre sens, alors essaie l’autre signe de a.",
- "~b: the period is (.+) ÷ b\\.": "b : la période est $1 ÷ b.",
+ "b: the period is {0}": "b : la période est {0}",
  "c: a cosine period starts at a max (or a min when a is negative). Where does it start?": "c : une période de cosinus commence à un max (ou un min quand a est négatif). Où commence-t-elle?",
  "c: a sine period starts on the midline. Where does your 5-point pattern start?": "c : une période de sinus commence sur l’axe médian. Où commence ton motif de 5 points?",
  "d: the midline is halfway between the max and the min.": "d : l’axe médian est à mi-chemin entre le max et le min.",
@@ -1231,7 +1332,7 @@ window.I18N_PAGE = {
  "Min: the lowest y-value the graph reaches.": "Min : la plus petite valeur de y que le graphique atteint.",
  "Midline: y = d.": "Axe médian : y = d.",
  "Midline: halfway between the max and the min.": "Axe médian : à mi-chemin entre le max et le min.",
- "~Period: (.+) ÷ b\\.": "Période : $1 ÷ b.",
+ "Period: {0}": "Période : {0}",
  "Period: the distance from one asymptote to the next.": "Période : la distance d’une asymptote à la suivante.",
  "Period: the distance across one full cycle, like from one max to the next.": "Période : la distance d’un cycle complet, comme d’un max au suivant.",
  "Place {n} points and 2 asymptotes.": "Place {n} points et 2 asymptotes.",
@@ -1239,13 +1340,23 @@ window.I18N_PAGE = {
  "The red ones are not key points of this graph.": "Les rouges ne sont pas des points clés de ce graphique.",
  "The key points should be one period in a row, a quarter period apart.": "Les points clés doivent couvrir une période, espacés d’un quart de période.",
  "The 3 points belong between the 2 asymptotes.": "Les 3 points vont entre les 2 asymptotes.",
- "~The period of y = tan bx is (.+) ÷ b\\. Measure from one asymptote to the next\\.": "La période de y = tan bx est $1 ÷ b. Mesure d’une asymptote à la suivante.",
+ "The period of y = tan bx is {0}. Measure from one asymptote to the next.": "La période de y = tan bx est {0}. Mesure d’une asymptote à la suivante.",
  "Type a function to sketch": "Tape une fonction à esquisser",
  "~Type one: (.+)": "Tapes-en une : $1",
  "Sketch it": "Esquisser",
  "0 or π/6": "0 ou π/6",
  "Asymptotes at{0}": "Asymptotes à{0}",
- "asym.": "asym."
+ "asym.": "asym.",
+ "{n} of {n} right.": "{n} sur {n} correct(s).",
+ "Place {n} points and {n} asymptotes.": "Place {n} points et {n} asymptotes.",
+ "The blue curve is the graph.": "La courbe bleue est le graphique.",
+ "The table shows the {n}-point sketch: asymptote, {n} points, asymptote.": "Le tableau montre l’esquisse à {n} points : asymptote, {n} points, asymptote.",
+ "The table shows the {n} key points of one period.": "Le tableau montre les {n} points clés d’une période.",
+ "~\\{0\\} Your graph is the dashed orange line\\.(.*)": "{0} Ton graphique est la ligne orange pointillée.$1",
+ "{0} left": "{0} vers la gauche",
+ "{0} right": "{0} vers la droite",
+ "{n}° right": "{n}° vers la droite",
+ "{n}° left": "{n}° vers la gauche"
 };
 </script>
 <script>

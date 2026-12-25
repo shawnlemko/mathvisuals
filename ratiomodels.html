@@ -77,7 +77,7 @@ a.main-btn:hover { background: var(--sheet); color: var(--pt); }
 a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
 header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { body .wrap .main.main { grid-template-columns: minmax(0, 1fr); } } /* stronger than a page's own two-column rule */
 /* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
    The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
 @media (min-width: 861px) and (min-height: 520px) {
@@ -94,7 +94,8 @@ header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 .panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
-.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+/* Sentence case, never uppercase: capitals would turn y = f(x) into Y = F(X). */
+.label { font-size: 0.9rem; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
 .c-green { color: var(--green); font-weight: 700; }
 .c-orange { color: var(--orange); font-weight: 700; }
 .c-pt { color: var(--pt); font-weight: 700; }
@@ -156,6 +157,94 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .mb-handle .ring { fill: none; stroke: var(--pt); stroke-width: 2; opacity: 0.35; }
 .mb-coord { font-family: var(--font-num); font-size: 20px; font-weight: 700; fill: var(--pt); paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; }
 .mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
+</style>
+<style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+/* Dark mode (Shawn 2026-12-24): --paper, form controls and plain text also stay light-mode here, or typed numbers and the
+   keypad's - and + vanish on the cream. A tool's OWN colours (--purple, ...) need the same reset in that tool. */
+.wb .wb-board, .wb .wb-card { --paper: #fffdf8; color-scheme: light; }
+.wb .wb-board { color: var(--ink); }
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: none; } /* the mat behind it is already cream */
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
 </style>
 <style>
 /* Header: three models and a Learning / Practice switch */
@@ -287,7 +376,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
 :root[data-theme="dark"] .tp-box { color: #0f161d; }
 </style>
 
-<div class="wrap">
+<div class="wrap wb">
   <header>
     <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
     <h1>Ratio Models</h1></div>
@@ -296,17 +385,17 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
         <button type="button" data-tab="dnl" class="on" aria-pressed="true">Double Number Line</button><button type="button" data-tab="pw" aria-pressed="false">Part and Whole</button><button type="button" data-tab="tp" aria-pressed="false">Tape Diagram</button>
       </div>
       <div class="seg-btns" id="mode" role="group" aria-label="Mode">
-        <button type="button" data-mode="learn" class="on" aria-pressed="true">Learning</button><button type="button" data-mode="practice" aria-pressed="false">Practice</button>
+        <button type="button" data-mode="learn" class="on" aria-pressed="true">Learn</button><button type="button" data-mode="practice" aria-pressed="false">Practice</button>
       </div>
     </div>
   </header>
 
   <div class="main">
-    <div class="board rb" id="board" aria-live="polite"></div>
+    <div class="board wb-board paper rb" id="board" aria-live="polite"></div>
 
     <!-- Double number line: Learning -->
     <div class="panel" data-tab="dnl" data-mode="learn">
-      <section class="card">
+      <section class="card wb-card">
         <p class="label">Ratio</p>
         <div class="row">
           <input class="num a" id="dA" type="text" inputmode="numeric" data-pad data-step min="1" max="12" value="3" aria-label="First number">
@@ -315,7 +404,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
         </div>
         <div class="row"><label for="dStory">Story</label><select id="dStory"></select></div>
       </section>
-      <section class="card">
+      <section class="card wb-card">
         <p class="label">Equivalent ratios</p>
         <div class="eqv" id="dSteps"></div>
         <p class="hint">Drag the green slider along the lines (or use the arrow keys).</p>
@@ -324,7 +413,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
 
     <!-- Double number line: Practice -->
     <div class="panel" data-tab="dnl" data-mode="practice" hidden>
-      <section class="card">
+      <section class="card wb-card">
         <div class="row"><span>Level</span><span class="seg" id="dLevel"><button type="button" data-v="1" class="on">Level 1</button><button type="button" data-v="2">Level 2</button></span></div>
         <p class="hint" id="dLevelHint"></p>
         <div class="btns">
@@ -335,7 +424,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
         </div>
         <div class="verdict" id="dpFb" hidden><span class="pill"></span><p></p></div>
       </section>
-      <section class="card" id="dpStepsCard" hidden>
+      <section class="card wb-card" id="dpStepsCard" hidden>
         <p class="label">Show me</p>
         <div class="steps" id="dpSteps"></div>
       </section>
@@ -343,7 +432,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
 
     <!-- Part and whole: Learning -->
     <div class="panel" data-tab="pw" data-mode="learn" hidden>
-      <section class="card">
+      <section class="card wb-card">
         <div class="row"><label for="wStory">Story</label><select id="wStory"></select></div>
         <div class="row">
           <label class="c-a" for="wA" id="wALbl"></label>
@@ -354,7 +443,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
           <input class="num b" id="wB" type="text" inputmode="numeric" data-pad data-step min="1" max="15" value="6">
         </div>
       </section>
-      <section class="card">
+      <section class="card wb-card">
         <p class="label">Ratios in this story</p>
         <div class="togs">
           <button type="button" class="big-tog" id="wPP" aria-pressed="false">Part to part</button>
@@ -366,7 +455,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
 
     <!-- Part and whole: Practice -->
     <div class="panel" data-tab="pw" data-mode="practice" hidden>
-      <section class="card">
+      <section class="card wb-card">
         <span class="tag" id="wpTag"></span>
         <p class="task" id="wpTask"></p>
         <div class="row">
@@ -382,7 +471,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
           <span class="solved">Solved: <b id="wpSolved">0</b></span>
         </div>
       </section>
-      <section class="card" id="wpStepsCard" hidden>
+      <section class="card wb-card" id="wpStepsCard" hidden>
         <p class="label">Show me</p>
         <div class="steps" id="wpSteps"></div>
       </section>
@@ -390,7 +479,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
 
     <!-- Tape diagram: Learning -->
     <div class="panel" data-tab="tp" data-mode="learn" hidden>
-      <section class="card">
+      <section class="card wb-card">
         <div class="row"><label for="tStory">Story</label><select id="tStory"></select></div>
         <p class="label" style="margin-top: 14px">Build the tape</p>
         <div class="slider"><label for="tA" class="c-a" id="tALbl"></label><input type="range" id="tA" min="1" max="10" step="1" value="2"><output id="tAOut" class="c-a"></output></div>
@@ -400,7 +489,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
           <input class="num wide" id="tVal" type="text" inputmode="numeric" data-pad value="40" aria-label="Known amount">
         </div>
       </section>
-      <section class="card">
+      <section class="card wb-card">
         <p class="label">Solve with the tape</p>
         <div class="steps" id="tSteps"></div>
         <div class="btns">
@@ -413,7 +502,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
 
     <!-- Tape diagram: Practice -->
     <div class="panel" data-tab="tp" data-mode="practice" hidden>
-      <section class="card">
+      <section class="card wb-card">
         <p class="label">1. Build the tape</p>
         <div class="slider"><label for="tpA" class="c-a" id="tpALbl"></label><input type="range" id="tpA" min="1" max="10" step="1" value="1"><output id="tpAOut" class="c-a"></output></div>
         <div class="slider"><label for="tpB" class="c-b" id="tpBLbl"></label><input type="range" id="tpB" min="1" max="10" step="1" value="1" class="orange"><output id="tpBOut" class="c-b"></output></div>
@@ -427,7 +516,7 @@ select { font: inherit; font-size: 1rem; padding: 8px 10px; border: 2px solid va
           <span class="solved">Solved: <b id="tpSolved">0</b></span>
         </div>
       </section>
-      <section class="card" id="tpStepsCard" hidden>
+      <section class="card wb-card" id="tpStepsCard" hidden>
         <p class="label">Show me</p>
         <div class="steps" id="tpSteps"></div>
       </section>

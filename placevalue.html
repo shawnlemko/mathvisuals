@@ -77,7 +77,7 @@ a.main-btn:hover { background: var(--sheet); color: var(--pt); }
 a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
 header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { body .wrap .main.main { grid-template-columns: minmax(0, 1fr); } } /* stronger than a page's own two-column rule */
 /* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
    The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
 @media (min-width: 861px) and (min-height: 520px) {
@@ -94,7 +94,8 @@ header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 .panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
-.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+/* Sentence case, never uppercase: capitals would turn y = f(x) into Y = F(X). */
+.label { font-size: 0.9rem; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
 .c-green { color: var(--green); font-weight: 700; }
 .c-orange { color: var(--orange); font-weight: 700; }
 .c-pt { color: var(--pt); font-weight: 700; }
@@ -215,7 +216,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
 .wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
 /* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
-.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+.wb .wb-board.paper svg { background: none; } /* the mat behind it is already cream */
 /* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
    so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
 .wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
@@ -418,6 +419,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 /* Dark mode only: keep this text readable. */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pv:disabled { opacity: 0.6; } }
 :root[data-theme="dark"] .pv:disabled { opacity: 0.6; }
+@media (max-width: 700px) { .mat { max-width: 100%; box-sizing: border-box; } .counter { gap: 8px; padding-left: 12px; padding-right: 10px; } }
+@media (max-width: 700px) { .band { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .counter { max-width: 100%; box-sizing: border-box; } .counter .reset, #reset { font-size: 0.72rem; max-width: 56px; } }
+@media (max-width: 700px) { .counter .reset span, .reset span { white-space: normal; font-size: 0.65rem; } .counter { gap: 4px; padding-left: 8px; padding-right: 6px; } }
+@media (max-width: 700px) { .counter { --wh: 56px; } }
 </style>
 
 <div class="wrap wb">
@@ -426,7 +432,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     <h1>Place Value Counter</h1></div>
     <div class="opts">
       <span class="seg" id="size"><button type="button" data-v="small" aria-pressed="true">Small Numbers</button><button type="button" data-v="large" aria-pressed="false">Reading Place Value</button></span>
-      <span class="seg" id="mode"><button type="button" data-v="learn" aria-pressed="true">Learning</button><button type="button" data-v="practice" aria-pressed="false">Practice</button></span>
+      <span class="seg" id="mode"><button type="button" data-v="learn" aria-pressed="true">Learn</button><button type="button" data-v="practice" aria-pressed="false">Practice</button></span>
     </div>
   </header>
 
@@ -1073,6 +1079,7 @@ const Workbench = (() => {
   }
   async function takePiece(t) {
     if (!S.cols[t].length) await breakDown(t * 10);
+    if (!S.cols[t].length) return;
     const g = S.cols[t].pop();
     roll(t, -1);
     const q = parseT(g.style.transform);
@@ -1080,7 +1087,9 @@ const Workbench = (() => {
     g.remove();
   }
   async function breakDown(T) { // one block of T flies to the column on its right and breaks into ten
+    if (!S.cols[T]) return; // nothing larger to break
     if (!S.cols[T].length) await breakDown(T * 10);
+    if (!S.cols[T].length) return;
     const t = T / 10, g = S.cols[T].pop();
     roll(T, -1);
     toast(`1 ${nm(ONE, T)} → 10 ${nm(MANY, t)}`, 2000);
@@ -1130,8 +1139,11 @@ const Workbench = (() => {
     }
     return { n: 199, d: 1, a: 200 };
   }
+  let asking = 0;
   async function newQ() {
+    const ask = ++asking; SP.done = true; $("qCheck").disabled = true; $("qShow").disabled = true; // no answers while the counter is still moving
     await queue;
+    if (ask !== asking) return;
     SP.q = makeQ(); SP.done = false;
     setInstant(SP.q.n);
     const b = $("qOp"); b.textContent = (SP.q.d > 0 ? "+" : "−") + Math.abs(SP.q.d); b.style.setProperty("--c", COLOR[Math.abs(SP.q.d)]);
@@ -1139,9 +1151,10 @@ const Workbench = (() => {
     $("qCheck").disabled = false; $("qShow").disabled = false;
   }
   async function reveal(correct) {
+    if (!SP.q) return correct; // the first question is still being set up
     SP.done = true; $("qCheck").disabled = true; $("qShow").disabled = true;
-    S.pending = SP.q.a;
-    await enqueue(() => step(SP.q.d));
+    const q = SP.q; S.pending = q.a;
+    await enqueue(() => step(q.d));
     return correct;
   }
   $("qCheck").addEventListener("click", async () => {
@@ -1296,7 +1309,7 @@ const Workbench = (() => {
   }
   new ResizeObserver(() => { if (ringEl && ring.classList.contains("show")) { ring.style.transition = "none"; ringTo(ringEl, ring.style.getPropertyValue("--rc")); void ring.offsetWidth; ring.style.transition = ""; } }).observe($("lboard"));
   function ringFor(s, V) {
-    const B = pbox[s.p];
+    const B = pbox[s.p]; if (!B) return [null];
     if (s.k === "and") return [B.dot, ANDC];
     if (s.k === "b") return [B.name, "#c2571a"];
     if (s.p === "d") { // only the decimal digits that are there
@@ -1306,7 +1319,7 @@ const Workbench = (() => {
     return [B.cells, s.k === "skip" ? "#8a7a68" : "#2f5fd0"];
   }
   function mark(s) {
-    const B = pbox[s.p];
+    const B = pbox[s.p]; if (!B) return; // the boxes were rebuilt for a new number
     if (s.k === "skip") { B.b.classList.add("on1"); B.skip.textContent = tx("000: skip it", "000 : on saute"); }
     if (s.k === "a") B.b.classList.add("on1");
     if (s.k === "and") B.skip.textContent = tx("Say “and”.", "Dis « et ».");
@@ -1486,13 +1499,16 @@ const Workbench = (() => {
     const V = L.prac.V, steps = makeSteps(V), target = L.prac.kind === "write" ? $("say") : document.querySelector(`#choices button[data-v="${key(V)}"]`);
     const pad = wholePad(V.n), write = L.prac.kind === "write";
     if (write) { allInputs().forEach(d => { d.value = ""; d.classList.remove("no"); }); if (V.n === 0) pbox[0].ds[2].value = "0"; }
+    const q = L.prac;
     for (const s of steps) {
+      if (L.prac !== q || $("large").hidden) return; // a new question or another view was opened while this one was playing
       clearMarks(); mark(s);
       ringTo(...ringFor(s, V));
       target.querySelectorAll(".grp").forEach(g => g.classList.toggle("on", g.dataset.p === String(s.p)));
-      if (write && s.k === "a") pbox[s.p].ds.forEach((d, k) => { const c = s.p === "d" ? V.dec[k] || "" : pad[9 - s.p * 3 + k]; d.value = c === " " ? "" : c; });
+      if (write && s.k === "a" && pbox[s.p]) pbox[s.p].ds.forEach((d, k) => { const c = s.p === "d" ? V.dec[k] || "" : pad[9 - s.p * 3 + k]; d.value = c === " " ? "" : c; });
       await wait(1100);
     }
+    if (L.prac !== q || $("large").hidden) return;
     clearMarks(); ringTo(null); target.querySelectorAll(".grp").forEach(g => g.classList.remove("on"));
     finishL(false);
     $("lFb").className = "fb ok"; $("lFb").textContent = tx("Read each box, then say its name.", "Lis chaque case, puis dis son nom.");
