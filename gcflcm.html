@@ -77,7 +77,7 @@ a.main-btn:hover { background: var(--sheet); color: var(--pt); }
 a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
 header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { body .wrap .main.main { grid-template-columns: minmax(0, 1fr); } } /* stronger than a page's own two-column rule */
 /* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
    The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
 @media (min-width: 861px) and (min-height: 520px) {
@@ -94,7 +94,8 @@ header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 .panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
-.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+/* Sentence case, never uppercase: capitals would turn y = f(x) into Y = F(X). */
+.label { font-size: 0.9rem; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
 .c-green { color: var(--green); font-weight: 700; }
 .c-orange { color: var(--orange); font-weight: 700; }
 .c-pt { color: var(--pt); font-weight: 700; }
@@ -215,7 +216,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
 .wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
 /* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
-.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+.wb .wb-board.paper svg { background: none; } /* the mat behind it is already cream */
 /* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
    so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
 .wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
@@ -820,7 +821,7 @@ const Workbench = (() => {
     const all = vals => n === 2 ? `both ${list(vals)}` : `all of ${list(vals)}`;
     const qAll = vals => `What prime number can ${n === 2 ? `${vals[0]} and ${vals[1]} both` : `${list(vals)} all`} be divided by?`;
     const q2 = vals => `What prime number can at least two of ${list(vals)} be divided by?`;
-    const divLine = (i, skip) => rows[i].map((v, j) => skip[j] ? `${v} comes down` : `${v} ÷ ${divs[i]} = ${rows[i + 1][j]}`).join("<br>");
+    const divLine = (i, skip) => rows[i].map((v, j) => skip[j] ? `${v} comes down` : `<span class="frac"><span>${v}</span><span>${divs[i]}</span></span> = ${rows[i + 1][j]}`).join("<br>");
     const coachAt = k => {
       if (k === 0) return { q: qAll(rows[0]) + "<small>Try 2, then 3, 5, 7 …</small>" };
       if (k < G) { const i = k - 1; return { a: `<b>${divs[i]}</b> ✓ Divide each one by ${divs[i]}.<span class="m">${divLine(i, down[i + 1])}</span>`, q: qAll(rows[i + 1]) }; }
@@ -1155,11 +1156,11 @@ const Workbench = (() => {
           for (let j = 0; j < row.length; j++) {
             const v = row[j], want = v % p ? v : v / p, q = readInt(qs[j].value);
             if (qs[j].value.trim() === "") return bad(qs[j], `Now write the new row: divide each number by ${p}.`);
-            if (q !== want) return bad(qs[j], v % p ? `${p} does not go into ${v}, so bring ${v} down.` : `${v} ÷ ${p} is not ${esc(qs[j].value.trim())}.`);
+            if (q !== want) return bad(qs[j], v % p ? `${p} does not go into ${v}, so bring ${v} down.` : `<span class="frac"><span>${v}</span><span>${p}</span></span> is not ${esc(qs[j].value.trim())}.`);
           }
           st.divs.push(p); st.downs.push(row.map(v => v % p !== 0)); st.rows.push(row.map(v => v % p ? v : v / p));
           if (st.phase === 1) st.p1 = st.divs.length;
-          st.msg = [true, `${p} works. ${row.map((v, j) => v % p ? `${v} comes down` : `${v} ÷ ${p} = ${v / p}`).join(", ")}.`];
+          st.msg = [true, `${p} works. ${row.map((v, j) => v % p ? `${v} comes down` : `<span class="frac"><span>${v}</span><span>${p}</span></span> = ${v / p}`).join(", ")}.`];
           draw(); $("pd").focus();
         };
         const stop = () => {
@@ -1679,7 +1680,40 @@ window.I18N_PAGE = Object.assign(window.I18N_PAGE || {}, {
  "Determine divisibility of a natural number from its prime factorization.": "Déterminer la divisibilité d’un nombre naturel à partir de sa factorisation première.",
  "Identify the base and exponent in a power.": "Identifier la base et l’exposant d’une puissance.",
  "Express the product of identical factors as a power, including within a prime factorization.": "Exprimer le produit de facteurs identiques sous forme de puissance, y compris dans une factorisation première.",
- "Describe the divisibility of numbers represented in various forms.": "Décrire la divisibilité de nombres représentés sous diverses formes."
+ "Describe the divisibility of numbers represented in various forms.": "Décrire la divisibilité de nombres représentés sous diverses formes.",
+ "{0} ✓ Divide each one by {n}.{1}": "{0} ✓ Divise chacun par {n}.{1}",
+ "{n} goes into {n} and {n}. Divide each by {n}.": "{n} entre dans {n} et {n}. Divise chacun par {n}.",
+ "{n} goes into {n}, {n} and {n}. Divide each by {n}.": "{n} entre dans {n}, {n} et {n}. Divise chacun par {n}.",
+ "{n} is not prime. Split it into primes.": "{n} n’est pas premier. Décompose-le en nombres premiers.",
+ "Those multiply to {n}, not {n}.": "Leur produit est {n}, et non {n}.",
+ "What prime number can {n}, {n} and {n} all be divided by?{0}": "Quel nombre premier divise {n}, {n} et {n}?{0}",
+ "What prime number can {n}, {n} and {n} all be divided by?": "Quel nombre premier divise {n}, {n} et {n}?",
+ "What prime number can {n} and {n} both be divided by?{0}": "Quel nombre premier divise {n} et {n}?{0}",
+ "What prime number can {n} and {n} both be divided by?": "Quel nombre premier divise {n} et {n}?",
+ "No prime goes into all three": "Aucun nombre premier ne divise les trois",
+ "Not yet. A prime still goes into all of {n}, {n} and {n}.": "Pas encore. Un nombre premier divise encore {n}, {n} et {n}.",
+ "Not yet. A prime still goes into both {n} and {n}.": "Pas encore. Un nombre premier divise encore {n} et {n}.",
+ "{0} is not {n}.": "{0} ne donne pas {n}.",
+ "None! Only {n} divides all of {n}, {n} and {n}, so stop.": "Aucun! Seul {n} divise {n}, {n} et {n}, alors arrête.",
+ "None! Only {n} divides both {n} and {n}, so stop.": "Aucun! Seul {n} divise {n} et {n}, alors arrête.",
+ "For the LCM, keep going. What prime number can at least two of {n}, {n} and {n} be divided by?": "Pour le PPCM, continue. Quel nombre premier divise au moins deux des nombres {n}, {n} et {n}?",
+ "{0}Multiply the left side. The GCF is the {1} number that divides into {n}, {n} and {n}.": "{0}Multiplie le côté gauche. Le PGFC est le {1} nombre qui divise {n}, {n} et {n}.",
+ "{0}Multiply the left side. The GCF is the {1} number that divides into {n} and {n}.": "{0}Multiplie le côté gauche. Le PGFC est le {1} nombre qui divise {n} et {n}.",
+ "No prime goes into all of {n}, {n} and {n}. GCF: multiply the left side. {0}": "Aucun nombre premier ne divise {n}, {n} et {n}. PGFC : multiplie le côté gauche. {0}",
+ "{n} is not prime. Try {n}, {n}, {n}, {n} …": "{n} n’est pas premier. Essaie {n}, {n}, {n}, {n}…",
+ "~The GCF is the smallest pieces \\(primes\\) that are in common: (.+) and (.+) (?:both|all) have (.+) inside them\\.": "Le PGFC est formé des plus petits morceaux (nombres premiers) en commun : $1 et $2 contiennent tous $3.",
+ "For each prime, use the most copies any one number has:": "Pour chaque nombre premier, prends le plus grand nombre de copies dans un même nombre :",
+ "~, because (\\d+) = (.+)": ", car $1 = $2",
+ "Split each number into two factors.": "Sépare chaque nombre en deux facteurs.",
+ "Circle the primes.": "Encercle les nombres premiers.",
+ "~(\\d+) is already prime\\.": "$1 est déjà premier.",
+ "~(.+) are already prime\\.": "$1 sont déjà premiers.",
+ "Every branch now ends in a circled prime.": "Chaque branche se termine maintenant par un nombre premier encerclé.",
+ "Matching primes line up.": "Les nombres premiers identiques sont alignés.",
+ "GCF: the primes every number has in common.": "PGFC : les nombres premiers communs à tous les nombres.",
+ "LCM: use each prime the most times any one number has it.": "PPCM : prends chaque nombre premier le plus de fois qu’il paraît dans un même nombre.",
+ "greatest": "plus grand",
+ "Leave out {n}. It is not prime.": "Laisse {n} de côté. Il n’est pas premier."
 });
 /* curlink:end */
 </script>

@@ -77,7 +77,7 @@ a.main-btn:hover { background: var(--sheet); color: var(--pt); }
 a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
 header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { body .wrap .main.main { grid-template-columns: minmax(0, 1fr); } } /* stronger than a page's own two-column rule */
 /* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
    The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
 @media (min-width: 861px) and (min-height: 520px) {
@@ -94,7 +94,8 @@ header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 .panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
-.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+/* Sentence case, never uppercase: capitals would turn y = f(x) into Y = F(X). */
+.label { font-size: 0.9rem; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
 .c-green { color: var(--green); font-weight: 700; }
 .c-orange { color: var(--orange); font-weight: 700; }
 .c-pt { color: var(--pt); font-weight: 700; }
@@ -215,7 +216,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
 .wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
 /* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
-.wb .wb-board.paper svg { background: linear-gradient(180deg, #fffaf0, #f6ecd8); }
+.wb .wb-board.paper svg { background: none; } /* the mat behind it is already cream */
 /* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
    so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
 .wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
@@ -375,6 +376,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .wb .wr .board .empty { color: #6b6f78; }
 .wb .wr .board .empty b { color: #2f5fd0; }
 </style>
+<style>
+/* The question is a fraction: number to share over number to divide by. */
+.q.over { flex-direction: column; align-items: center; gap: 6px; }
+.q.over input { width: min(100%, 13rem); height: 52px; }
+.q.over .bar { width: min(100%, 13rem); height: 4px; border-radius: 2px; background: var(--ink); }
+</style>
 <!-- Long Division (grades 3 to 7): type a question like 126 ÷ 4 or press New question, work it out in the digit boxes,
      then Check answer finds the first wrong box. The answer goes above the bracket (blue); each step has a row to
      multiply (with −, and a statement like 4 × 3 = 12 beside it, from the answer digit written) and a row to subtract into, and the next digit is brought down beside it (teal boxes).
@@ -398,19 +405,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
     <div class="panel">
       <section class="card wb-card">
         <p class="label">Question</p>
-        <div class="q">
+        <div class="q over">
           <input id="qa" data-pad="dec" type="text" inputmode="decimal" autocomplete="off" placeholder="number to share" aria-label="Number being divided">
-          <span class="op" aria-hidden="true">÷</span>
+          <span class="bar" aria-hidden="true"></span>
           <input id="qb" data-pad type="text" inputmode="numeric" autocomplete="off" placeholder="divide by" aria-label="Number to divide by">
         </div>
         <p class="hint">Type your own question, or make one:</p>
         <div class="make">
           <select id="level" aria-label="Size of the question">
-            <option value="2/1">2 digits ÷ 1 digit</option>
-            <option value="3/1" selected>3 digits ÷ 1 digit</option>
-            <option value="4/1">4 digits ÷ 1 digit</option>
-            <option value="3/2">3 digits ÷ 2 digits</option>
-            <option value="4/2">4 digits ÷ 2 digits</option>
+            <option value="2/1">2 digits by 1 digit</option>
+            <option value="3/1" selected>3 digits by 1 digit</option>
+            <option value="4/1">4 digits by 1 digit</option>
+            <option value="3/2">3 digits by 2 digits</option>
+            <option value="4/2">4 digits by 2 digits</option>
           </select>
           <button type="button" class="wb-btn" id="newq">New question</button>
         </div>
@@ -716,7 +723,7 @@ window.Written = (() => {
   function parse(a, b, mode) {
     const A = num(a);
     if (!A) return { error: "Use only digits and one decimal point." };
-    if (/[.,]/.test(b)) return { error: "Divide by a whole number. Move both decimal points the same number of places first: 1.2 ÷ 0.4 is the same as 12 ÷ 4." };
+    if (/[.,]/.test(b)) return { error: "Divide by a whole number. Move both decimal points the same number of places first: 1.2 divided by 0.4 is the same as 12 divided by 4." };
     if (!/^\d+$/.test(b)) return { error: "Use only digits." };
     const d = +b;
     if (d === 0) return { error: "We can't divide by 0. Try another number." };
@@ -834,7 +841,7 @@ window.Written = (() => {
     let open = null;                      // the step whose bottom row takes the next digit
     const pointWhy = fdp
       ? `The decimal point in the answer goes straight up from the decimal point in ${m(withPoint(digs.join(""), fdp))}. Click the dot right above it.`
-      : `${m(`${A.S} ÷ ${d}`)} comes out to a whole number, so the answer has no decimal point. Click the dot again to take it away.`;
+      : `<span class="frac"><span>${A.S}</span><span>${d}</span></span> comes out to a whole number, so the answer has no decimal point. Click the dot again to take it away.`;
     cols.forEach(c => {
       const i = c.i;
       if (open) {
@@ -1363,8 +1370,8 @@ window.I18N_PAGE = {
  "divide by": "diviser par",
  "Type your own question, or make one:": "Tape ta propre question, ou crées-en une :",
  "Size of the question": "Taille de la question",
- "{n} digits ÷ {n} digit": "{n} chiffres ÷ {n} chiffre",
- "{n} digits ÷ {n} digits": "{n} chiffres ÷ {n} chiffres",
+ "{n} digits by {n} digit": "{n} chiffres par {n} chiffre",
+ "{n} digits by {n} digits": "{n} chiffres par {n} chiffres",
  "{0} Show explanation": "{0} Afficher l’explication",
  "Clear my work": "Effacer mon travail",
  "Type the number to share and the number to divide by in the boxes above, or press {0}.": "Tape le nombre à partager et le diviseur dans les cases ci-dessus, ou appuie sur {0}.",
@@ -1398,7 +1405,14 @@ window.I18N_PAGE = Object.assign(window.I18N_PAGE || {}, {
  "Multiplication and division of decimal numbers is facilitated by standard algorithms.": "La multiplication et la division de nombres décimaux sont facilitées par les algorithmes usuels.",
  "Explain the standard algorithms for multiplication and division of decimal numbers.": "Expliquer les algorithmes usuels de multiplication et de division de nombres décimaux.",
  "Multiply and divide up to 3-digit natural or decimal numbers by 2-digit natural numbers, using standard algorithms.": "Multiplier et diviser des nombres naturels ou décimaux ayant jusqu’à 3 chiffres par des nombres naturels à 2 chiffres à l’aide des algorithmes usuels.",
- "Solve problems, using multiplication and division, including problems involving money.": "Résoudre des problèmes à l’aide de la multiplication et de la division, y compris des problèmes portant sur l’argent."
+ "Solve problems, using multiplication and division, including problems involving money.": "Résoudre des problèmes à l’aide de la multiplication et de la division, y compris des problèmes portant sur l’argent.",
+ "Oops! Look at the red box.": "Oups! Regarde la case rouge.",
+ "~\\{0\\} is more than \\{1\\}, so (\\d+) is too big\\. How many (\\d+)s fit in \\{2\\}\\? \\{3\\}, and \\{4\\} is too much\\. Write \\{5\\} here\\.": "{0} est plus grand que {1}, donc $1 est trop grand. Combien de fois $2 entre-t-il dans {2}? {3}, et {4} est trop. Écris {5} ici.",
+ "{0} does not fit into {1}, so nothing goes here yet. Leave it empty (or write {n}) and use the next digit too.": "{0} n’entre pas dans {1}, donc rien ne va ici pour l’instant. Laisse la case vide (ou écris {n}) et prends aussi le chiffre suivant.",
+ "How many {n}s fit in {0}? None, because {1} is less than {2}. Write {3} here.": "Combien de fois {n} entre dans {0}? Aucune, car {1} est plus petit que {2}. Écris {3} ici.",
+ "{0} leaves {1}, and that is still enough for another {n}, so {n} is too small. How many {n}s fit in {2}? {3}, and {4} is too much. Write {5} here.": "{0} laisse {1}, et c’est encore assez pour un autre {n}, donc {n} est trop petit. Combien de fois {n} entre dans {2}? {3}, et {4} est trop. Écris {5} ici.",
+ "Multiply the {0} you just wrote by {1}: {2}. Write {3} under {4}, lined up on the right.": "Multiplie le {0} que tu viens d’écrire par {1} : {2}. Écris {3} sous {4}, aligné à droite.",
+ "Subtract: {0}. Write {1} here, lined up on the right.": "Soustrais : {0}. Écris {1} ici, aligné à droite."
 });
 /* curlink:end */
 </script>

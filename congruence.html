@@ -77,7 +77,7 @@ a.main-btn:hover { background: var(--sheet); color: var(--pt); }
 a.main-btn:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
 header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { body .wrap .main.main { grid-template-columns: minmax(0, 1fr); } } /* stronger than a page's own two-column rule */
 /* Fit the window: on laptops, projectors and tablets in landscape the page fills the screen with no scrolling.
    The visual takes all the height left under the header and scales with the window; the panel scrolls only if it must. */
 @media (min-width: 861px) and (min-height: 520px) {
@@ -94,7 +94,8 @@ header p { margin: 0; color: var(--muted); max-width: 52ch; }
 .board svg { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 .panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .card { background: var(--sheet); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
-.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
+/* Sentence case, never uppercase: capitals would turn y = f(x) into Y = F(X). */
+.label { font-size: 0.9rem; color: var(--muted); font-weight: 700; margin: 0 0 8px; }
 .c-green { color: var(--green); font-weight: 700; }
 .c-orange { color: var(--orange); font-weight: 700; }
 .c-pt { color: var(--pt); font-weight: 700; }
@@ -156,6 +157,94 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pt); outlin
 .mb-handle .ring { fill: none; stroke: var(--pt); stroke-width: 2; opacity: 0.35; }
 .mb-coord { font-family: var(--font-num); font-size: 20px; font-weight: 700; fill: var(--pt); paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; }
 .mb-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: var(--sheet); pointer-events: none; }
+</style>
+<style>
+/* Workbench look (Shawn 2026-11-27): the manipulative tools feel like real classroom materials, not a web form.
+   Shared by every tool that links it, so the same pieces look the same everywhere:
+   - .wb-board   the work area sits in a wooden frame (same wood as the puzzles' game board)
+   - .wb-btn     chunky buttons that press down; add .go (green), .warm (orange), .dark (ink) for colour
+   - .wb-card    a cream index card with ruled lines for the step-by-step work
+   Pieces drawn in SVG come from workbench.js. Fixed colours, the same in light and dark mode. */
+.wb {
+  --wb-wood: #b97b43; --wb-rim: #7a4a22; --wb-cream: #fffaf0; --wb-rule: #d8e3ee; --wb-margin: #e8a0a0;
+  --wb-ink: #23170c;
+}
+.wb .wb-board {
+  background: linear-gradient(180deg, #dcab70, #b97b43);
+  border: 6px solid var(--wb-rim); border-radius: 16px; padding: 8px;
+  box-shadow: inset 0 0 30px rgba(60, 30, 10, 0.45), 0 8px 22px rgba(40, 20, 5, 0.22);
+}
+.wb .wb-board svg { display: block; border-radius: 10px; }
+/* Pieces: the drop shadow makes them sit on the mat; a carried piece lifts. */
+.wb .wb-body { filter: url(#wb-shadow); }
+.wb .lift .wb-body, .wb .dragging .wb-body { filter: url(#wb-lift); }
+.wb .wb-label { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.06em; pointer-events: none; }
+/* Chunky press-down buttons. */
+.wb .wb-btn {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.01em;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #4d7ce6, #2f5fd0); border: 0;
+  box-shadow: 0 5px 0 #1d3f94, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.wb .wb-btn:hover { filter: brightness(1.06); }
+.wb .wb-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f94, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.wb .wb-btn.go { background: linear-gradient(180deg, #34a873, #1f7a5a); box-shadow: 0 5px 0 #125240, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.warm { background: linear-gradient(180deg, #ef8a3e, #c2571a); box-shadow: 0 5px 0 #8a3a0d, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.wb .wb-btn.dark { background: linear-gradient(180deg, #3a4a5a, #1b2733); box-shadow: 0 5px 0 #0b1118, 0 7px 12px rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.wb .wb-btn.go:active { box-shadow: 0 1px 0 #125240; } .wb .wb-btn.warm:active { box-shadow: 0 1px 0 #8a3a0d; } .wb .wb-btn.dark:active { box-shadow: 0 1px 0 #0b1118; }
+/* Index card: cream, ruled lines, a red margin line; the writing stays dark in both modes. */
+.wb .wb-card {
+  color: var(--wb-ink); border: 0; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0.55em, var(--wb-margin) 0.55em, var(--wb-margin) calc(0.55em + 2px), transparent calc(0.55em + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2.2em - 1px), var(--wb-rule) calc(2.2em - 1px) 2.2em),
+    var(--wb-cream);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 20, 5, 0.18);
+  transform: rotate(-0.4deg);
+}
+.wb .wb-card input { background: #fff; color: var(--wb-ink); }
+/* Inside the wooden frame and on the cards the writing stays dark, even in dark mode (the mat is always cream). */
+/* Dark mode (Shawn 2026-12-24): --paper, form controls and plain text also stay light-mode here, or typed numbers and the
+   keypad's - and + vanish on the cream. A tool's OWN colours (--purple, ...) need the same reset in that tool. */
+.wb .wb-board, .wb .wb-card { --paper: #fffdf8; color-scheme: light; }
+.wb .wb-board { color: var(--ink); }
+.wb .wb-board, .wb .wb-card { --ink: #1b2733; --line: #1b2733; --muted: #6b5a48; --pt: #2f5fd0; --green: #1f7a5a; --orange: #c2571a; --warn: #a3263c; --sheet: #fffaf0; --chip: #efe3cc; --grid: #e7dcc6; --grid-major: #c9b48f; }
+/* Shared SVG parts that the tile tools already use: the work mat is paper, the tray is wood. */
+.wb .ws-bg { fill: url(#wb-paper); filter: url(#wb-mat); }
+.wb .tray-bg { fill: url(#wb-walnut); filter: url(#wb-tray); stroke: #5e3a1a; stroke-width: 5; }
+.wb .trash .can { fill: #f3e6cc; stroke: #5a3818; } .wb .trash .rib { stroke: #5a3818; } .wb .trash .pad { stroke: rgba(58, 36, 16, 0.45); }
+/* .wb-board.paper: the whole drawing area is the cream work mat (tools whose drawing has no background of its own). */
+.wb .wb-board.paper svg { background: none; } /* the mat behind it is already cream */
+/* Round 6 (2026-12-06): the whole inside of a .paper board is the cream mat, with the wood as a frame around it,
+   so boards that hold HTML (cards, tables, controls) and not just one SVG read as paper too. */
+.wb .wb-board.paper { background: linear-gradient(180deg, #fffaf0, #f6ecd8); border: 8px solid #b97b43;
+  box-shadow: 0 0 0 4px #7a4a22, inset 0 0 14px rgba(60, 30, 10, 0.22), 0 8px 22px rgba(40, 20, 5, 0.22); }
+/* .wb-board.graph (Shawn 2026-11-28, graphing tools): the coordinate grid is printed graph paper clipped to a
+   wooden clipboard. Fine blue lines, ink axes, points are glossy push pins that cast a small shadow. */
+.wb .wb-board.graph { position: relative; overflow: visible; }
+.wb .wb-board.graph svg { background: #fdfcf7; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, 0.08); }
+.wb .wb-board.graph { --sheet: #fdfcf7; }
+.wb .wb-board.clip::before { content: ""; position: absolute; z-index: 3; left: 50%; top: -16px; width: 168px; height: 36px; transform: translateX(-50%);
+  border-radius: 10px 10px 18px 18px; pointer-events: none;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d3d9df 38%, #9aa3ad 62%, #c4cbd2 100%);
+  box-shadow: 0 5px 10px rgba(20, 20, 30, 0.35), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.wb .wb-board.clip::after { content: ""; position: absolute; z-index: 4; left: 50%; top: -6px; width: 34px; height: 12px; transform: translateX(-50%);
+  border-radius: 6px; background: #4a525b; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6); pointer-events: none; }
+.wb .mb-minor { stroke: #d3e2ef; stroke-width: 1; }
+.wb .mb-major { stroke: #a8c3dc; stroke-width: 1.4; }
+.wb .mb-axis { stroke: #1b2733; stroke-width: 2.6; stroke-linecap: round; }
+.wb .mb-tick { fill: #1b2733; stroke: #fdfcf7; }
+.wb .mb-line { stroke: #1b2733; stroke-width: 3.4; filter: url(#wb-sunk); }
+.wb .mb-lbl-bg { fill: #fdfcf7; }
+.wb .mb-handle .dot { fill: url(#wb-pin) #2f5fd0; stroke: #16327a; stroke-width: 1.5; filter: url(#wb-shadow); transition: r 0.15s ease-out; }
+.wb .mb-handle .ring { stroke: #2f5fd0; opacity: 0.22; stroke-width: 2; }
+.wb .mb-handle:hover .dot, .wb .mb-handle:focus-visible .dot, .wb .mb-handle.drag .dot { r: 16px; fill: url(#wb-pin) #2f5fd0; stroke: #f2b705; stroke-width: 3; filter: url(#wb-lift); }
+.wb .mb-name { fill: #ffffff; }
+.wb .mb-coord { fill: #2f5fd0; stroke: #fdfcf7; }
+/* Buttons drawn on the board (Zero pair, Rotate, Duplicate, Delete) sit up off the mat like the HTML buttons. */
+.wb :is(.zp, .tb) .bg { filter: url(#wb-shadow); }
 </style>
 <style>
 :root { --purple: #7a3fc4; }
@@ -260,9 +349,11 @@ button.wrong { background: var(--warn); color: var(--sheet); border-color: var(-
 .parc { fill: var(--purple); fill-opacity: 0.2; stroke: var(--purple); stroke-width: 3; }
 .flash { animation: flash 1.2s ease-in-out 2; }
 @keyframes flash { 50% { opacity: 0.25; } }
+/* The cream board and cards look the same in dark mode, so they keep their light colours. */
+.wb .wb-board, .wb .wb-card { --purple: #7a3fc4; }
 </style>
 
-<div class="wrap">
+<div class="wrap wb">
   <header>
     <div><a class="main-btn" href="index.html"><span aria-hidden="true">←</span> Return to Main Page</a>
     <h1>Triangle <span class="m">Congruence</span></h1></div>
@@ -276,19 +367,19 @@ button.wrong { background: var(--warn); color: var(--sheet); border-color: var(-
   </header>
 
   <div class="main">
-    <div class="board">
+    <div class="board wb-board paper">
       <svg id="svg" viewBox="0 0 1000 640" role="img" aria-label="Triangle construction"></svg>
       <p class="hint" id="hint"></p>
     </div>
 
     <div class="panel" id="learnP">
-      <div class="card">
+      <div class="card wb-card">
         <p class="label">Rules that prove congruence</p>
         <div class="cbtns" id="good"></div>
         <p class="label">Traps: not enough</p>
         <div class="cbtns" id="bad"></div>
       </div>
-      <div class="card">
+      <div class="card wb-card">
         <div class="pat"><div class="big" id="pat"></div><div><div class="words" id="words"></div><p class="key" id="keyNote"></p></div></div>
         <p class="given" id="given"></p>
       </div>
@@ -301,7 +392,7 @@ button.wrong { background: var(--warn); color: var(--sheet); border-color: var(-
     </div>
 
     <div class="panel" id="pracP" hidden>
-      <div class="card score"><span class="label" id="qnum">Question 1</span><span>Score <b id="score">0 / 0</b></span></div>
+      <div class="card wb-card score"><span class="label" id="qnum">Question 1</span><span>Score <b id="score">0 / 0</b></span></div>
       <p class="q">Which rule matches the marks?</p>
       <div class="rules" id="rules"></div>
       <p class="fb" id="fb1" aria-live="polite"></p>
@@ -970,14 +1061,23 @@ window.I18N_COMMON = {
   "Skills & Procedures": "Habiletés et procédures",
   "Career Education and Financial Literacy (7–9)": "Éducation à la carrière et littératie financière (7e à 9e année)",
   "Mathematics (7–9)": "Mathématiques (7e à 9e année)",
-  "Alberta draft curriculum, June 2026": "Ébauche du programme d’études de l’Alberta, juin 2026",
-  "Alberta draft curriculum, June 2026 · Financial Literacy": "Ébauche du programme d’études de l’Alberta, juin 2026 · Littératie financière",
-  "Alberta draft curriculum, June 2026 · Statistics": "Ébauche du programme d’études de l’Alberta, juin 2026 · Statistique",
+  "Alberta draft curriculum, June 2026": "Ébauche du programme d’études de l’Alberta, juin 2026 · Traduction non officielle",
+  "Alberta draft curriculum, June 2026 · Financial Literacy": "Ébauche du programme d’études de l’Alberta, juin 2026 · Littératie financière · Traduction non officielle",
+  "Alberta draft curriculum, June 2026 · Statistics": "Ébauche du programme d’études de l’Alberta, juin 2026 · Statistique · Traduction non officielle",
   "Financial Literacy": "Littératie financière",
   "Statistics": "Statistique",
   "Functions": "Fonctions",
   "Algebra": "Algèbre",
   "Number": "Nombre",
+  // Curricular Link on math tools (curlinks.py, 2026-12-22)
+  "Mathematics": "Mathématiques",
+  "Geometry": "Géométrie",
+  "Measurement": "Mesure",
+  "Patterns": "Régularités",
+  "Probability": "Probabilité",
+  "Alberta Mathematics K–6 (2022)": "Mathématiques M à 6 de l’Alberta (2022) · Traduction non officielle",
+  "Alberta draft Mathematics 7–9 (June 2026)": "Ébauche de Mathématiques 7 à 9 de l’Alberta (juin 2026) · Traduction non officielle",
+  "Alberta Mathematics K–6 (2022) · Alberta draft Mathematics 7–9 (June 2026)": "Mathématiques M à 6 de l’Alberta (2022) · Ébauche de Mathématiques 7 à 9 de l’Alberta (juin 2026) · Traduction non officielle",
   "Grade 1": "1re année",
   "Grade {n}": "{n}e année",
   "Grade {n} · Statistics": "{n}e année · Statistique",
@@ -1046,7 +1146,64 @@ window.I18N_PAGE = {
  "Only angles match.": "Seuls les angles correspondent.",
  "Same shape, but the size can change.": "Même forme, mais la taille peut changer.",
  "Look at the sizes here!": "Regarde les tailles ici!",
- "Yes!": "Oui!"
+ "Yes!": "Oui!",
+ "Drag {0}. Every size has angles {n}°, {n}° and {n}°.": "Fais glisser {0}. Chaque taille a des angles de {n}°, {n}° et {n}°.",
+ "No sides at all.": "Aucun côté.",
+ "All three angles are known.": "Les trois angles sont connus.",
+ "Drag B. The angles never change, but the size does.": "Fais glisser B. Les angles ne changent jamais, mais la taille change.",
+ "{0}Same shape, any size. These triangles are similar, not congruent.": "{0}Même forme, toutes les tailles. Ces triangles sont semblables, pas congruents.",
+ "Not enough": "Pas assez",
+ "The angle is {0} between the two sides.": "L’angle n’est {0} entre les deux côtés.",
+ "The side is {0} between the angles. It still works.": "Le côté n’est {0} entre les angles. Ça fonctionne quand même.",
+ "not": "pas",
+ "The side is {0} the two angles.": "Le côté est {0} les deux angles.",
+ "Not quite. SSS": "Pas tout à fait. CCC",
+ "Not quite. ASA": "Pas tout à fait. ACA",
+ "Not quite. AAS": "Pas tout à fait. AAC",
+ "Not quite. HL": "Pas tout à fait. HC",
+ "Yes! SSS": "Oui! CCC",
+ "Yes! SAS": "Oui! CAC",
+ "Yes! ASA": "Oui! ACA",
+ "Yes! AAS": "Oui! AAC",
+ "Yes! HL": "Oui! HC",
+ "∠A = {n}°: C is somewhere on this ray.": "∠A = {n}° : C est quelque part sur cette demi-droite.",
+ "BC = {n}: C is also on this circle around B.": "BC = {n} : C est aussi sur ce cercle autour de B.",
+ "AC = {n}, so C is somewhere on this circle around A.": "AC = {n}, donc C est quelque part sur ce cercle autour de A.",
+ "Three pairs of sides.": "Trois paires de côtés.",
+ "∠A = {n}° and ∠B = {n}° set the shape.": "∠A = {n}° et ∠B = {n}° fixent la forme.",
+ "Angles add to {n}°, so ∠C = {n}°. The shape is set, but not the size.": "La somme des angles est {n}°, donc ∠C = {n}°. La forme est fixée, mais pas la taille.",
+ "∠A = {n}° points the next side in one direction.": "∠A = {n}° donne la direction du prochain côté.",
+ "AC = {n} along that ray marks one spot for C.": "AC = {n} sur cette demi-droite donne un seul endroit pour C.",
+ "Join B to C. Drag C: AC is {n} only at one spot.": "Joins B à C. Fais glisser C : AC vaut {n} à un seul endroit.",
+ "~✓ (.+)\\. It fits\\.": "✓ $1. Ça marche.",
+ "Try to find another spot.": "Essaie de trouver un autre endroit.",
+ "There isn't one.": "Il n’y en a pas.",
+ "{0} Try to find another spot. There isn't one.": "{0} Essaie de trouver un autre endroit. Il n’y en a pas.",
+ "Given: {0} (leg), {1}, {2} (hypotenuse)": "Donnés : {0} (cathète), {1}, {2} (hypoténuse)",
+ "shared": "commun",
+ "vertical": "opposés",
+ "SSS": "CCC",
+ "SAS": "CAC",
+ "ASA": "ACA",
+ "AAS": "AAC",
+ "HL": "HC",
+ "SSA": "CCA",
+ "AAA": "AAA",
+ "Angle, Angle, Angle": "Angle, angle, angle",
+ "SSA{0}": "CCA{0}",
+ "AAA{0}": "AAA{0}",
+ "S": "C",
+ "H": "H",
+ "L": "C",
+ "SS": "CC",
+ "AA": "AA",
+ "Side, Side, Angle": "Côté, côté, angle",
+ "~\\{0\\}(∠\\w+) is \\{1\\} (\\w+) and (\\w+)\\. The angle is between the two sides, so this one works\\.": "{0}$1 est {1} $2 et $3. L’angle est entre les deux côtés, donc celui-ci fonctionne.",
+ "∠B = {n}°: C is on this line straight up from B.": "∠B = {n}° : C est sur cette droite, directement au-dessus de B.",
+ "BC = {n}, so C is also on this circle around B.": "BC = {n}, donc C est aussi sur ce cercle autour de B.",
+ "The circles cross at one spot. Drag C: BC is {n} only there.": "Les cercles se croisent à un seul endroit. Fais glisser C : BC vaut {n} seulement là.",
+ "{0}Only one triangle fits. Three sides lock the shape and the size.": "{0}Un seul triangle convient. Trois côtés fixent la forme et la taille.",
+ "∠A = {n}°: C is on this ray from A.": "∠A = {n}° : C est sur cette demi-droite à partir de A."
 };
 </script>
 <script>
